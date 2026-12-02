@@ -126,11 +126,25 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("/reset-password", s.withAuthRateLimit("reset", 5, 6, s.handleResetPassword))
 	mux.HandleFunc("/logout", s.handleLogout)
 
-	// Embedded Brand Logo (Storage & Avatars live exclusively on r2.concord.dexx.systems)
+	// Embedded Brand Logo & legacy local avatars fallback
 	mux.HandleFunc("/logo.png", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "image/png")
 		w.Header().Set("Cache-Control", "public, max-age=86400")
 		_, _ = w.Write(ui.LogoPNG)
+	})
+	mux.HandleFunc("/avatars/", func(w http.ResponseWriter, r *http.Request) {
+		name := filepath.Base(strings.TrimPrefix(r.URL.Path, "/avatars/"))
+		if name == "" || name == "." || name == "/" {
+			http.NotFound(w, r)
+			return
+		}
+		avatarPath := filepath.Join("/home/ubuntu/projects/concord/services/id/data/avatars", name)
+		if _, err := os.Stat(avatarPath); err != nil {
+			avatarPath = filepath.Join("data", "avatars", name)
+		}
+		w.Header().Set("Cache-Control", "public, max-age=86400")
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		http.ServeFile(w, r, avatarPath)
 	})
 
 	// Health Check
