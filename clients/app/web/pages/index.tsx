@@ -28,7 +28,7 @@ import {
 import { INITIAL_FILES, INITIAL_MESSAGES, INITIAL_REALMS } from '../../lib/demo'
 import { hapticMenu, hapticReply, hapticTap } from '../../lib/haptics'
 import { ConcordSocket, type SocketConnectionState } from '../../lib/socket'
-import { uploadFile } from '../../lib/storage'
+import { useVoiceRecorder } from '../../lib/useVoiceRecorder'
 import { isUuid, safeMediaUrl } from '../../lib/url'
 import type { ChatMessage, FileAsset, Realm, RoomViewMode, Space } from '../../lib/types'
 import {
@@ -44,16 +44,10 @@ import {
 	MessageInfoPopover,
 	SettingsSheet,
 } from '../components/ChatOverlays'
+import { ChatStream } from '../components/ChatStream'
 import { CreateRealmModal, CreateSpaceModal } from '../components/CreateModals'
-import {
-	DocumentMessageCard,
-	ImageGroupCard,
-	LinkPreviewCard,
-	VideoMessageCard,
-	VoiceNotePlayer,
-	extractFirstUrl,
-} from '../components/MessageMedia'
 import { LeftRealmsPanel } from '../components/LeftRealmsPanel'
+import { MessageComposer } from '../components/MessageComposer'
 import { RightSpacePanel } from '../components/RightSpacePanel'
 import { SpaceDetailsDrawer, type SpacePersonaState } from '../components/SpaceDetailsDrawer'
 import { SpaceOrbBar } from '../components/SpaceOrbBar'
@@ -62,7 +56,6 @@ import { StickerGifTray } from '../components/StickerGifTray'
 export const metadata = { title: 'Concord' }
 
 const VIEW_MODE_KEY = 'concord_realms_view_mode_v2'
-const VOICE_LEVEL_BAR_COUNT = 18
 
 const ORB_GRADIENTS = [
 	'from-[#244438] to-[#172c24]',
@@ -82,28 +75,6 @@ function formatTime(iso?: string): string {
 	const date = new Date(iso)
 	if (Number.isNaN(date.getTime())) return iso
 	return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-}
-
-function formatVoiceSeconds(sec: number): string {
-	const safe = Math.max(0, Math.floor(sec))
-	const m = Math.floor(safe / 60)
-	const s = safe % 60
-	return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
-}
-
-function pickSupportedAudioMime(): string | undefined {
-	if (typeof MediaRecorder === 'undefined') return undefined
-	const candidates = [
-		'audio/webm;codecs=opus',
-		'audio/webm',
-		'audio/mp4',
-		'audio/ogg;codecs=opus',
-		'audio/ogg',
-	]
-	for (const mime of candidates) {
-		if (MediaRecorder.isTypeSupported(mime)) return mime
-	}
-	return undefined
 }
 
 function classifyAssetKind(contentType: string, filename: string): FileAsset['kind'] {
@@ -249,31 +220,6 @@ function shouldIgnorePaneSwipe(target: EventTarget | null, boundary: HTMLElement
 	return false
 }
 
-function SpeechBubbleTail({ side, color }: { side: 'left' | 'right'; color: string }) {
-	if (side === 'left') {
-		return (
-			<svg
-				className="absolute left-[2px] -bottom-[7px] w-[18px] h-[11px] pointer-events-none"
-				viewBox="0 0 18 11"
-				fill="none"
-				aria-hidden="true"
-			>
-				<path d="M18 0H0C1 4.8 0 8.2 0 10.5C6.5 9.8 13.5 6.2 18 0Z" fill={color} />
-			</svg>
-		)
-	}
-	return (
-		<svg
-			className="absolute right-[2px] -bottom-[7px] w-[18px] h-[11px] pointer-events-none"
-			viewBox="0 0 18 11"
-			fill="none"
-			aria-hidden="true"
-		>
-			<path d="M0 0H18C17 4.8 18 8.2 18 10.5C11.5 9.8 4.5 6.2 0 0Z" fill={color} />
-		</svg>
-	)
-}
-
 export default function ConcordAppPage() {
 	const [session, setSession] = useState<ConcordSession | null>(null)
 	const [viewMode, setViewMode] = useState<RoomViewMode>(() => {
@@ -306,26 +252,6 @@ export default function ConcordAppPage() {
 	// Action modals
 	const [createRealmOpen, setCreateRealmOpen] = useState(false)
 	const [createSpaceOpen, setCreateSpaceOpen] = useState(false)
-
-	// Inline Voice Note Recorder state
-	const [voiceRecorderOpen, setVoiceRecorderOpen] = useState(false)
-	const [isRecordingVoice, setIsRecordingVoice] = useState(false)
-	const [isUploadingVoice, setIsUploadingVoice] = useState(false)
-	const [voiceSeconds, setVoiceSeconds] = useState(0)
-	const [voiceLevelBars, setVoiceLevelBars] = useState<number[]>(() =>
-		Array(VOICE_LEVEL_BAR_COUNT).fill(18)
-	)
-	const voiceRecorderRef = useRef<MediaRecorder | null>(null)
-	const voiceStreamRef = useRef<MediaStream | null>(null)
-	const voiceAudioCtxRef = useRef<AudioContext | null>(null)
-	const voiceAnimFrameRef = useRef<number | null>(null)
-	const voiceTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
-	const voiceStartRef = useRef<number>(0)
-	const voiceChunksRef = useRef<Blob[]>([])
-	const voiceActionRef = useRef<'send' | 'cancel'>('cancel')
-	const voiceStartingRef = useRef(false)
-	const isMountedRef = useRef(true)
-	const voiceObjectUrlsRef = useRef<Set<string>>(new Set())
 
 	// Long-press context menu (anchored popover), message info (Check), selection mode
 	const [contextMenu, setContextMenu] = useState<{ msg: ChatMessage; x: number; y: number } | null>(null)
@@ -541,41 +467,6 @@ export default function ConcordAppPage() {
 		messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
 	}, [messages.length, activeSpace.id])
 
-	const cleanupVoiceInternals = () => {
-		if (voiceAnimFrameRef.current !== null) {
-			cancelAnimationFrame(voiceAnimFrameRef.current)
-			voiceAnimFrameRef.current = null
-		}
-		if (voiceTimerRef.current !== null) {
-			clearInterval(voiceTimerRef.current)
-			voiceTimerRef.current = null
-		}
-		if (voiceAudioCtxRef.current) {
-			void voiceAudioCtxRef.current.close().catch(() => {})
-			voiceAudioCtxRef.current = null
-		}
-		if (voiceStreamRef.current) {
-			voiceStreamRef.current.getTracks().forEach((t) => t.stop())
-			voiceStreamRef.current = null
-		}
-	}
-
-	const cancelVoiceRecording = () => {
-		voiceActionRef.current = 'cancel'
-		const recorder = voiceRecorderRef.current
-		if (recorder && recorder.state !== 'inactive') {
-			recorder.onstop = null
-			recorder.stop()
-		}
-		voiceRecorderRef.current = null
-		voiceChunksRef.current = []
-		cleanupVoiceInternals()
-		setIsRecordingVoice(false)
-		setVoiceRecorderOpen(false)
-		setVoiceSeconds(0)
-		setVoiceLevelBars(Array(VOICE_LEVEL_BAR_COUNT).fill(18))
-	}
-
 	useEffect(() => {
 		setContextMenu(null)
 		setInfoMsg(null)
@@ -583,25 +474,13 @@ export default function ConcordAppPage() {
 		setSelectedMsgIds(new Set())
 		setReplyTo(null)
 		setOpenTray('none')
-		cancelVoiceRecording()
 	}, [activeSpace.id])
 
 	useEffect(() => {
-		isMountedRef.current = true
 		return () => {
-			isMountedRef.current = false
 			if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current)
 			if (replyPulseTimerRef.current) clearTimeout(replyPulseTimerRef.current)
 			if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
-			if (voiceRecorderRef.current && voiceRecorderRef.current.state !== 'inactive') {
-				voiceRecorderRef.current.onstop = null
-				voiceRecorderRef.current.stop()
-			}
-			cleanupVoiceInternals()
-			for (const url of voiceObjectUrlsRef.current) {
-				URL.revokeObjectURL(url)
-			}
-			voiceObjectUrlsRef.current.clear()
 		}
 	}, [])
 
@@ -863,184 +742,20 @@ export default function ConcordAppPage() {
 		setContextMenu(null)
 	}
 
-	const startInlineVoiceRecording = async () => {
-		if (isRecordingVoice || voiceStartingRef.current || isUploadingVoice) return
-		if (
-			typeof navigator === 'undefined' ||
-			!navigator.mediaDevices?.getUserMedia ||
-			typeof MediaRecorder === 'undefined'
-		) {
-			showToast('Voice recording is not supported here')
-			return
-		}
-		hapticTap()
-		setOpenTray('none')
-		setOrbBarExpanded(false)
-		voiceStartingRef.current = true
-		voiceActionRef.current = 'cancel'
-		const recordingSpaceId = activeSpace.id
+	const voice = useVoiceRecorder({
+		activeSpaceId: activeSpace.id,
+		hasSession: Boolean(session?.access_token),
+		onBeforeStart: () => {
+			setOpenTray('none')
+			setOrbBarExpanded(false)
+		},
+		onSendAsset: handleSendAsset,
+		onError: showToast,
+	})
 
-		try {
-			const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-			if (!isMountedRef.current) {
-				stream.getTracks().forEach((t) => t.stop())
-				return
-			}
-			voiceStreamRef.current = stream
-			voiceChunksRef.current = []
-			const mimeType = pickSupportedAudioMime()
-			const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream)
-			voiceRecorderRef.current = recorder
-
-			recorder.onerror = () => {
-				cancelVoiceRecording()
-			}
-
-			recorder.ondataavailable = (ev) => {
-				if (ev.data.size > 0) voiceChunksRef.current.push(ev.data)
-			}
-
-			recorder.onstop = async () => {
-				const shouldSend = voiceActionRef.current === 'send'
-				const finalMime = recorder.mimeType || mimeType || 'audio/webm'
-				const blob = new Blob(voiceChunksRef.current, { type: finalMime })
-				voiceChunksRef.current = []
-				voiceRecorderRef.current = null
-				cleanupVoiceInternals()
-				if (!isMountedRef.current) return
-				setIsRecordingVoice(false)
-
-				if (!shouldSend || blob.size === 0) {
-					setVoiceRecorderOpen(false)
-					setVoiceSeconds(0)
-					setVoiceLevelBars(Array(VOICE_LEVEL_BAR_COUNT).fill(18))
-					return
-				}
-
-				setIsUploadingVoice(true)
-				let tempBlobUrl: string | null = null
-				try {
-					const ext = finalMime.includes('mp4')
-						? 'm4a'
-						: finalMime.includes('ogg')
-							? 'ogg'
-							: 'webm'
-					const cleanMime = finalMime.split(';')[0] || `audio/${ext}`
-					const audioFile = new File([blob], `voice-${Date.now()}.${ext}`, { type: cleanMime })
-					const isLiveSignedIn = Boolean(session?.access_token && isLiveId(recordingSpaceId))
-
-					let asset: FileAsset
-					try {
-						const uploaded = await uploadFile(
-							audioFile,
-							isLiveId(recordingSpaceId) ? recordingSpaceId : undefined
-						)
-						asset = {
-							id: uploaded.id,
-							spaceId: recordingSpaceId,
-							filename: uploaded.filename,
-							contentType: uploaded.content_type,
-							sizeBytes: uploaded.size_bytes,
-							url: uploaded.url,
-							kind: 'audio',
-							createdAt: 'Just now',
-						}
-					} catch (err) {
-						if (isLiveSignedIn) {
-							throw err instanceof Error ? err : new Error('Voice upload failed')
-						}
-						tempBlobUrl = URL.createObjectURL(blob)
-						voiceObjectUrlsRef.current.add(tempBlobUrl)
-						asset = {
-							id: `local-${Date.now()}`,
-							spaceId: recordingSpaceId,
-							filename: audioFile.name,
-							contentType: cleanMime,
-							sizeBytes: audioFile.size,
-							url: tempBlobUrl,
-							kind: 'audio',
-							createdAt: 'Just now',
-						}
-					}
-
-					if (!isMountedRef.current) {
-						if (tempBlobUrl) {
-							voiceObjectUrlsRef.current.delete(tempBlobUrl)
-							URL.revokeObjectURL(tempBlobUrl)
-						}
-						return
-					}
-					await handleSendAsset(asset)
-				} catch (err) {
-					if (tempBlobUrl) {
-						voiceObjectUrlsRef.current.delete(tempBlobUrl)
-						URL.revokeObjectURL(tempBlobUrl)
-					}
-					showToast(err instanceof Error ? err.message : 'Voice upload failed')
-				} finally {
-					if (isMountedRef.current) {
-						setIsUploadingVoice(false)
-						setVoiceRecorderOpen(false)
-						setVoiceSeconds(0)
-						setVoiceLevelBars(Array(VOICE_LEVEL_BAR_COUNT).fill(18))
-					}
-				}
-			}
-
-			try {
-				const AudioCtx =
-					window.AudioContext ||
-					(window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
-				const audioCtx = new AudioCtx()
-				voiceAudioCtxRef.current = audioCtx
-				const source = audioCtx.createMediaStreamSource(stream)
-				const analyser = audioCtx.createAnalyser()
-				analyser.fftSize = 64
-				source.connect(analyser)
-				const freqData = new Uint8Array(analyser.frequencyBinCount)
-				const tick = () => {
-					analyser.getByteFrequencyData(freqData)
-					const bars: number[] = []
-					const step = Math.max(1, Math.floor(freqData.length / VOICE_LEVEL_BAR_COUNT))
-					for (let i = 0; i < VOICE_LEVEL_BAR_COUNT; i++) {
-						const val = freqData[i * step] ?? 0
-						bars.push(Math.max(16, Math.min(100, Math.round((val / 255) * 100))))
-					}
-					setVoiceLevelBars(bars)
-					voiceAnimFrameRef.current = requestAnimationFrame(tick)
-				}
-				voiceAnimFrameRef.current = requestAnimationFrame(tick)
-			} catch {
-				// Fallback to static bars if WebAudio is unavailable
-			}
-
-			voiceStartRef.current = Date.now()
-			setVoiceSeconds(0)
-			setVoiceRecorderOpen(true)
-			setIsRecordingVoice(true)
-			recorder.start(200)
-			voiceTimerRef.current = setInterval(() => {
-				setVoiceSeconds(Math.floor((Date.now() - voiceStartRef.current) / 1000))
-			}, 250)
-		} catch (err) {
-			cleanupVoiceInternals()
-			setIsRecordingVoice(false)
-			setVoiceRecorderOpen(false)
-			showToast(err instanceof Error ? err.message : 'Microphone access denied')
-		} finally {
-			voiceStartingRef.current = false
-		}
-	}
-
-	const stopAndSendVoiceRecording = () => {
-		hapticTap()
-		voiceActionRef.current = 'send'
-		if (voiceRecorderRef.current && voiceRecorderRef.current.state !== 'inactive') {
-			voiceRecorderRef.current.stop()
-		} else {
-			cancelVoiceRecording()
-		}
-	}
+	useEffect(() => {
+		voice.cancel()
+	}, [activeSpace.id, voice.cancel])
 
 	// Touch handlers: long-press vibration + context menu, double-tap instant reply
 	const onMessageTouchStart = (msg: ChatMessage, e: React.TouchEvent) => {
@@ -1239,261 +954,32 @@ export default function ConcordAppPage() {
 					</div>
 				)}
 
-				{/* Conversation Stream (Generous Reading Width + Scrolls Smoothly Beneath Transparent Header & Bottom Dock) */}
-				<div
-					className={`flex-1 overflow-y-auto px-2.5 md:px-6 pt-[calc(5.2rem+env(safe-area-inset-top))] ${
-						openTray === 'none' ? (orbBarExpanded ? 'pb-52' : 'pb-28') : 'pb-4'
-					}`}
-				>
-					<div className="max-w-2xl mx-auto flex flex-col">
-						{messages.length === 0 ? (
-							<div className="text-center py-20 space-y-2">
-								<div className="text-[18px] font-editorial italic text-[#9e998c]">
-									“{activeSpace.name}” is quiet.
-								</div>
-								<p className="text-[14px] text-[#7a7569]">Write the first line below.</p>
-							</div>
-						) : (
-							messages.map((msg, idx) => {
-								const prev = idx > 0 ? messages[idx - 1] : null
-								const next = idx < messages.length - 1 ? messages[idx + 1] : null
-								const sameAuthorAsPrev = Boolean(prev && prev.authorId === msg.authorId && prev.isSelf === msg.isSelf)
-								const isLastInGroup = !next || next.authorId !== msg.authorId || next.isSelf !== msg.isSelf
-								const avatarUrl = safeMediaUrl(msg.authorAvatar)
-								const isSelected = selectedMsgIds.has(msg.id)
-								const isKept = keptMsgIds.has(msg.id)
-
-								return (
-									<div
-										key={msg.id}
-										id={`msg-${msg.id}`}
-										onDoubleClick={() => !selectionMode && triggerReply(msg)}
-										onContextMenu={(e) => {
-											e.preventDefault()
-											hapticMenu()
-											openContextMenuAt(msg, e.clientX, e.clientY)
-										}}
-										onClick={() => selectionMode && toggleSelectMsg(msg.id)}
-										onTouchStart={(e) => onMessageTouchStart(msg, e)}
-										onTouchMove={onMessageTouchMove}
-										onTouchEnd={(e) => onMessageTouchEnd(msg, e)}
-										onTouchCancel={() => {
-											if (longPressTimerRef.current) {
-												clearTimeout(longPressTimerRef.current)
-												longPressTimerRef.current = null
-											}
-										}}
-										className={`group relative flex flex-col rounded-2xl transition-colors duration-300 ${
-											isSelected || highlightedMsgId === msg.id ? 'bg-[#cedb9c]/14 px-1.5 py-1' : ''
-										} ${msg.isSelf ? 'items-end' : 'items-start'} ${
-											idx === 0 ? '' : sameAuthorAsPrev ? 'mt-2' : 'mt-4'
-										}`}
-									>
-										<div
-											className={`flex items-end gap-2 w-full ${
-												msg.isSelf ? 'justify-end pr-2' : 'justify-start'
-											}`}
-										>
-											{selectionMode && (
-												<span
-													className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 mb-2 ${
-														isSelected
-															? 'bg-[#cedb9c] border-[#cedb9c] text-[#1d1916]'
-															: 'border-[#7a7569]'
-													}`}
-												>
-													{isSelected && (
-														<svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
-															<polyline points="20 6 9 17 4 12" />
-														</svg>
-													)}
-												</span>
-											)}
-
-											{!msg.isSelf && (
-												<div className="w-7 h-7 shrink-0 mb-0.5">
-													{isLastInGroup ? (
-														avatarUrl ? (
-															<img
-																src={avatarUrl}
-																alt={msg.authorName}
-																className="w-7 h-7 rounded-full object-cover"
-															/>
-														) : (
-															<div className="w-7 h-7 rounded-full bg-[#2f2923] text-[#e5ebcd] flex items-center justify-center text-[12px] font-bold">
-																{msg.authorName?.[0]?.toUpperCase() || '?'}
-															</div>
-														)
-													) : null}
-												</div>
-											)}
-
-												{(() => {
-													const att = msg.attachment
-													const mediaUrl = att ? safeMediaUrl(att.url) : null
-													const isStandaloneMedia =
-														Boolean(att && !msg.content && !msg.replyTo && (att.kind === 'image' || att.kind === 'video' || att.kind === 'doc'))
-													const firstUrl = msg.content ? extractFirstUrl(msg.content) : null
-
-													const hasFullBleedMedia = Boolean(
-														att && mediaUrl && (att.kind === 'image' || att.kind === 'video') && !msg.replyTo
-													)
-
-													if (hasFullBleedMedia && att && mediaUrl) {
-														return (
-															<div
-																className={`relative max-w-[82%] md:max-w-[66%] rounded-[14px] ${
-																	msg.isSelf
-																		? 'bg-[#0d1c16] text-[#f2fbd0] rounded-br-[3px]'
-																		: 'bg-[#2d2722] text-[#e5ebcd] rounded-bl-[3px]'
-																}`}
-															>
-																<SpeechBubbleTail
-																	side={msg.isSelf ? 'right' : 'left'}
-																	color={msg.isSelf ? '#0d1c16' : '#2d2722'}
-																/>
-																<div
-																	className={`overflow-hidden ${
-																		msg.content
-																			? 'rounded-t-[14px]'
-																			: msg.isSelf
-																				? 'rounded-[14px] rounded-br-[3px]'
-																				: 'rounded-[14px] rounded-bl-[3px]'
-																	}`}
-																>
-																	{att.kind === 'image' ? (
-																		<button
-																			type="button"
-																			onClick={(e) => {
-																				e.stopPropagation()
-																				setLightboxImage({ url: mediaUrl, filename: att.filename })
-																			}}
-																			className="block w-full bg-black/25 cursor-pointer group"
-																		>
-																			<img
-																				src={mediaUrl}
-																				alt={att.filename}
-																				loading="lazy"
-																				className="w-full max-h-[360px] object-cover transition-transform duration-200 group-hover:scale-[1.01]"
-																			/>
-																		</button>
-																	) : (
-																		<VideoMessageCard url={mediaUrl} filename={att.filename} />
-																	)}
-																</div>
-																{msg.content && (
-																	<div className="px-3.5 py-2.5 text-[15px] font-medium tracking-[-0.01em] leading-[1.45]">
-																		<p className="whitespace-pre-wrap break-words">{msg.content}</p>
-																		{firstUrl && <LinkPreviewCard url={firstUrl} />}
-																	</div>
-																)}
-															</div>
-														)
-													}
-
-													if (isStandaloneMedia && att) {
-														return (
-															<div className="max-w-[85%] md:max-w-[72%]">
-																{att.kind === 'doc' && (
-																	<DocumentMessageCard asset={att} url={mediaUrl} />
-																)}
-															</div>
-														)
-													}
-
-													return (
-														<div
-															className={`relative max-w-[88%] md:max-w-[78%] rounded-[14px] px-3.5 py-2.5 text-[16px] font-medium tracking-[-0.01em] leading-[1.46] ${
-																msg.isSelf
-																	? 'bg-[#0d1c16] text-[#f2fbd0] rounded-br-[3px]'
-																	: 'bg-[#2d2722] text-[#e5ebcd] rounded-bl-[3px]'
-															}`}
-														>
-															<SpeechBubbleTail
-																side={msg.isSelf ? 'right' : 'left'}
-																color={msg.isSelf ? '#0d1c16' : '#2d2722'}
-															/>
-
-															{msg.replyTo && (
-																<button
-																	type="button"
-																	onClick={(e) => {
-																		e.stopPropagation()
-																		if (msg.replyTo?.id) scrollToMessage(msg.replyTo.id)
-																	}}
-																	className="mb-2 w-full text-left rounded-[10px] bg-black/25 hover:bg-black/35 px-3 py-2 border-l-[3px] border-[#cedb9c] flex flex-col gap-0.5 transition cursor-pointer"
-																>
-																	<span className="text-[12px] font-bold text-[#cedb9c] leading-tight">
-																		{msg.replyTo.authorName}
-																	</span>
-																	<span className="text-[13px] font-normal text-[#e5ebcd]/80 line-clamp-2 leading-snug">
-																		{msg.replyTo.excerpt}
-																	</span>
-																</button>
-															)}
-
-															{att && att.kind === 'image' && mediaUrl && (
-																<div className="mb-2">
-																	<ImageGroupCard
-																		images={[{ id: att.id, url: mediaUrl, filename: att.filename }]}
-																		onOpenLightbox={(url, filename) => setLightboxImage({ url, filename })}
-																	/>
-																</div>
-															)}
-
-															{att && att.kind === 'video' && mediaUrl && (
-																<div className="mb-2">
-																	<VideoMessageCard url={mediaUrl} filename={att.filename} />
-																</div>
-															)}
-
-															{att && att.kind === 'audio' && mediaUrl && (
-																<VoiceNotePlayer asset={att} url={mediaUrl} isSelf={msg.isSelf} />
-															)}
-
-															{att && att.kind === 'doc' && (
-																<div className="mb-2">
-																	<DocumentMessageCard asset={att} url={mediaUrl} />
-																</div>
-															)}
-
-															{msg.content && <p className="whitespace-pre-wrap break-words">{msg.content}</p>}
-															{firstUrl && <LinkPreviewCard url={firstUrl} />}
-														</div>
-													)
-												})()}
-										</div>
-
-										{/* Sender Name, Timestamp & Starred Indicator Underneath Bubble */}
-										{(isLastInGroup || isKept) && (
-											<div
-												className={`flex items-center gap-2 mt-1 ${
-													msg.isSelf ? 'pr-2.5 justify-end' : 'pl-9 justify-start'
-												}`}
-											>
-												{!msg.isSelf && isLastInGroup && (
-													<span className="text-[12px] font-semibold text-[#b8b3a5]">{msg.authorName}</span>
-												)}
-												{isLastInGroup && (
-													<span className="text-[11px] text-[#8a8478]">{msg.createdAt}</span>
-												)}
-												{isKept && (
-													<span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#cedb9c]">
-														<svg className="w-3 h-3" viewBox="0 0 24 24" fill="currentColor">
-															<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-														</svg>
-														Starred
-													</span>
-												)}
-											</div>
-										)}
-									</div>
-								)
-							})
-						)}
-						<div ref={messagesEndRef} />
-					</div>
-				</div>
+				{/* Conversation Stream */}
+				<ChatStream
+					spaceName={activeSpace.name}
+					messages={messages}
+					selectionMode={selectionMode}
+					selectedMsgIds={selectedMsgIds}
+					keptMsgIds={keptMsgIds}
+					highlightedMsgId={highlightedMsgId}
+					openTray={openTray}
+					orbBarExpanded={orbBarExpanded}
+					messagesEndRef={messagesEndRef}
+					onTriggerReply={triggerReply}
+					onOpenContextMenu={openContextMenuAt}
+					onToggleSelect={toggleSelectMsg}
+					onTouchStart={onMessageTouchStart}
+					onTouchMove={onMessageTouchMove}
+					onTouchEnd={onMessageTouchEnd}
+					onTouchCancel={() => {
+						if (longPressTimerRef.current) {
+							clearTimeout(longPressTimerRef.current)
+							longPressTimerRef.current = null
+						}
+					}}
+					onOpenLightbox={(url, filename) => setLightboxImage({ url, filename })}
+					onScrollToMessage={scrollToMessage}
+				/>
 
 				{/* Floating Transparent Bottom Dock (Space Orb Arc + Reply + Composer) */}
 				<div
@@ -1503,7 +989,6 @@ export default function ConcordAppPage() {
 							: 'relative z-20 flex flex-col bg-transparent shrink-0'
 					}
 				>
-					{/* Collapsible Space Orb Bar */}
 					<SpaceOrbBar
 						spaces={activeRealm.spaces}
 						activeSpaceId={activeSpace.id}
@@ -1512,184 +997,31 @@ export default function ConcordAppPage() {
 						onSelectSpace={(id) => setActiveSpaceId(id)}
 					/>
 
-					{/* Reply Highlight Banner */}
-					{replyTo && (
-						<div className="pointer-events-auto mx-2.5 mb-1.5 rounded-2xl px-4 py-2 bg-[#26211c]/95 backdrop-blur-md border-l-4 border-[#cedb9c] flex items-center justify-between text-[14px] text-[#e5ebcd] shadow-lg">
-							<div className="truncate">
-								Replying to <span className="text-[#edf3d2] font-semibold">{replyTo.authorName}</span>: {replyTo.content}
-							</div>
-							<button
-								type="button"
-								aria-label="Cancel reply"
-								onClick={() => setReplyTo(null)}
-								className="text-[#9e998c] hover:text-[#edf3d2] ml-3 p-1.5 rounded-full hover:bg-white/10 cursor-pointer shrink-0"
-							>
-								<svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-									<path d="M18 6L6 18" />
-									<path d="M6 6l12 12" />
-								</svg>
-							</button>
-						</div>
-					)}
-
-					{/* Message Composer & Inline Voice Note Recorder */}
-					<form
+					<MessageComposer
+						spaceName={activeSpace.name}
+						draft={draft}
+						onDraftChange={setDraft}
+						replyTo={replyTo}
+						replyPulse={replyPulse}
+						onCancelReply={() => setReplyTo(null)}
+						openTray={openTray}
+						onToggleTray={(tray) => setOpenTray((t) => (t === tray ? 'none' : tray))}
+						stagedCount={stagedAttachments.length}
+						isSendingStaged={isSendingStaged}
+						voiceOpen={voice.open}
+						voiceUploading={voice.isUploading}
+						voiceSeconds={voice.seconds}
+						voiceLevelBars={voice.levelBars}
+						onStartVoice={() => void voice.start()}
+						onCancelVoice={voice.cancel}
+						onStopAndSendVoice={voice.stopAndSend}
 						onSubmit={handleSendMessage}
-						className="pointer-events-auto px-2.5 pt-1 pb-2 bg-transparent shrink-0"
-					>
-					{voiceRecorderOpen ? (
-						<div className="max-w-2xl mx-auto flex items-center gap-1.5 w-full">
-							<button
-								type="button"
-								onClick={cancelVoiceRecording}
-								disabled={isUploadingVoice}
-								aria-label="Cancel voice recording"
-								title="Cancel recording"
-								className="w-10 h-10 rounded-full bg-[#2a241f] text-[#e5ebcd] hover:bg-red-500/20 hover:text-red-300 disabled:opacity-50 flex items-center justify-center transition cursor-pointer shrink-0"
-							>
-								<svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-									<path d="M18 6L6 18" />
-									<path d="M6 6l12 12" />
-								</svg>
-							</button>
-
-							<div className="flex-1 min-w-0 h-10 rounded-full bg-[#2a241f] px-3 flex items-center gap-2.5">
-								<span className="w-2.5 h-2.5 rounded-full bg-red-400 animate-pulse shrink-0" />
-								<span className="text-[13px] font-mono font-semibold text-[#eef7c8] tabular-nums shrink-0">
-									{isUploadingVoice ? 'Sending…' : formatVoiceSeconds(voiceSeconds)}
-								</span>
-								<div className="flex-1 min-w-0 flex items-center justify-between gap-[2px] h-6 overflow-hidden">
-									{voiceLevelBars.map((height, idx) => (
-										<span
-											key={idx}
-											className="flex-1 rounded-full bg-[#cedb9c]/85 transition-[height] duration-75"
-											style={{ height: `${Math.max(18, height)}%` }}
-										/>
-									))}
-								</div>
-							</div>
-
-							<button
-								type="button"
-								onClick={stopAndSendVoiceRecording}
-								disabled={isUploadingVoice}
-								aria-label="Stop and send voice note"
-								title="Stop and send voice note"
-								className="w-10 h-10 rounded-full bg-[#0d1c16] text-[#eef7c8] hover:bg-[#0a120f] disabled:opacity-50 flex items-center justify-center transition cursor-pointer shrink-0"
-							>
-								<svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-									<path d="M12 19l7-7 3 3-7 7-3-3z" />
-									<path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" />
-									<path d="M2 2l7.586 7.586" />
-									<circle cx="11" cy="11" r="1.5" fill="currentColor" stroke="none" />
-								</svg>
-							</button>
-						</div>
-					) : (
-						<div className="max-w-2xl mx-auto flex items-center gap-1.5 w-full">
-							{/* 1. Far Left: Cloud-Paperclip / Folio-Attach Button */}
-							<button
-								type="button"
-								title="Device gallery, files, and camera"
-								aria-label="Open media drawer"
-								onClick={() => {
-									hapticTap()
-									setOpenTray((t) => (t === 'media' ? 'none' : 'media'))
-								}}
-								className={`w-10 h-10 rounded-full flex items-center justify-center transition cursor-pointer shrink-0 ${
-									openTray === 'media'
-										? 'bg-[#cedb9c] text-[#1d1916]'
-										: 'bg-[#2a241f] text-[#e5ebcd] hover:bg-[#352e27]'
-								}`}
-							>
-								<svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-									<path d="M7.5 17H6a4 4 0 0 1-.4-7.98A5.5 5.5 0 0 1 16.3 7.5a3.75 3.75 0 0 1 1.7 7.1" />
-									<path d="M14.8 11.8l-4.1 4.1a2.1 2.1 0 0 0 3 3l4.6-4.6a3.3 3.3 0 0 0-4.7-4.7l-4.2 4.2" />
-								</svg>
-							</button>
-
-							{/* 2. Center: Shorter Espresso Input Box + Stickers & GIFs Button */}
-							<div
-								className={`flex-1 min-w-0 flex items-center rounded-full bg-[#2a241f] pl-3.5 pr-1 py-0.5 transition-shadow ${
-									replyPulse || replyTo ? 'ring-2 ring-[#cedb9c]' : ''
-								}`}
-							>
-								<input
-									ref={composerInputRef}
-									type="text"
-									value={stagedAttachments.length > 1 ? '' : draft}
-									disabled={stagedAttachments.length > 1 || isSendingStaged}
-									onFocus={() => {
-										setOrbBarExpanded(false)
-										if (stagedAttachments.length === 0) setOpenTray('none')
-									}}
-									onChange={(e) => setDraft(e.target.value)}
-									placeholder={
-										stagedAttachments.length > 1
-											? `${stagedAttachments.length} items selected`
-											: stagedAttachments.length === 1
-												? 'Add a caption…'
-												: `Message ${activeSpace.name}…`
-									}
-									className="flex-1 min-w-0 w-full bg-transparent py-2 text-[15px] text-[#edf3d2] placeholder:text-[#8f897c] focus:outline-none disabled:opacity-75"
-								/>
-								<button
-									type="button"
-									title="Stickers & GIFs"
-									aria-label="Open Stickers and GIFs"
-									onClick={() => {
-										hapticTap()
-										setOpenTray((t) => (t === 'stickers' ? 'none' : 'stickers'))
-									}}
-									className={`w-8 h-8 rounded-full flex items-center justify-center transition cursor-pointer shrink-0 ${
-										openTray === 'stickers'
-											? 'bg-[#cedb9c] text-[#1d1916]'
-											: 'text-[#9e998c] hover:text-[#edf3d2] hover:bg-white/10'
-									}`}
-								>
-									<svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-										<circle cx="12" cy="12" r="9" />
-										<path d="M8 14s1.5 2 4 2 4-2 4-2" />
-										<line x1="9" y1="9" x2="9.01" y2="9" />
-										<line x1="15" y1="9" x2="15.01" y2="9" />
-									</svg>
-								</button>
-							</div>
-
-							{/* 3. Right of Input: Fountain Pen Nib Send Button */}
-							<button
-								type="submit"
-								disabled={(!draft.trim() && stagedAttachments.length === 0) || isSendingStaged}
-								aria-label="Send message"
-								title="Send message"
-								className="w-10 h-10 rounded-full bg-[#cedb9c] text-[#1d1916] hover:bg-[#dce7b0] disabled:bg-[#2a241f] disabled:text-[#6e695e] flex items-center justify-center transition cursor-pointer shrink-0"
-							>
-								<svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-									<path d="M12 19l7-7 3 3-7 7-3-3z" />
-									<path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" />
-									<path d="M2 2l7.586 7.586" />
-									<circle cx="11" cy="11" r="1.5" fill="currentColor" stroke="none" />
-								</svg>
-							</button>
-
-							{/* 4. Far Right Edge: Dedicated Voice Note Mic Bubble */}
-							<button
-								type="button"
-								aria-label="Record voice note"
-								title="Record voice note"
-								onClick={() => void startInlineVoiceRecording()}
-								className="w-10 h-10 rounded-full bg-[#2a241f] text-[#e5ebcd] hover:bg-[#0d1c16] hover:text-[#eef7c8] flex items-center justify-center transition cursor-pointer shrink-0"
-							>
-								<svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-									<rect x="9" y="2.5" width="6" height="11" rx="3" />
-									<path d="M5 10.5a7 7 0 0 0 14 0" />
-									<line x1="12" y1="17.5" x2="12" y2="21.5" />
-									<line x1="8.5" y1="21.5" x2="15.5" y2="21.5" />
-								</svg>
-							</button>
-						</div>
-					)}
-				</form>
+						onInputFocus={() => {
+							setOrbBarExpanded(false)
+							if (stagedAttachments.length === 0) setOpenTray('none')
+						}}
+						inputRef={composerInputRef}
+					/>
 				</div>
 
 				{/* Signal-Style Expandable Device Gallery Drawer */}

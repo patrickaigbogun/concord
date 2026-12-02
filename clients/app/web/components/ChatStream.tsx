@@ -1,0 +1,318 @@
+import type { RefObject } from 'react'
+import { hapticMenu } from '../../lib/haptics'
+import type { ChatMessage } from '../../lib/types'
+import { safeMediaUrl } from '../../lib/url'
+import {
+	DocumentMessageCard,
+	ImageGroupCard,
+	LinkPreviewCard,
+	VideoMessageCard,
+	VoiceNotePlayer,
+	extractFirstUrl,
+} from './MessageMedia'
+
+function SpeechBubbleTail({ side, color }: { side: 'left' | 'right'; color: string }) {
+	if (side === 'left') {
+		return (
+			<svg
+				className="absolute left-[2px] -bottom-[7px] w-[18px] h-[11px] pointer-events-none"
+				viewBox="0 0 18 11"
+				fill="none"
+				aria-hidden="true"
+			>
+				<path d="M18 0H0C1 4.8 0 8.2 0 10.5C6.5 9.8 13.5 6.2 18 0Z" fill={color} />
+			</svg>
+		)
+	}
+	return (
+		<svg
+			className="absolute right-[2px] -bottom-[7px] w-[18px] h-[11px] pointer-events-none"
+			viewBox="0 0 18 11"
+			fill="none"
+			aria-hidden="true"
+		>
+			<path d="M0 0H18C17 4.8 18 8.2 18 10.5C11.5 9.8 4.5 6.2 0 0Z" fill={color} />
+		</svg>
+	)
+}
+
+interface ChatStreamProps {
+	spaceName: string
+	messages: ChatMessage[]
+	selectionMode: boolean
+	selectedMsgIds: Set<string>
+	keptMsgIds: Set<string>
+	highlightedMsgId: string | null
+	openTray: 'none' | 'media' | 'stickers'
+	orbBarExpanded: boolean
+	messagesEndRef: RefObject<HTMLDivElement | null>
+	onTriggerReply: (msg: ChatMessage) => void
+	onOpenContextMenu: (msg: ChatMessage, x: number, y: number) => void
+	onToggleSelect: (id: string) => void
+	onTouchStart: (msg: ChatMessage, e: React.TouchEvent) => void
+	onTouchMove: (e: React.TouchEvent) => void
+	onTouchEnd: (msg: ChatMessage, e: React.TouchEvent) => void
+	onTouchCancel: () => void
+	onOpenLightbox: (url: string, filename: string) => void
+	onScrollToMessage: (targetId: string) => void
+}
+
+export function ChatStream({
+	spaceName,
+	messages,
+	selectionMode,
+	selectedMsgIds,
+	keptMsgIds,
+	highlightedMsgId,
+	openTray,
+	orbBarExpanded,
+	messagesEndRef,
+	onTriggerReply,
+	onOpenContextMenu,
+	onToggleSelect,
+	onTouchStart,
+	onTouchMove,
+	onTouchEnd,
+	onTouchCancel,
+	onOpenLightbox,
+	onScrollToMessage,
+}: ChatStreamProps) {
+	return (
+		<div
+			className={`flex-1 overflow-y-auto px-2.5 md:px-6 pt-[calc(5.2rem+env(safe-area-inset-top))] ${
+				openTray === 'none' ? (orbBarExpanded ? 'pb-52' : 'pb-28') : 'pb-4'
+			}`}
+		>
+			<div className="max-w-2xl mx-auto flex flex-col">
+				{messages.length === 0 ? (
+					<div className="text-center py-20 space-y-2">
+						<div className="text-[18px] font-editorial italic text-[#9e998c]">
+							“{spaceName}” is quiet.
+						</div>
+						<p className="text-[14px] text-[#7a7569]">Write the first line below.</p>
+					</div>
+				) : (
+					messages.map((msg, idx) => {
+						const prev = idx > 0 ? messages[idx - 1] : null
+						const next = idx < messages.length - 1 ? messages[idx + 1] : null
+						const sameAuthorAsPrev = Boolean(
+							prev && prev.authorId === msg.authorId && prev.isSelf === msg.isSelf
+						)
+						const isLastInGroup = !next || next.authorId !== msg.authorId || next.isSelf !== msg.isSelf
+						const avatarUrl = safeMediaUrl(msg.authorAvatar)
+						const isSelected = selectedMsgIds.has(msg.id)
+						const isKept = keptMsgIds.has(msg.id)
+
+						const att = msg.attachment
+						const mediaUrl = att ? safeMediaUrl(att.url) : null
+						const firstUrl = msg.content ? extractFirstUrl(msg.content) : null
+						const hasFullBleedMedia = Boolean(
+							att && mediaUrl && (att.kind === 'image' || att.kind === 'video') && !msg.replyTo
+						)
+						const isStandaloneDoc = Boolean(att && !msg.content && !msg.replyTo && att.kind === 'doc')
+
+						return (
+							<div
+								key={msg.id}
+								id={`msg-${msg.id}`}
+								onDoubleClick={() => !selectionMode && onTriggerReply(msg)}
+								onContextMenu={(e) => {
+									e.preventDefault()
+									hapticMenu()
+									onOpenContextMenu(msg, e.clientX, e.clientY)
+								}}
+								onClick={() => selectionMode && onToggleSelect(msg.id)}
+								onTouchStart={(e) => onTouchStart(msg, e)}
+								onTouchMove={onTouchMove}
+								onTouchEnd={(e) => onTouchEnd(msg, e)}
+								onTouchCancel={onTouchCancel}
+								className={`group relative flex flex-col rounded-2xl transition-colors duration-300 ${
+									isSelected || highlightedMsgId === msg.id ? 'bg-[#cedb9c]/14 px-1.5 py-1' : ''
+								} ${msg.isSelf ? 'items-end' : 'items-start'} ${
+									idx === 0 ? '' : sameAuthorAsPrev ? 'mt-2.5' : 'mt-4'
+								}`}
+							>
+								<div
+									className={`flex items-end gap-2 w-full ${
+										msg.isSelf ? 'justify-end pr-2' : 'justify-start'
+									}`}
+								>
+									{selectionMode && (
+										<span
+											className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 mb-2 ${
+												isSelected
+													? 'bg-[#cedb9c] border-[#cedb9c] text-[#1d1916]'
+													: 'border-[#7a7569]'
+											}`}
+										>
+											{isSelected && (
+												<svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+													<polyline points="20 6 9 17 4 12" />
+												</svg>
+											)}
+										</span>
+									)}
+
+									{!msg.isSelf && (
+										<div className="w-7 h-7 shrink-0 mb-0.5">
+											{isLastInGroup ? (
+												avatarUrl ? (
+													<img
+														src={avatarUrl}
+														alt={msg.authorName}
+														className="w-7 h-7 rounded-full object-cover"
+													/>
+												) : (
+													<div className="w-7 h-7 rounded-full bg-[#2f2923] text-[#e5ebcd] flex items-center justify-center text-[12px] font-bold">
+														{msg.authorName?.[0]?.toUpperCase() || '?'}
+													</div>
+												)
+											) : null}
+										</div>
+									)}
+
+									{hasFullBleedMedia && att && mediaUrl ? (
+										<div
+											className={`relative max-w-[82%] md:max-w-[66%] rounded-[14px] ${
+												msg.isSelf
+													? 'bg-[#0d1c16] text-[#f2fbd0] rounded-br-[3px]'
+													: 'bg-[#2d2722] text-[#e5ebcd] rounded-bl-[3px]'
+											}`}
+										>
+											<SpeechBubbleTail
+												side={msg.isSelf ? 'right' : 'left'}
+												color={msg.isSelf ? '#0d1c16' : '#2d2722'}
+											/>
+											<div
+												className={`overflow-hidden ${
+													msg.content
+														? 'rounded-t-[14px]'
+														: msg.isSelf
+															? 'rounded-[14px] rounded-br-[3px]'
+															: 'rounded-[14px] rounded-bl-[3px]'
+												}`}
+											>
+												{att.kind === 'image' ? (
+													<button
+														type="button"
+														onClick={(e) => {
+															e.stopPropagation()
+															onOpenLightbox(mediaUrl, att.filename)
+														}}
+														className="block w-full bg-black/25 cursor-pointer group"
+													>
+														<img
+															src={mediaUrl}
+															alt={att.filename}
+															loading="lazy"
+															className="w-full max-h-[360px] object-cover transition-transform duration-200 group-hover:scale-[1.01]"
+														/>
+													</button>
+												) : (
+													<VideoMessageCard url={mediaUrl} filename={att.filename} />
+												)}
+											</div>
+											{msg.content && (
+												<div className="px-3.5 py-2.5 text-[15px] font-medium tracking-[-0.01em] leading-[1.45]">
+													<p className="whitespace-pre-wrap break-words">{msg.content}</p>
+													{firstUrl && <LinkPreviewCard url={firstUrl} />}
+												</div>
+											)}
+										</div>
+									) : isStandaloneDoc && att ? (
+										<div className="max-w-[85%] md:max-w-[72%]">
+											<DocumentMessageCard asset={att} url={mediaUrl} />
+										</div>
+									) : (
+										<div
+											className={`relative max-w-[88%] md:max-w-[78%] rounded-[14px] px-3.5 py-2.5 text-[16px] font-medium tracking-[-0.01em] leading-[1.46] ${
+												msg.isSelf
+													? 'bg-[#0d1c16] text-[#f2fbd0] rounded-br-[3px]'
+													: 'bg-[#2d2722] text-[#e5ebcd] rounded-bl-[3px]'
+											}`}
+										>
+											<SpeechBubbleTail
+												side={msg.isSelf ? 'right' : 'left'}
+												color={msg.isSelf ? '#0d1c16' : '#2d2722'}
+											/>
+
+											{msg.replyTo && (
+												<button
+													type="button"
+													onClick={(e) => {
+														e.stopPropagation()
+														if (msg.replyTo?.id) onScrollToMessage(msg.replyTo.id)
+													}}
+													className="mb-2 w-full text-left rounded-[10px] bg-black/25 hover:bg-black/35 px-3 py-2 border-l-[3px] border-[#cedb9c] flex flex-col gap-0.5 transition cursor-pointer"
+												>
+													<span className="text-[12px] font-bold text-[#cedb9c] leading-tight">
+														{msg.replyTo.authorName}
+													</span>
+													<span className="text-[13px] font-normal text-[#e5ebcd]/80 line-clamp-2 leading-snug">
+														{msg.replyTo.excerpt}
+													</span>
+												</button>
+											)}
+
+											{att && att.kind === 'image' && mediaUrl && (
+												<div className="mb-2">
+													<ImageGroupCard
+														images={[{ id: att.id, url: mediaUrl, filename: att.filename }]}
+														onOpenLightbox={onOpenLightbox}
+													/>
+												</div>
+											)}
+
+											{att && att.kind === 'video' && mediaUrl && (
+												<div className="mb-2">
+													<VideoMessageCard url={mediaUrl} filename={att.filename} />
+												</div>
+											)}
+
+											{att && att.kind === 'audio' && mediaUrl && (
+												<VoiceNotePlayer asset={att} url={mediaUrl} isSelf={msg.isSelf} />
+											)}
+
+											{att && att.kind === 'doc' && (
+												<div className="mb-2">
+													<DocumentMessageCard asset={att} url={mediaUrl} />
+												</div>
+											)}
+
+											{msg.content && <p className="whitespace-pre-wrap break-words">{msg.content}</p>}
+											{firstUrl && <LinkPreviewCard url={firstUrl} />}
+										</div>
+									)}
+								</div>
+
+								{(isLastInGroup || isKept) && (
+									<div
+										className={`flex items-center gap-2 mt-1.5 ${
+											msg.isSelf ? 'pr-2.5 justify-end' : 'pl-9 justify-start'
+										}`}
+									>
+										{!msg.isSelf && isLastInGroup && (
+											<span className="text-[12px] font-semibold text-[#b8b3a5]">{msg.authorName}</span>
+										)}
+										{isLastInGroup && (
+											<span className="text-[11px] text-[#8a8478]">{msg.createdAt}</span>
+										)}
+										{isKept && (
+											<span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#cedb9c]">
+												<svg className="w-3 h-3" viewBox="0 0 24 24" fill="currentColor">
+													<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+												</svg>
+												Starred
+											</span>
+										)}
+									</div>
+								)}
+							</div>
+						)
+					})
+				)}
+				<div ref={messagesEndRef} />
+			</div>
+		</div>
+	)
+}
