@@ -6,9 +6,11 @@ import {
 	DocumentMessageCard,
 	ImageGroupCard,
 	LinkPreviewCard,
+	MediaStackCard,
 	VideoMessageCard,
 	VoiceNotePlayer,
 	extractFirstUrl,
+	type StackMediaItem,
 } from './MessageMedia'
 
 function SpeechBubbleTail({ side, color }: { side: 'left' | 'right'; color: string }) {
@@ -92,26 +94,122 @@ export function ChatStream({
 						<p className="text-[14px] text-[#7a7569]">Write the first line below.</p>
 					</div>
 				) : (
-					messages.map((msg, idx) => {
-						const prev = idx > 0 ? messages[idx - 1] : null
-						const next = idx < messages.length - 1 ? messages[idx + 1] : null
-						const sameAuthorAsPrev = Boolean(
-							prev && prev.authorId === msg.authorId && prev.isSelf === msg.isSelf
-						)
-						const isLastInGroup = !next || next.authorId !== msg.authorId || next.isSelf !== msg.isSelf
-						const avatarUrl = safeMediaUrl(msg.authorAvatar)
-						const isSelected = selectedMsgIds.has(msg.id)
-						const isKept = keptMsgIds.has(msg.id)
+					(() => {
+						// Group consecutive caption-less image/video messages from the same sender into a fanned MediaStackCard
+						type StreamEntry =
+							| { kind: 'single'; msg: ChatMessage; idx: number }
+							| { kind: 'stack'; msgs: ChatMessage[]; items: StackMediaItem[]; idx: number }
 
-						const att = msg.attachment
-						const mediaUrl = att ? safeMediaUrl(att.url) : null
-						const firstUrl = msg.content ? extractFirstUrl(msg.content) : null
-						const hasFullBleedMedia = Boolean(
-							att && mediaUrl && (att.kind === 'image' || att.kind === 'video') && !msg.replyTo
-						)
-						const isStandaloneDoc = Boolean(att && !msg.content && !msg.replyTo && att.kind === 'doc')
+						const entries: StreamEntry[] = []
+						const isStackable = (m: ChatMessage): StackMediaItem | null => {
+							const a = m.attachment
+							if (!a || m.content || m.replyTo) return null
+							if (a.kind !== 'image' && a.kind !== 'video') return null
+							const u = safeMediaUrl(a.url)
+							if (!u) return null
+							return { id: a.id || m.id, url: u, filename: a.filename, kind: a.kind }
+						}
 
-						return (
+						let i = 0
+						while (i < messages.length) {
+							const firstItem = isStackable(messages[i])
+							if (firstItem) {
+								const groupMsgs: ChatMessage[] = [messages[i]]
+								const groupItems: StackMediaItem[] = [firstItem]
+								let j = i + 1
+								while (j < messages.length) {
+									const nextMsg = messages[j]
+									const nextItem = isStackable(nextMsg)
+									if (
+										nextItem &&
+										nextMsg.authorId === messages[i].authorId &&
+										nextMsg.isSelf === messages[i].isSelf
+									) {
+										groupMsgs.push(nextMsg)
+										groupItems.push(nextItem)
+										j++
+									} else {
+										break
+									}
+								}
+								if (groupMsgs.length >= 2) {
+									entries.push({ kind: 'stack', msgs: groupMsgs, items: groupItems, idx: i })
+									i = j
+									continue
+								}
+							}
+							entries.push({ kind: 'single', msg: messages[i], idx: i })
+							i++
+						}
+
+						return entries.map((entry) => {
+							if (entry.kind === 'stack') {
+								const lastMsg = entry.msgs[entry.msgs.length - 1]
+								const avatarUrl = safeMediaUrl(lastMsg.authorAvatar)
+								return (
+									<div
+										key={`stack-${entry.msgs[0].id}`}
+										id={`msg-${lastMsg.id}`}
+										className={`group relative flex flex-col mt-4 ${
+											lastMsg.isSelf ? 'items-end pr-2' : 'items-start'
+										}`}
+									>
+										<div className={`flex items-end gap-2 ${lastMsg.isSelf ? 'justify-end' : 'justify-start'}`}>
+											{!lastMsg.isSelf && (
+												<div className="w-7 h-7 shrink-0 mb-2">
+													{avatarUrl ? (
+														<img
+															src={avatarUrl}
+															alt={lastMsg.authorName}
+															className="w-7 h-7 rounded-full object-cover"
+														/>
+													) : (
+														<div className="w-7 h-7 rounded-full bg-[#2f2923] text-[#e5ebcd] flex items-center justify-center text-[12px] font-bold">
+															{lastMsg.authorName?.[0]?.toUpperCase() || '?'}
+														</div>
+													)}
+												</div>
+											)}
+											<MediaStackCard
+												items={entry.items}
+												senderLabel={lastMsg.isSelf ? 'You' : lastMsg.authorName}
+												isSelf={lastMsg.isSelf}
+											/>
+										</div>
+										<div
+											className={`flex items-center gap-2 mt-1 ${
+												lastMsg.isSelf ? 'pr-1 justify-end' : 'pl-9 justify-start'
+											}`}
+										>
+											{!lastMsg.isSelf && (
+												<span className="text-[12px] font-semibold text-[#b8b3a5]">{lastMsg.authorName}</span>
+											)}
+											<span className="text-[11px] text-[#8a8478]">{lastMsg.createdAt}</span>
+										</div>
+									</div>
+								)
+							}
+
+							const { msg, idx } = entry
+							const prev = idx > 0 ? messages[idx - 1] : null
+							const next = idx < messages.length - 1 ? messages[idx + 1] : null
+							const sameAuthorAsPrev = Boolean(
+								prev && prev.authorId === msg.authorId && prev.isSelf === msg.isSelf
+							)
+							const isLastInGroup = !next || next.authorId !== msg.authorId || next.isSelf !== msg.isSelf
+							const avatarUrl = safeMediaUrl(msg.authorAvatar)
+							const isSelected = selectedMsgIds.has(msg.id)
+							const isKept = keptMsgIds.has(msg.id)
+
+							const att = msg.attachment
+							const mediaUrl = att ? safeMediaUrl(att.url) : null
+							const firstUrl = msg.content ? extractFirstUrl(msg.content) : null
+							const hasFullBleedMedia = Boolean(
+								att && mediaUrl && (att.kind === 'image' || att.kind === 'video') && !msg.replyTo
+							)
+							const isStandaloneDoc = Boolean(att && !msg.content && !msg.replyTo && att.kind === 'doc')
+
+							return (
 							<div
 								key={msg.id}
 								id={`msg-${msg.id}`}
@@ -309,7 +407,8 @@ export function ChatStream({
 								)}
 							</div>
 						)
-					})
+						})
+					})()
 				)}
 				<div ref={messagesEndRef} />
 			</div>
