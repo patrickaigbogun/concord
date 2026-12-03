@@ -1,7 +1,8 @@
-import type { RefObject } from 'react'
-import { hapticTap } from '../../lib/haptics'
+import { useRef, useState, type RefObject } from 'react'
+import { hapticMenu, hapticTap } from '../../lib/haptics'
 import { formatVoiceSeconds } from '../../lib/useVoiceRecorder'
 import type { ChatMessage } from '../../lib/types'
+import type { ScheduledMessageItem } from './ChatOverlays'
 
 interface MessageComposerProps {
 	spaceName: string
@@ -11,9 +12,14 @@ interface MessageComposerProps {
 	replyPulse: boolean
 	onCancelReply: () => void
 	openTray: 'none' | 'media' | 'stickers'
-	onToggleTray: (tray: 'media' | 'stickers') => void
+	onToggleMedia: () => void
+	onToggleStickers: () => void
 	stagedCount: number
 	isSendingStaged: boolean
+	scheduledMessages: ScheduledMessageItem[]
+	onOpenSchedule: () => void
+	onCancelScheduled: (id: string) => void
+	onSendScheduledNow: (item: ScheduledMessageItem) => void
 	voiceOpen: boolean
 	voiceUploading: boolean
 	voiceSeconds: number
@@ -34,9 +40,14 @@ export function MessageComposer({
 	replyPulse,
 	onCancelReply,
 	openTray,
-	onToggleTray,
+	onToggleMedia,
+	onToggleStickers,
 	stagedCount,
 	isSendingStaged,
+	scheduledMessages,
+	onOpenSchedule,
+	onCancelScheduled,
+	onSendScheduledNow,
 	voiceOpen,
 	voiceUploading,
 	voiceSeconds,
@@ -48,8 +59,81 @@ export function MessageComposer({
 	onInputFocus,
 	inputRef,
 }: MessageComposerProps) {
+	const [showScheduledList, setShowScheduledList] = useState(false)
+	const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+	const holdFiredRef = useRef(false)
+
+	const clearHold = () => {
+		if (holdTimerRef.current) {
+			clearTimeout(holdTimerRef.current)
+			holdTimerRef.current = null
+		}
+	}
+
 	return (
 		<>
+			{/* Scheduled Messages Bar */}
+			{scheduledMessages.length > 0 && (
+				<div className="pointer-events-auto mx-2.5 mb-1.5 rounded-2xl bg-[#08100d]/95 backdrop-blur-md px-3.5 py-2 shadow-lg space-y-2">
+					<button
+						type="button"
+						onClick={() => {
+							hapticTap()
+							setShowScheduledList((v) => !v)
+						}}
+						className="w-full flex items-center justify-between text-[13px] font-semibold text-[#cedb9c] cursor-pointer"
+					>
+						<span className="inline-flex items-center gap-2">
+							<svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+								<circle cx="12" cy="12" r="9" />
+								<polyline points="12 7 12 12 15 15" />
+							</svg>
+							{scheduledMessages.length} scheduled {scheduledMessages.length === 1 ? 'message' : 'messages'}
+						</span>
+						<span className="text-[12px] text-[#9e998c]">{showScheduledList ? 'Hide' : 'View'}</span>
+					</button>
+
+					{showScheduledList && (
+						<div className="space-y-1.5 max-h-40 overflow-y-auto no-scrollbar">
+							{scheduledMessages.map((item) => (
+								<div
+									key={item.id}
+									className="rounded-xl bg-[#0f1f19] px-3 py-2 flex items-center justify-between gap-2"
+								>
+									<div className="min-w-0">
+										<div className="text-[13px] font-medium text-[#edf3d2] truncate">{item.content}</div>
+										<div className="text-[11px] text-[#9e998c]">
+											{new Date(item.sendAt).toLocaleString([], {
+												month: 'short',
+												day: 'numeric',
+												hour: '2-digit',
+												minute: '2-digit',
+											})}
+										</div>
+									</div>
+									<div className="flex items-center gap-1.5 shrink-0">
+										<button
+											type="button"
+											onClick={() => onSendScheduledNow(item)}
+											className="px-2.5 py-1 rounded-lg bg-[#cedb9c] text-[#050a08] text-[11px] font-bold cursor-pointer"
+										>
+											Send now
+										</button>
+										<button
+											type="button"
+											onClick={() => onCancelScheduled(item.id)}
+											className="px-2 py-1 rounded-lg bg-black/30 text-[#9e998c] hover:text-red-300 text-[11px] font-semibold cursor-pointer"
+										>
+											Cancel
+										</button>
+									</div>
+								</div>
+							))}
+						</div>
+					)}
+				</div>
+			)}
+
 			{/* Reply Highlight Banner */}
 			{replyTo && (
 				<div className="pointer-events-auto mx-2.5 mb-1.5 rounded-2xl px-4 py-2 bg-[#26211c]/95 backdrop-blur-md border-l-4 border-[#cedb9c] flex items-center justify-between text-[14px] text-[#e5ebcd] shadow-lg">
@@ -126,10 +210,10 @@ export function MessageComposer({
 						<button
 							type="button"
 							title="Device gallery, files, and camera"
-							aria-label="Open media drawer"
+							aria-label="Open media"
 							onClick={() => {
 								hapticTap()
-								onToggleTray('media')
+								onToggleMedia()
 							}}
 							className={`w-10 h-10 rounded-full flex items-center justify-center transition cursor-pointer shrink-0 ${
 								openTray === 'media'
@@ -170,7 +254,7 @@ export function MessageComposer({
 								aria-label="Open Stickers and GIFs"
 								onClick={() => {
 									hapticTap()
-									onToggleTray('stickers')
+									onToggleStickers()
 								}}
 								className={`w-8 h-8 rounded-full flex items-center justify-center transition cursor-pointer shrink-0 ${
 									openTray === 'stickers'
@@ -190,8 +274,32 @@ export function MessageComposer({
 						<button
 							type="submit"
 							disabled={(!draft.trim() && stagedCount === 0) || isSendingStaged}
-							aria-label="Send message"
-							title="Send"
+							aria-label="Send message (hold to schedule)"
+							title="Send (hold or right-click to schedule)"
+							onContextMenu={(e) => {
+								if (!draft.trim()) return
+								e.preventDefault()
+								hapticMenu()
+								onOpenSchedule()
+							}}
+							onTouchStart={() => {
+								if (!draft.trim()) return
+								holdFiredRef.current = false
+								clearHold()
+								holdTimerRef.current = setTimeout(() => {
+									holdFiredRef.current = true
+									hapticMenu()
+									onOpenSchedule()
+								}, 450)
+							}}
+							onTouchEnd={(e) => {
+								clearHold()
+								if (holdFiredRef.current) {
+									e.preventDefault()
+									holdFiredRef.current = false
+								}
+							}}
+							onTouchCancel={clearHold}
 							className="w-10 h-10 rounded-full bg-[#cedb9c] text-[#1d1916] hover:bg-[#dce7b0] disabled:bg-[#2a241f] disabled:text-[#6e695e] flex items-center justify-center transition cursor-pointer shrink-0"
 						>
 							<svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">

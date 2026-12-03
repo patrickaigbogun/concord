@@ -26,6 +26,7 @@ import {
 	type ConcordSession,
 } from '../../lib/auth'
 import { INITIAL_FILES, INITIAL_MESSAGES, INITIAL_REALMS } from '../../lib/demo'
+import { hasNativeGallery } from '../../lib/gallery'
 import { hapticMenu, hapticReply, hapticTap } from '../../lib/haptics'
 import { ConcordSocket, type SocketConnectionState } from '../../lib/socket'
 import { useVoiceRecorder } from '../../lib/useVoiceRecorder'
@@ -42,7 +43,9 @@ import {
 	ImageLightbox,
 	MessageContextMenu,
 	MessageInfoPopover,
+	ScheduleMessageSheet,
 	SettingsSheet,
+	type ScheduledMessageItem,
 } from '../components/ChatOverlays'
 import { ChatStream } from '../components/ChatStream'
 import { CreateRealmModal, CreateSpaceModal } from '../components/CreateModals'
@@ -241,6 +244,18 @@ export default function ConcordAppPage() {
 	const [deviceGallery, setDeviceGallery] = useState<DeviceGalleryItem[]>([])
 	const [stagedAttachments, setStagedAttachments] = useState<StagedAttachment[]>([])
 	const [isSendingStaged, setIsSendingStaged] = useState(false)
+	const webFileInputRef = useRef<HTMLInputElement>(null)
+	const [scheduleOpen, setScheduleOpen] = useState(false)
+	const [scheduledMessages, setScheduledMessages] = useState<ScheduledMessageItem[]>(() => {
+		if (typeof window === 'undefined') return []
+		try {
+			const raw = window.localStorage.getItem('concord_scheduled_messages_v1')
+			const parsed = raw ? JSON.parse(raw) : []
+			return Array.isArray(parsed) ? parsed : []
+		} catch {
+			return []
+		}
+	})
 
 	const [draft, setDraft] = useState('')
 	const [replyTo, setReplyTo] = useState<ChatMessage | null>(null)
@@ -742,6 +757,60 @@ export default function ConcordAppPage() {
 		setContextMenu(null)
 	}
 
+	useEffect(() => {
+		if (typeof window === 'undefined') return
+		try {
+			window.localStorage.setItem('concord_scheduled_messages_v1', JSON.stringify(scheduledMessages))
+		} catch {
+			// ignore storage error
+		}
+	}, [scheduledMessages])
+
+	useEffect(() => {
+		if (scheduledMessages.length === 0) return
+		const checkDue = () => {
+			const now = Date.now()
+			const due = scheduledMessages.filter((item) => item.sendAt <= now)
+			if (due.length === 0) return
+			setScheduledMessages((prev) => prev.filter((item) => item.sendAt > now))
+			for (const item of due) {
+				void sendTextContent(item.content, item.spaceId)
+			}
+			showToast(due.length === 1 ? 'Scheduled message sent' : `${due.length} scheduled messages sent`)
+		}
+		checkDue()
+		const timer = setInterval(checkDue, 5000)
+		return () => clearInterval(timer)
+	}, [scheduledMessages])
+
+	const handleWebFilePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+		const files = Array.from(e.target.files || [])
+		e.target.value = ''
+		if (files.length === 0) return
+		const nextStaged: StagedAttachment[] = await Promise.all(
+			files.map(async (file, idx) => {
+				const isImage = file.type.startsWith('image/')
+				const isVideo = file.type.startsWith('video/')
+				const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
+				let textPreview: string | undefined
+				if (!isImage && !isVideo && !isPdf && (file.type.startsWith('text/') || /\.(md|txt|json|csv)$/i.test(file.name))) {
+					textPreview = (await file.text()).slice(0, 4000)
+				}
+				return {
+					id: `web-${Date.now()}-${idx}`,
+					file,
+					previewUrl: URL.createObjectURL(file),
+					kind: isImage ? 'image' : isVideo ? 'video' : 'doc',
+					rotation: 0,
+					cropMode: 'original' as const,
+					isPdf,
+					textPreview,
+				}
+			})
+		)
+		setStagedAttachments((prev) => [...prev, ...nextStaged])
+	}
+
 	const voice = useVoiceRecorder({
 		activeSpaceId: activeSpace.id,
 		hasSession: Boolean(session?.access_token),
@@ -997,6 +1066,87 @@ export default function ConcordAppPage() {
 						onSelectSpace={(id) => setActiveSpaceId(id)}
 					/>
 
+					{/* Hidden System File Picker for Web App (no gallery permission drawer on web) */}
+					<input
+						ref={webFileInputRef}
+						type="file"
+						accept="image/*,video/*,.pdf,.md,.txt,.json,.csv,.doc,.docx"
+						multiple
+						onChange={(e) => void handleWebFilePick(e)}
+						className="hidden"
+					/>
+
+					{/* Compact Lightweight Web Media Preview/Editor Strip when files are picked via system drawer */}
+					{!hasNativeGallery() && stagedAttachments.length > 0 && openTray === 'none' && (
+						<div className="pointer-events-auto mx-2.5 mb-1.5 rounded-2xl bg-[#08100d]/95 backdrop-blur-md p-3 shadow-xl space-y-2">
+							<div className="flex items-center justify-between gap-2">
+								<button
+									type="button"
+									onClick={() => setStagedAttachments([])}
+									className="text-[12px] font-semibold text-[#9e998c] hover:text-[#edf3d2] cursor-pointer"
+								>
+									Clear ({stagedAttachments.length})
+								</button>
+								{stagedAttachments[stagedAttachments.length - 1]?.kind === 'image' && (
+									<div className="flex items-center gap-1.5">
+										<button
+											type="button"
+											onClick={() => {
+												const lastId = stagedAttachments[stagedAttachments.length - 1].id
+												setStagedAttachments((prev) =>
+													prev.map((s) => (s.id === lastId ? { ...s, rotation: (s.rotation + 90) % 360 } : s))
+												)
+											}}
+											className="px-2.5 py-1 rounded-xl bg-[#0f1f19] hover:bg-[#152a22] text-[12px] font-semibold text-[#edf3d2] cursor-pointer"
+										>
+											Rotate
+										</button>
+										<button
+											type="button"
+											onClick={() => {
+												const lastId = stagedAttachments[stagedAttachments.length - 1].id
+												setStagedAttachments((prev) =>
+													prev.map((s) =>
+														s.id === lastId
+															? { ...s, cropMode: s.cropMode === 'square' ? 'original' : 'square' }
+															: s
+													)
+												)
+											}}
+											className={`px-2.5 py-1 rounded-xl text-[12px] font-semibold cursor-pointer ${
+												stagedAttachments[stagedAttachments.length - 1].cropMode === 'square'
+													? 'bg-[#cedb9c] text-[#050a08]'
+													: 'bg-[#0f1f19] text-[#edf3d2]'
+											}`}
+										>
+											1:1
+										</button>
+									</div>
+								)}
+							</div>
+							<div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+								{stagedAttachments.map((item) => (
+									<div key={item.id} className="relative w-16 h-16 rounded-xl overflow-hidden bg-[#050a08] shrink-0">
+										{item.kind === 'image' ? (
+											<img
+												src={item.previewUrl}
+												alt={item.file.name}
+												style={{ transform: `rotate(${item.rotation}deg)` }}
+												className="w-full h-full object-cover"
+											/>
+										) : item.kind === 'video' ? (
+											<video src={item.previewUrl} muted playsInline className="w-full h-full object-cover" />
+										) : (
+											<div className="w-full h-full flex items-center justify-center px-1 text-[10px] font-semibold text-[#cedb9c] text-center">
+												{item.file.name.slice(0, 14)}
+											</div>
+										)}
+									</div>
+								))}
+							</div>
+						</div>
+					)}
+
 					<MessageComposer
 						spaceName={activeSpace.name}
 						draft={draft}
@@ -1005,9 +1155,26 @@ export default function ConcordAppPage() {
 						replyPulse={replyPulse}
 						onCancelReply={() => setReplyTo(null)}
 						openTray={openTray}
-						onToggleTray={(tray) => setOpenTray((t) => (t === tray ? 'none' : tray))}
+						onToggleMedia={() => {
+							if (hasNativeGallery()) {
+								setOpenTray((t) => (t === 'media' ? 'none' : 'media'))
+							} else {
+								webFileInputRef.current?.click()
+							}
+						}}
+						onToggleStickers={() => setOpenTray((t) => (t === 'stickers' ? 'none' : 'stickers'))}
 						stagedCount={stagedAttachments.length}
 						isSendingStaged={isSendingStaged}
+						scheduledMessages={scheduledMessages.filter((s) => s.spaceId === activeSpace.id)}
+						onOpenSchedule={() => setScheduleOpen(true)}
+						onCancelScheduled={(id) => {
+							setScheduledMessages((prev) => prev.filter((s) => s.id !== id))
+							showToast('Scheduled message canceled')
+						}}
+						onSendScheduledNow={(item) => {
+							setScheduledMessages((prev) => prev.filter((s) => s.id !== item.id))
+							void sendTextContent(item.content, item.spaceId)
+						}}
 						voiceOpen={voice.open}
 						voiceUploading={voice.isUploading}
 						voiceSeconds={voice.seconds}
@@ -1044,9 +1211,6 @@ export default function ConcordAppPage() {
 					<StickerGifTray
 						spaceId={activeSpace.id}
 						onClose={() => setOpenTray('none')}
-						onSendSticker={(sticker) => {
-							void sendTextContent(sticker)
-						}}
 						onSendGif={(asset) => {
 							void handleSendAsset(asset)
 						}}
@@ -1236,6 +1400,27 @@ export default function ConcordAppPage() {
 			)}
 
 			{settingsOpen && <SettingsSheet viewMode={viewMode} onClose={() => setSettingsOpen(false)} />}
+
+			{scheduleOpen && draft.trim() && (
+				<ScheduleMessageSheet
+					draftText={draft.trim()}
+					onSchedule={(sendAt) => {
+						const item: ScheduledMessageItem = {
+							id: `sched-${Date.now()}`,
+							spaceId: activeSpace.id,
+							content: draft.trim(),
+							sendAt,
+						}
+						setScheduledMessages((prev) => [...prev, item].sort((a, b) => a.sendAt - b.sendAt))
+						setDraft('')
+						setScheduleOpen(false)
+						showToast(
+							`Scheduled for ${new Date(sendAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+						)
+					}}
+					onClose={() => setScheduleOpen(false)}
+				/>
+			)}
 
 			{lightboxImage && (
 				<ImageLightbox

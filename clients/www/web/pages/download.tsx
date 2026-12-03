@@ -3,113 +3,165 @@ import { LiquidLens } from '../components/LiquidLens'
 import { MobileBottomBar } from '../components/MobileBottomBar'
 
 export const metadata = {
-	title: 'Download Concord — Communication for people who think in words',
-	description: 'Download Concord for Android, macOS, Windows, Linux, and iOS.',
+	title: 'Download Concord',
+	description: 'Get Concord on Android, Mac, Windows, Linux, or your iPhone Home Screen.',
 }
 
-type PlatformId = 'android' | 'ios' | 'macos' | 'windows' | 'linux'
+type PlatformId = 'android' | 'macos' | 'windows' | 'linux' | 'ios'
 
-interface PlatformOption {
-	id: PlatformId
-	name: string
-	tagline: string
-	requirement: string
-	fileLabel: string
-	sizeLabel?: string
+interface ArchOption {
+	id: string
+	label: string
+	detail: string
 	available: boolean
 	downloadUrl?: string
-	accentBg: string
 }
 
-const APK_URL =
-	'https://github.com/patrickaigbogun/concord/releases/download/latest-android/concord-android-arm64.apk'
-const RELEASES_URL = 'https://github.com/patrickaigbogun/concord/releases/tag/latest-android'
+interface PlatformFamily {
+	id: PlatformId
+	name: string
+	devicePhrase: string
+	summary: string
+	isWebHomeScreen?: boolean
+	architectures: ArchOption[]
+}
 
-const PLATFORMS: PlatformOption[] = [
+const APK_ARM64_URL =
+	'https://github.com/patrickaigbogun/concord/releases/download/latest-android/concord-android-arm64.apk'
+
+const PLATFORMS: PlatformFamily[] = [
 	{
 		id: 'android',
 		name: 'Android',
-		tagline: 'Native arm64 client with spatial swipe navigation, Realm Note audio, and voice notes.',
-		requirement: 'Android 9.0+ (arm64-v8a)',
-		fileLabel: 'concord-android-arm64.apk',
-		sizeLabel: '6.6 MB',
-		available: true,
-		downloadUrl: APK_URL,
-		accentBg: '#4c1d95',
+		devicePhrase: 'your Android device',
+		summary: 'Fast, lightweight messaging built for your phone.',
+		architectures: [
+			{
+				id: 'android-arm64',
+				label: 'Android 64-bit',
+				detail: 'For almost all modern Android phones',
+				available: true,
+				downloadUrl: APK_ARM64_URL,
+			},
+			{
+				id: 'android-arm32',
+				label: 'Android 32-bit',
+				detail: 'For older Android phones',
+				available: false,
+			},
+		],
 	},
 	{
 		id: 'macos',
-		name: 'macOS',
-		tagline: 'Lightweight native desktop client powered by Tauri with Concord ID deep-linking.',
-		requirement: 'macOS 12+ (Apple Silicon & Intel)',
-		fileLabel: 'Concord.dmg',
-		available: false,
-		accentBg: '#141414',
+		name: 'Mac',
+		devicePhrase: 'your Mac',
+		summary: 'A calm desktop app built for long conversations and reading.',
+		architectures: [
+			{
+				id: 'mac-apple-silicon',
+				label: 'Apple Silicon',
+				detail: 'For Macs with M1, M2, M3, or M4 chips',
+				available: false,
+			},
+			{
+				id: 'mac-intel',
+				label: 'Intel Mac',
+				detail: 'For older Intel-based Macs',
+				available: false,
+			},
+		],
 	},
 	{
 		id: 'windows',
 		name: 'Windows',
-		tagline: 'Fast native Windows installer built for long writing sessions and low memory use.',
-		requirement: 'Windows 10 / 11 (x64)',
-		fileLabel: 'Concord-Setup.exe',
-		available: false,
-		accentBg: '#141414',
+		devicePhrase: 'your Windows PC',
+		summary: 'Clean desktop messaging that stays light on your computer.',
+		architectures: [
+			{
+				id: 'win-x64',
+				label: 'Windows 64-bit',
+				detail: 'For standard Windows 10 and 11 PCs',
+				available: false,
+			},
+			{
+				id: 'win-arm64',
+				label: 'Windows ARM',
+				detail: 'For Copilot+ and ARM-powered laptops',
+				available: false,
+			},
+		],
 	},
 	{
 		id: 'linux',
 		name: 'Linux',
-		tagline: 'Clean AppImage and .deb packages for modern Linux desktops.',
-		requirement: 'Ubuntu / Debian / Fedora (x64 & arm64)',
-		fileLabel: 'Concord.AppImage',
-		available: false,
-		accentBg: '#141414',
+		devicePhrase: 'your Linux computer',
+		summary: 'Ready for modern Linux desktops without extra setup.',
+		architectures: [
+			{
+				id: 'linux-x64-appimage',
+				label: 'Linux 64-bit AppImage',
+				detail: 'Works across most Linux distributions',
+				available: false,
+			},
+			{
+				id: 'linux-x64-deb',
+				label: 'Debian & Ubuntu',
+				detail: 'Direct installer package for 64-bit systems',
+				available: false,
+			},
+			{
+				id: 'linux-arm64',
+				label: 'Linux ARM64',
+				detail: 'For ARM-based Linux devices',
+				available: false,
+			},
+		],
 	},
 	{
 		id: 'ios',
-		name: 'iOS',
-		tagline: 'Native iPhone and iPad client arriving on TestFlight.',
-		requirement: 'iOS 15+',
-		fileLabel: 'TestFlight Beta',
-		available: false,
-		accentBg: '#141414',
+		name: 'iPhone',
+		devicePhrase: 'your iPhone',
+		summary: 'Add Concord straight to your Home Screen and use it like an app.',
+		isWebHomeScreen: true,
+		architectures: [
+			{
+				id: 'ios-homescreen',
+				label: 'Add to Home Screen',
+				detail: 'Opens Concord in full screen from your iPhone Home Screen',
+				available: true,
+			},
+		],
 	},
 ]
 
-function detectUserPlatform(): PlatformId {
+function detectPlatform(): PlatformId {
 	if (typeof navigator === 'undefined') return 'android'
-
 	const uaData = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData
-	const platformHint = (uaData?.platform || navigator.platform || '').toLowerCase()
+	const hint = (uaData?.platform || navigator.platform || '').toLowerCase()
 	const ua = (navigator.userAgent || '').toLowerCase()
 
-	if (/android/.test(ua) || /android/.test(platformHint)) return 'android'
-	if (/iphone|ipad|ipod/.test(ua) || (/mac/.test(platformHint) && navigator.maxTouchPoints > 1)) {
-		return 'ios'
-	}
-	if (/mac/.test(platformHint) || /macintosh|mac os x/.test(ua)) return 'macos'
-	if (/win/.test(platformHint) || /windows/.test(ua)) return 'windows'
-	if (/linux/.test(platformHint) || /linux/.test(ua)) return 'linux'
+	if (/android/.test(ua) || /android/.test(hint)) return 'android'
+	if (/iphone|ipad|ipod/.test(ua) || (/mac/.test(hint) && navigator.maxTouchPoints > 1)) return 'ios'
+	if (/mac/.test(hint) || /macintosh|mac os x/.test(ua)) return 'macos'
+	if (/win/.test(hint) || /windows/.test(ua)) return 'windows'
+	if (/linux/.test(hint) || /linux/.test(ua)) return 'linux'
 	return 'android'
 }
 
-function PlatformIcon({ id, className = 'w-6 h-6' }: { id: PlatformId; className?: string }) {
+function PlatformIcon({ id, className = 'w-5 h-5' }: { id: PlatformId; className?: string }) {
 	switch (id) {
 		case 'android':
 			return (
 				<svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-					<rect x="5" y="9" width="14" height="10" rx="2" />
-					<path d="M8 9V7a4 4 0 0 1 8 0v2" />
-					<path d="M9 3.5 10.2 5.2" />
-					<path d="M15 3.5 13.8 5.2" />
-					<circle cx="10" cy="13.5" r="0.8" fill="currentColor" />
-					<circle cx="14" cy="13.5" r="0.8" fill="currentColor" />
+					<rect x="6" y="2.5" width="12" height="19" rx="2.5" />
+					<line x1="10" y1="18" x2="14" y2="18" />
 				</svg>
 			)
 		case 'ios':
 			return (
 				<svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
 					<rect x="6" y="2.5" width="12" height="19" rx="3" />
-					<line x1="10" y1="18" x2="14" y2="18" />
+					<line x1="10" y1="18.5" x2="14" y2="18.5" />
 				</svg>
 			)
 		case 'macos':
@@ -131,8 +183,9 @@ function PlatformIcon({ id, className = 'w-6 h-6' }: { id: PlatformId; className
 		case 'linux':
 			return (
 				<svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-					<polyline points="4 17 10 11 4 5" />
-					<line x1="12" y1="19" x2="20" y2="19" />
+					<rect x="3" y="4" width="18" height="14" rx="2" />
+					<polyline points="8 10 10.5 12 8 14" />
+					<line x1="12.5" y1="14" x2="16" y2="14" />
 				</svg>
 			)
 	}
@@ -148,31 +201,76 @@ function DownloadIcon({ className = 'w-4 h-4' }: { className?: string }) {
 	)
 }
 
+function ShareHomeIcon({ className = 'w-4 h-4' }: { className?: string }) {
+	return (
+		<svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+			<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+			<polyline points="16 6 12 2 8 6" />
+			<line x1="12" y1="2" x2="12" y2="15" />
+		</svg>
+	)
+}
+
 export default function DownloadPage() {
-	const [detected, setDetected] = useState<PlatformId | null>(null)
-	const [selectedId, setSelectedId] = useState<PlatformId | null>(null)
+	const [detectedId, setDetectedId] = useState<PlatformId>('android')
+	const [selectedPlatformId, setSelectedPlatformId] = useState<PlatformId>('android')
+	const [selectedArchId, setSelectedArchId] = useState<string>('android-arm64')
+	const [showIosGuide, setShowIosGuide] = useState(false)
 
 	useEffect(() => {
-		const os = detectUserPlatform()
-		setDetected(os)
-		setSelectedId(os)
+		const os = detectPlatform()
+		setDetectedId(os)
+		setSelectedPlatformId(os)
+		const match = PLATFORMS.find((p) => p.id === os)
+		if (match?.architectures[0]) {
+			setSelectedArchId(match.architectures[0].id)
+		}
 	}, [])
 
-	const activeId: PlatformId = selectedId || detected || 'android'
-	const highlighted = PLATFORMS.find((p) => p.id === activeId) || PLATFORMS[0]
-	const otherPlatforms = PLATFORMS.filter((p) => p.id !== highlighted.id)
-	const isAutoMatched = detected !== null && detected === highlighted.id
+	const detectedPlatform = PLATFORMS.find((p) => p.id === detectedId) || PLATFORMS[0]
+	const detectedPrimaryArch = detectedPlatform.architectures[0]
+
+	const chosenPlatform = PLATFORMS.find((p) => p.id === selectedPlatformId) || PLATFORMS[0]
+	const chosenArch =
+		chosenPlatform.architectures.find((a) => a.id === selectedArchId) ||
+		chosenPlatform.architectures[0]
+
+	const handleSelectPlatform = (id: PlatformId) => {
+		setSelectedPlatformId(id)
+		const next = PLATFORMS.find((p) => p.id === id)
+		if (next?.architectures[0]) {
+			setSelectedArchId(next.architectures[0].id)
+		}
+		if (id !== 'ios') setShowIosGuide(false)
+	}
+
+	const handleAddToHomeScreen = async () => {
+		setShowIosGuide(true)
+		if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+			try {
+				await navigator.share({
+					title: 'Concord',
+					text: 'Add Concord to your Home Screen',
+					url: 'https://concord.dexx.systems/app',
+				})
+			} catch {
+				// User dismissed share sheet; keep instructions visible
+			}
+		}
+	}
 
 	return (
 		<div className="min-h-screen w-full bg-black text-white selection:bg-white selection:text-black">
-			{/* Floating 3-Part Pill Navigation (Exact Landing Page Chrome) */}
+			{/* Desktop Navigation */}
 			<header className="hidden md:block fixed top-4 sm:top-6 left-0 right-0 z-50 pointer-events-none px-4 sm:px-8 lg:px-12">
-				<div className="max-w-[1720px] mx-auto flex items-center justify-between gap-4">
+				<div className="max-w-[1400px] mx-auto flex items-center justify-between gap-4">
 					<LiquidLens className="rounded-full px-5 py-2.5 sm:px-6 sm:py-3 pointer-events-auto">
 						<a href="/" className="flex items-center gap-3 hover:opacity-90 transition-opacity">
-							<svg className="w-7 h-7 text-[#7c3aed]" viewBox="0 0 100 100" fill="none">
-								<path d="M 68 22 A 38 38 0 1 0 68 78" stroke="currentColor" strokeWidth="12" strokeLinecap="round" />
-								<circle cx="50" cy="50" r="16" stroke="currentColor" strokeWidth="10" />
+							<svg className="w-7 h-7 text-[#cedb9c]" viewBox="0 0 100 100" fill="none">
+								<g transform="translate(10 0)">
+									<path d="M 68 22 A 38 38 0 1 0 68 78" stroke="currentColor" strokeWidth="12" strokeLinecap="round" />
+									<circle cx="50" cy="50" r="16" stroke="currentColor" strokeWidth="10" />
+								</g>
 							</svg>
 							<span className="font-bold tracking-tight text-lg sm:text-xl text-white font-heading">Concord</span>
 						</a>
@@ -189,271 +287,243 @@ export default function DownloadPage() {
 					<LiquidLens className="hidden md:flex rounded-full p-1.5 sm:p-2 items-center gap-2 pointer-events-auto">
 						<a
 							href="/app"
-							className="px-4 py-2 text-sm font-semibold text-neutral-300 hover:text-white transition-colors"
+							className="px-5 sm:px-6 py-2 sm:py-2.5 text-sm font-bold rounded-full bg-white text-black hover:bg-neutral-200 transition-colors"
 						>
-							Log In
-						</a>
-						<a
-							href="/app"
-							className="px-5 sm:px-6 py-2 sm:py-2.5 text-sm font-bold rounded-full bg-white text-black hover:bg-neutral-200 transition-colors shadow-sm"
-						>
-							Open App
+							Open Web App
 						</a>
 					</LiquidLens>
 				</div>
 			</header>
 
-			{/* Section 1: Hero — Generous Widescreen Side-by-Side Layout Matching Landing */}
-			<section className="w-full flex flex-col justify-center items-center px-6 sm:px-10 lg:px-16 pt-14 md:pt-36 pb-20">
-				{/* Mobile Brand Bar */}
-				<div className="max-w-[1720px] w-full flex md:hidden items-center justify-between mb-10">
-					<a href="/" className="flex items-center gap-2.5">
-						<svg className="w-7 h-7 text-[#7c3aed]" viewBox="0 0 100 100" fill="none">
-							<path d="M 68 22 A 38 38 0 1 0 68 78" stroke="currentColor" strokeWidth="12" strokeLinecap="round" />
-							<circle cx="50" cy="50" r="16" stroke="currentColor" strokeWidth="10" />
-						</svg>
-						<span className="font-bold tracking-tight text-lg text-white font-heading">Concord</span>
-					</a>
-					<a
-						href="/app"
-						className="px-4 py-2 rounded-full bg-white text-black font-bold text-xs"
-					>
-						Open App
-					</a>
-				</div>
+			{/* Primary Hero — Direct Download for Current Device */}
+			<section className="w-full px-6 sm:px-10 lg:px-16 pt-12 md:pt-40 pb-20">
+				<div className="max-w-3xl mx-auto">
+					{/* Mobile Brand Bar */}
+					<div className="flex md:hidden items-center justify-between mb-12">
+						<a href="/" className="flex items-center gap-2.5">
+							<svg className="w-7 h-7 text-[#cedb9c]" viewBox="0 0 100 100" fill="none">
+								<g transform="translate(10 0)">
+									<path d="M 68 22 A 38 38 0 1 0 68 78" stroke="currentColor" strokeWidth="12" strokeLinecap="round" />
+									<circle cx="50" cy="50" r="16" stroke="currentColor" strokeWidth="10" />
+								</g>
+							</svg>
+							<span className="font-bold tracking-tight text-lg text-white font-heading">Concord</span>
+						</a>
+						<a
+							href="/app"
+							className="px-4 py-2 rounded-full bg-white text-black font-bold text-xs"
+						>
+							Open App
+						</a>
+					</div>
 
-				<div className="max-w-[1720px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 xl:gap-16 items-center">
-					{/* Left Column: Editorial Headline + Primary Device CTA */}
-					<div className="lg:col-span-5 space-y-7 text-left">
-						<div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-[#141414] border border-[#2e2e2e] text-xs font-bold text-neutral-200">
-							<span className="w-2 h-2 rounded-full bg-emerald-400" />
-							<span>
-								{detected ? `Detected ${PLATFORMS.find((p) => p.id === detected)?.name} device` : 'Desktop & Mobile'}
-							</span>
-						</div>
-
-						<h1 className="text-4xl sm:text-5xl lg:text-5xl xl:text-6xl 2xl:text-7xl font-bold tracking-tight text-white leading-[1.08] font-heading">
-							Concord on every device you write on.
+					<div className="space-y-6">
+						<h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white leading-[1.08] font-heading">
+							{detectedPlatform.isWebHomeScreen
+								? 'Add Concord to your iPhone.'
+								: `Download Concord for ${detectedPlatform.devicePhrase}.`}
 						</h1>
 
-						<p className="text-xl sm:text-2xl text-neutral-300 font-semibold leading-relaxed max-w-2xl">
-							Fast native clients built with Tauri. Sovereign Spaces, federated Realms, and longform posts with zero bloat.
+						<p className="text-lg sm:text-xl text-neutral-400 leading-relaxed max-w-2xl">
+							Keep your conversations, voice notes, and shared reading together in one calm place.
 						</p>
 
-						<div className="flex flex-wrap items-center gap-3 sm:gap-4 pt-2">
-							{highlighted.available && highlighted.downloadUrl ? (
-								<a
-									href={highlighted.downloadUrl}
-									className="inline-flex items-center justify-center gap-2.5 px-7 sm:px-9 py-3.5 sm:py-4 rounded-full bg-white text-black font-bold text-sm sm:text-lg hover:bg-neutral-200 transition-colors whitespace-nowrap"
+						<div className="flex flex-wrap items-center gap-3 pt-2">
+							{detectedPlatform.isWebHomeScreen ? (
+								<button
+									type="button"
+									onClick={() => void handleAddToHomeScreen()}
+									className="inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-full bg-white text-black font-bold text-base hover:bg-neutral-200 transition-colors cursor-pointer"
 								>
-									<DownloadIcon className="w-4 h-4 sm:w-5 sm:h-5" />
-									<span>Download for {highlighted.name}</span>
+									<ShareHomeIcon className="w-4 h-4" />
+									<span>Add to Home Screen</span>
+								</button>
+							) : detectedPrimaryArch?.available && detectedPrimaryArch.downloadUrl ? (
+								<a
+									href={detectedPrimaryArch.downloadUrl}
+									className="inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-full bg-white text-black font-bold text-base hover:bg-neutral-200 transition-colors"
+								>
+									<DownloadIcon className="w-4 h-4" />
+									<span>Download for {detectedPlatform.name}</span>
 								</a>
 							) : (
 								<a
 									href="/app"
-									className="inline-flex items-center justify-center gap-2.5 px-7 sm:px-9 py-3.5 sm:py-4 rounded-full bg-white text-black font-bold text-sm sm:text-lg hover:bg-neutral-200 transition-colors whitespace-nowrap"
+									className="inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-full bg-white text-black font-bold text-base hover:bg-neutral-200 transition-colors"
 								>
-									<span>Open in Browser</span>
+									<span>Use Concord on the Web</span>
 								</a>
 							)}
 
 							<a
-								href={highlighted.available ? '/app' : APK_URL}
-								className="inline-flex items-center justify-center gap-2 px-7 sm:px-9 py-3.5 sm:py-4 rounded-full border border-[#2e2e2e] text-white font-bold text-sm sm:text-lg hover:bg-neutral-900 transition-colors whitespace-nowrap"
+								href="/app"
+								className="inline-flex items-center justify-center px-7 py-4 rounded-full bg-[#141414] hover:bg-[#1e1e1e] text-white font-semibold text-base transition-colors"
 							>
-								<span>{highlighted.available ? 'Open Web App' : 'Get Android APK'}</span>
+								Open Web App
 							</a>
 						</div>
-					</div>
 
-					{/* Right Column: Concord Window Showcase for Auto-Detected / Selected Platform */}
-					<div className="lg:col-span-7 w-full">
-						<div className="w-full rounded-2xl border border-[#2e2e2e] bg-[#0c0c0c] overflow-hidden text-left">
-							{/* Window Title Bar (Matches Landing Hero Window) */}
-							<div className="px-4 py-3.5 bg-[#141414] border-b border-[#222222] flex items-center justify-between gap-3">
-								<div className="flex items-center gap-2">
-									<div className="w-3.5 h-3.5 rounded-full bg-[#ff5f56]" />
-									<div className="w-3.5 h-3.5 rounded-full bg-[#ffbd2e]" />
-									<div className="w-3.5 h-3.5 rounded-full bg-[#27c93f]" />
-									<span className="ml-3 text-sm text-neutral-300 font-semibold truncate">
-										Concord — {highlighted.name} Release
-									</span>
-								</div>
-								<div className="flex items-center gap-2 text-xs sm:text-sm font-bold shrink-0">
-									<span className={`w-2.5 h-2.5 rounded-full ${highlighted.available ? 'bg-emerald-400' : 'bg-neutral-500'}`} />
-									<span className={highlighted.available ? 'text-emerald-400' : 'text-neutral-400'}>
-										{highlighted.available ? 'Ready' : 'Coming Soon'}
-									</span>
-								</div>
+						{showIosGuide && detectedPlatform.isWebHomeScreen && (
+							<div className="mt-4 rounded-2xl bg-[#111111] p-5 space-y-2 text-sm text-neutral-300">
+								<div className="font-semibold text-white">How to add Concord to your Home Screen</div>
+								<p>Open Concord in Safari, tap the Share button, then choose Add to Home Screen.</p>
+								<a href="/app" className="inline-block pt-1 font-semibold text-[#cedb9c] hover:underline">
+									Open Concord in Safari
+								</a>
 							</div>
-
-							{/* Highlighted Platform Body */}
-							<div className="p-6 sm:p-8 lg:p-10 space-y-8 bg-[#0a0a0a]">
-								<div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6">
-									<div className="flex items-start gap-4">
-										<div className="w-14 h-14 rounded-2xl bg-[#141414] border border-[#2e2e2e] flex items-center justify-center text-white shrink-0">
-											<PlatformIcon id={highlighted.id} className="w-7 h-7" />
-										</div>
-										<div className="space-y-1.5">
-											<div className="flex items-center gap-2.5 flex-wrap">
-												<h2 className="text-2xl sm:text-3xl font-bold text-white font-heading tracking-tight">
-													Concord for {highlighted.name}
-												</h2>
-												{isAutoMatched && (
-													<span className="text-xs font-bold px-3 py-1 rounded-full bg-[#7c3aed] text-white">
-														Your Device
-													</span>
-												)}
-											</div>
-											<p className="text-sm text-neutral-400 font-semibold">
-												{highlighted.requirement}
-											</p>
-										</div>
-									</div>
-
-									{highlighted.sizeLabel && (
-										<div className="px-3.5 py-2 rounded-xl bg-[#141414] border border-[#222222] text-left sm:text-right shrink-0">
-											<div className="text-[11px] text-neutral-500 font-bold">Package Size</div>
-											<div className="text-sm font-bold text-white">{highlighted.sizeLabel}</div>
-										</div>
-									)}
-								</div>
-
-								<p className="text-base sm:text-lg text-neutral-200 font-semibold leading-relaxed">
-									{highlighted.tagline}
-								</p>
-
-								{/* Package Metadata Bar */}
-								<div className="p-4 rounded-xl bg-[#141414] border border-[#222222] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-									<div className="space-y-0.5 min-w-0">
-										<div className="text-xs text-neutral-500 font-bold">
-											Build Artifact
-										</div>
-										<div className="text-sm font-mono font-semibold text-neutral-200 truncate">
-											{highlighted.fileLabel}
-										</div>
-									</div>
-
-									{highlighted.available && highlighted.downloadUrl ? (
-										<a
-											href={highlighted.downloadUrl}
-											className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-white text-black hover:bg-neutral-200 text-sm font-bold transition-colors shrink-0"
-										>
-											<DownloadIcon className="w-4 h-4" />
-											<span>Download APK</span>
-										</a>
-									) : (
-										<span className="inline-flex items-center justify-center px-5 py-2.5 rounded-full border border-[#2e2e2e] text-neutral-400 text-xs font-bold shrink-0">
-											In Development
-										</span>
-									)}
-								</div>
-							</div>
-						</div>
+						)}
 					</div>
 				</div>
 			</section>
 
-			{/* Section 2: All Platforms Grid (Flat Monochrome Cards Matching Landing) */}
-			<section className="w-full px-6 sm:px-10 lg:px-16 py-16 border-t border-[#1f1f1f]">
-				<div className="max-w-[1720px] mx-auto space-y-8">
-					<div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-						<div className="space-y-2">
-							<div className="text-xs text-[#7c3aed] font-bold">
-								All Platforms
-							</div>
-							<h3 className="text-2xl sm:text-4xl font-bold text-white font-heading tracking-tight">
-								Choose your system
-							</h3>
-						</div>
-						<a
-							href={RELEASES_URL}
-							target="_blank"
-							rel="noopener noreferrer"
-							className="text-sm font-bold text-neutral-300 hover:text-white transition-colors"
-						>
-							All GitHub Releases
-						</a>
+			{/* Device & Architecture Selector */}
+			<section className="w-full px-6 sm:px-10 lg:px-16 py-16">
+				<div className="max-w-3xl mx-auto space-y-8">
+					<div className="space-y-2">
+						<h2 className="text-2xl sm:text-3xl font-bold text-white font-heading tracking-tight">
+							Not downloading for this device?
+						</h2>
+						<p className="text-base text-neutral-400">
+							Choose the device you are downloading for below.
+						</p>
 					</div>
 
-					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-						{otherPlatforms.map((platform) => {
-							const isDetectedCard = detected === platform.id
+					{/* Device Radio Cards */}
+					<div role="radiogroup" aria-label="Choose device" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+						{PLATFORMS.map((platform) => {
+							const checked = selectedPlatformId === platform.id
 							return (
-								<div
+								<button
 									key={platform.id}
-									onClick={() => setSelectedId(platform.id)}
-									className={`rounded-2xl border p-6 flex flex-col justify-between gap-6 transition-colors cursor-pointer bg-[#0a0a0a] hover:bg-[#121212] ${
-										isDetectedCard ? 'border-white' : 'border-[#1f1f1f] hover:border-[#2e2e2e]'
+									type="button"
+									role="radio"
+									aria-checked={checked}
+									onClick={() => handleSelectPlatform(platform.id)}
+									className={`text-left rounded-2xl p-5 flex items-start gap-4 transition-colors cursor-pointer ${
+										checked ? 'bg-[#1a1a1a] text-white' : 'bg-[#0e0e0e] hover:bg-[#141414] text-neutral-300'
 									}`}
 								>
-									<div className="space-y-4">
-										<div className="flex items-center justify-between gap-3">
-											<div className="w-11 h-11 rounded-xl bg-[#141414] border border-[#222222] flex items-center justify-center text-white">
-												<PlatformIcon id={platform.id} className="w-5 h-5" />
-											</div>
-											<span
-												className={`text-xs font-bold px-3 py-1 rounded-full border ${
-													platform.available
-														? 'bg-[#141414] border-emerald-500/40 text-emerald-400'
-														: 'bg-[#141414] border-[#222222] text-neutral-400'
-												}`}
-											>
-												{platform.available ? 'Available' : 'Soon'}
-											</span>
+									<span
+										className={`mt-0.5 w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+											checked ? 'bg-[#cedb9c]' : 'bg-[#262626]'
+										}`}
+									>
+										{checked && <span className="w-2 h-2 rounded-full bg-black" />}
+									</span>
+
+									<div className="min-w-0 flex-1 space-y-1">
+										<div className="flex items-center gap-2">
+											<PlatformIcon id={platform.id} className="w-4 h-4 text-neutral-400" />
+											<span className="text-base font-bold text-white">{platform.name}</span>
 										</div>
-
-										<div className="space-y-1">
-											<div className="text-xl font-bold text-white font-heading">{platform.name}</div>
-											<div className="text-xs text-neutral-500 font-semibold">{platform.requirement}</div>
-										</div>
-
-										<p className="text-sm text-neutral-300 font-semibold leading-relaxed">
-											{platform.tagline}
-										</p>
+										<p className="text-sm text-neutral-400 leading-snug">{platform.summary}</p>
 									</div>
-
-									<div className="pt-4 border-t border-[#1f1f1f] flex items-center justify-between gap-3">
-										<span className="text-xs font-mono text-neutral-500 truncate">
-											{platform.fileLabel}
-										</span>
-										{platform.available && platform.downloadUrl ? (
-											<a
-												href={platform.downloadUrl}
-												onClick={(e) => e.stopPropagation()}
-												className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white text-black hover:bg-neutral-200 text-xs font-bold transition-colors shrink-0"
-											>
-												<DownloadIcon className="w-3.5 h-3.5" />
-												<span>Get</span>
-											</a>
-										) : (
-											<span className="text-xs font-bold text-neutral-500 shrink-0">
-												Coming Soon
-											</span>
-										)}
-									</div>
-								</div>
+								</button>
 							)
 						})}
 					</div>
+
+					{/* Architecture Radio Options for Chosen Device */}
+					<div className="rounded-2xl bg-[#0e0e0e] p-6 space-y-5">
+						<div className="text-sm font-semibold text-neutral-300">
+							{chosenPlatform.isWebHomeScreen
+								? 'Concord on iPhone'
+								: `Choose your ${chosenPlatform.name} version`}
+						</div>
+
+						{!chosenPlatform.isWebHomeScreen && (
+							<div role="radiogroup" aria-label={`${chosenPlatform.name} architecture`} className="space-y-2.5">
+								{chosenPlatform.architectures.map((arch) => {
+									const checked = chosenArch.id === arch.id
+									return (
+										<button
+											key={arch.id}
+											type="button"
+											role="radio"
+											aria-checked={checked}
+											onClick={() => setSelectedArchId(arch.id)}
+											className={`w-full text-left rounded-xl px-4 py-3.5 flex items-center gap-3.5 transition-colors cursor-pointer ${
+												checked ? 'bg-[#1a1a1a]' : 'bg-[#131313] hover:bg-[#181818]'
+											}`}
+										>
+											<span
+												className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 ${
+													checked ? 'bg-[#cedb9c]' : 'bg-[#2a2a2a]'
+												}`}
+											>
+												{checked && <span className="w-1.5 h-1.5 rounded-full bg-black" />}
+											</span>
+											<div className="min-w-0 flex-1">
+												<div className="text-sm font-semibold text-white">{arch.label}</div>
+												<div className="text-xs text-neutral-400">{arch.detail}</div>
+											</div>
+											{!arch.available && (
+												<span className="text-xs font-medium text-neutral-500 shrink-0">Coming soon</span>
+											)}
+										</button>
+									)
+								})}
+							</div>
+						)}
+
+						<div className="pt-1 flex flex-wrap items-center gap-3">
+							{chosenPlatform.isWebHomeScreen ? (
+								<>
+									<button
+										type="button"
+										onClick={() => void handleAddToHomeScreen()}
+										className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-white text-black hover:bg-neutral-200 text-sm font-bold transition-colors cursor-pointer"
+									>
+										<ShareHomeIcon className="w-4 h-4" />
+										<span>Add to Home Screen</span>
+									</button>
+									<a
+										href="/app"
+										className="inline-flex items-center justify-center px-6 py-3.5 rounded-full bg-[#1a1a1a] hover:bg-[#242424] text-white text-sm font-semibold transition-colors"
+									>
+										Open Web App
+									</a>
+								</>
+							) : chosenArch.available && chosenArch.downloadUrl ? (
+								<a
+									href={chosenArch.downloadUrl}
+									className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-white text-black hover:bg-neutral-200 text-sm font-bold transition-colors"
+								>
+									<DownloadIcon className="w-4 h-4" />
+									<span>Download {chosenArch.label}</span>
+								</a>
+							) : (
+								<div className="flex flex-wrap items-center gap-3">
+									<span className="text-sm text-neutral-400">
+										{chosenArch.label} is not available yet. You can use Concord right away in your browser.
+									</span>
+									<a
+										href="/app"
+										className="inline-flex items-center justify-center px-6 py-3 rounded-full bg-white text-black hover:bg-neutral-200 text-sm font-bold transition-colors"
+									>
+										Open Web App
+									</a>
+								</div>
+							)}
+						</div>
+
+						{showIosGuide && chosenPlatform.isWebHomeScreen && (
+							<div className="rounded-xl bg-[#151515] p-4 space-y-1.5 text-sm text-neutral-300">
+								<div className="font-semibold text-white">On your iPhone</div>
+								<p>Open Concord in Safari, tap the Share button at the bottom, and choose Add to Home Screen.</p>
+							</div>
+						)}
+					</div>
 				</div>
 			</section>
 
-			{/* Footer (Matches Landing Page Brand Wordmark) */}
-			<footer className="w-full flex flex-col justify-between px-6 sm:px-10 lg:px-16 pt-16 pb-28 md:pb-8 bg-black text-white border-t border-[#1f1f1f]">
-				<div className="w-full select-none pointer-events-none">
-					<div className="max-w-[1720px] mx-auto w-full text-sm sm:text-base text-neutral-400 font-semibold pb-6 flex flex-col sm:flex-row items-center justify-between gap-4 pointer-events-auto">
-						<div>Concord a product of Dexx Systems OSS. all rights reserved 2026</div>
-						<a href="/app" className="text-white hover:text-neutral-300 transition-colors">
-							Launch Web App
-						</a>
-					</div>
-					<div className="w-full overflow-hidden text-center leading-none">
-						<span className="text-[18vw] font-black tracking-tighter text-neutral-900 font-heading block select-none">
-							Concord
-						</span>
-					</div>
+			{/* Footer */}
+			<footer className="w-full px-6 sm:px-10 lg:px-16 pt-16 pb-28 md:pb-8 bg-black text-white">
+				<div className="max-w-3xl mx-auto text-sm text-neutral-500 flex flex-col sm:flex-row items-center justify-between gap-4">
+					<div>Concord by Dexx Systems</div>
+					<a href="/app" className="text-neutral-300 hover:text-white transition-colors">
+						Open Web App
+					</a>
 				</div>
 			</footer>
 

@@ -335,3 +335,114 @@ export function ImageLightbox({
 		</div>
 	)
 }
+
+export interface ScheduledMessageItem {
+	id: string
+	spaceId: string
+	content: string
+	sendAt: number
+}
+
+function toDatetimeLocalValue(ts: number): string {
+	const d = new Date(ts)
+	const pad = (n: number) => String(n).padStart(2, '0')
+	return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+export function ScheduleMessageSheet({
+	draftText,
+	onSchedule,
+	onClose,
+}: {
+	draftText: string
+	onSchedule: (sendAt: number) => void
+	onClose: () => void
+}) {
+	const now = Date.now()
+	const tonight = new Date()
+	tonight.setHours(20, 0, 0, 0)
+	if (tonight.getTime() <= now + 60_000) tonight.setDate(tonight.getDate() + 1)
+
+	const tomorrow = new Date()
+	tomorrow.setDate(tomorrow.getDate() + 1)
+	tomorrow.setHours(9, 0, 0, 0)
+
+	const presets = [
+		{ label: 'In 15 minutes', ts: now + 15 * 60_000 },
+		{ label: 'In 1 hour', ts: now + 60 * 60_000 },
+		{ label: 'Tonight at 8:00 PM', ts: tonight.getTime() },
+		{ label: 'Tomorrow at 9:00 AM', ts: tomorrow.getTime() },
+	]
+
+	return (
+		<div
+			data-no-pane-swipe="true"
+			onClick={onClose}
+			className="fixed inset-0 z-50 bg-black/65 flex items-end sm:items-center justify-center p-0 sm:p-4"
+		>
+			<div
+				onClick={(e) => e.stopPropagation()}
+				className="w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl bg-[#08100d] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-4 shadow-2xl"
+			>
+				<div className="flex justify-center pb-1 sm:hidden">
+					<span className="w-11 h-1.5 rounded-full bg-[#e5ebcd]/20" />
+				</div>
+
+				<div className="space-y-1">
+					<h3 className="text-[18px] font-bold text-[#edf3d2]">Schedule Message</h3>
+					<p className="text-[13px] text-[#9e998c] line-clamp-2">“{draftText}”</p>
+				</div>
+
+				<div className="space-y-2">
+					{presets.map((p) => (
+						<button
+							key={p.label}
+							type="button"
+							onClick={() => {
+								hapticTap()
+								onSchedule(p.ts)
+							}}
+							className="w-full px-4 py-3 rounded-2xl bg-[#0f1f19] hover:bg-[#152a22] flex items-center justify-between text-left transition cursor-pointer"
+						>
+							<span className="text-[14px] font-semibold text-[#edf3d2]">{p.label}</span>
+							<span className="text-[12px] text-[#9e998c]">
+								{new Date(p.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+							</span>
+						</button>
+					))}
+				</div>
+
+				<form
+					onSubmit={(e) => {
+						e.preventDefault()
+						const input = e.currentTarget.elements.namedItem('customTime') as HTMLInputElement | null
+						if (!input?.value) return
+						const parsed = new Date(input.value).getTime()
+						if (Number.isFinite(parsed) && parsed > Date.now()) {
+							hapticTap()
+							onSchedule(parsed)
+						}
+					}}
+					className="pt-1 space-y-2.5"
+				>
+					<label className="block text-[12px] font-semibold text-[#9e998c]">Pick a custom date &amp; time</label>
+					<div className="flex items-center gap-2">
+						<input
+							name="customTime"
+							type="datetime-local"
+							min={toDatetimeLocalValue(now + 60_000)}
+							defaultValue={toDatetimeLocalValue(now + 30 * 60_000)}
+							className="flex-1 min-w-0 rounded-xl bg-[#0f1f19] px-3 py-2.5 text-[14px] text-[#edf3d2] focus:outline-none"
+						/>
+						<button
+							type="submit"
+							className="px-4 py-2.5 rounded-xl bg-[#cedb9c] text-[#050a08] hover:bg-[#dce7b0] text-[13px] font-bold cursor-pointer shrink-0 transition"
+						>
+							Set
+						</button>
+					</div>
+				</form>
+			</div>
+		</div>
+	)
+}

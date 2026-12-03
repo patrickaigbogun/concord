@@ -1,202 +1,312 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { hapticTap } from '../../lib/haptics'
+import { uploadFile } from '../../lib/storage'
 import type { FileAsset } from '../../lib/types'
+import { isUuid } from '../../lib/url'
 
 interface StickerGifTrayProps {
 	spaceId: string
 	onClose: () => void
-	onSendSticker: (sticker: string) => void
 	onSendGif: (asset: FileAsset) => void
 }
 
-type TrayMode = 'stickers' | 'gifs'
+type TrayMode = 'stickers' | 'gifs' | 'custom'
 
-const STICKER_PACK = [
-	{ symbol: '🔥', label: 'Fire' },
-	{ symbol: '✨', label: 'Sparkle' },
-	{ symbol: '💜', label: 'Heart' },
-	{ symbol: '😂', label: 'Laugh' },
-	{ symbol: '😭', label: 'Crying' },
-	{ symbol: '🫡', label: 'Salute' },
-	{ symbol: '🤝', label: 'Deal' },
-	{ symbol: '👏', label: 'Clap' },
-	{ symbol: '👀', label: 'Eyes' },
-	{ symbol: '💯', label: '100' },
-	{ symbol: '⚡', label: 'Bolt' },
-	{ symbol: '🌙', label: 'Night' },
-	{ symbol: '🎵', label: 'Music' },
-	{ symbol: '🫶', label: 'Hands' },
-	{ symbol: '🚀', label: 'Launch' },
-	{ symbol: '🕊️', label: 'Peace' },
-]
+interface GifItem {
+	id: string
+	title: string
+	url: string
+	previewUrl: string
+}
 
-const CURATED_GIFS = [
+const CUSTOM_STICKERS_KEY = 'concord_custom_gif_stickers_v1'
+
+const FALLBACK_STICKERS: GifItem[] = [
 	{
-		id: 'gif-nod',
+		id: 'stk-nod',
 		title: 'Respect Nod',
-		tags: 'nod yes agree respect',
 		url: 'https://media.giphy.com/media/NEvPzZ8bd1V4Y/giphy.gif',
+		previewUrl: 'https://media.giphy.com/media/NEvPzZ8bd1V4Y/200w.gif',
 	},
 	{
-		id: 'gif-clap',
-		title: 'Standing Ovation',
-		tags: 'clap applause bravo congrats',
+		id: 'stk-clap',
+		title: 'Applause',
 		url: 'https://media.giphy.com/media/l3q2XhfQ8oCkm1Ts4/giphy.gif',
+		previewUrl: 'https://media.giphy.com/media/l3q2XhfQ8oCkm1Ts4/200w.gif',
 	},
 	{
-		id: 'gif-fire',
-		title: 'Pure Fire',
-		tags: 'fire lit awesome wow',
+		id: 'stk-fire',
+		title: 'Fire',
 		url: 'https://media.giphy.com/media/nrXif9YExO9EI/giphy.gif',
+		previewUrl: 'https://media.giphy.com/media/nrXif9YExO9EI/200w.gif',
 	},
 	{
-		id: 'gif-laugh',
-		title: 'Dying Laughing',
-		tags: 'laugh funny lol haha',
+		id: 'stk-laugh',
+		title: 'Laughing',
 		url: 'https://media.giphy.com/media/10JhviFuU2gWD6/giphy.gif',
+		previewUrl: 'https://media.giphy.com/media/10JhviFuU2gWD6/200w.gif',
 	},
 	{
-		id: 'gif-mindblown',
+		id: 'stk-mindblown',
 		title: 'Mind Blown',
-		tags: 'wow mind blown shocked',
 		url: 'https://media.giphy.com/media/xT0xeJpnrWC4XWblEk/giphy.gif',
+		previewUrl: 'https://media.giphy.com/media/xT0xeJpnrWC4XWblEk/200w.gif',
 	},
 	{
-		id: 'gif-vibe',
+		id: 'stk-vibe',
 		title: 'Vibing',
-		tags: 'vibe music dance chill',
 		url: 'https://media.giphy.com/media/GeimqsH0TLDt4tScGw/giphy.gif',
+		previewUrl: 'https://media.giphy.com/media/GeimqsH0TLDt4tScGw/200w.gif',
 	},
 	{
-		id: 'gif-typing',
+		id: 'stk-typing',
 		title: 'Cooking',
-		tags: 'typing coding working fast',
 		url: 'https://media.giphy.com/media/13HgwGsXF0aiGY/giphy.gif',
+		previewUrl: 'https://media.giphy.com/media/13HgwGsXF0aiGY/200w.gif',
 	},
 	{
-		id: 'gif-peace',
+		id: 'stk-peace',
 		title: 'Peace Out',
-		tags: 'bye peace out leave',
 		url: 'https://media.giphy.com/media/Ru9sjtZ09XOEg/giphy.gif',
+		previewUrl: 'https://media.giphy.com/media/Ru9sjtZ09XOEg/200w.gif',
 	},
 ]
 
-export function StickerGifTray({
-	spaceId,
-	onClose,
-	onSendSticker,
-	onSendGif,
-}: StickerGifTrayProps) {
+function loadCustomStickers(): GifItem[] {
+	if (typeof window === 'undefined') return []
+	try {
+		const raw = window.localStorage.getItem(CUSTOM_STICKERS_KEY)
+		if (!raw) return []
+		const parsed = JSON.parse(raw)
+		return Array.isArray(parsed) ? parsed : []
+	} catch {
+		return []
+	}
+}
+
+function saveCustomStickers(items: GifItem[]) {
+	if (typeof window === 'undefined') return
+	try {
+		window.localStorage.setItem(CUSTOM_STICKERS_KEY, JSON.stringify(items.slice(0, 60)))
+	} catch {
+		// ignore storage quota errors
+	}
+}
+
+async function searchPublicGifs(query: string, stickerOnly: boolean): Promise<GifItem[]> {
+	const q = query.trim()
+	const endpoint = q
+		? `https://g.tenor.com/v1/search?q=${encodeURIComponent(q)}&key=LIVDSRZULELA&limit=16${stickerOnly ? '&searchfilter=sticker' : ''}`
+		: `https://g.tenor.com/v1/trending?key=LIVDSRZULELA&limit=16${stickerOnly ? '&searchfilter=sticker' : ''}`
+	const resp = await fetch(endpoint)
+	if (!resp.ok) throw new Error('GIF search unavailable')
+	const data = (await resp.json()) as {
+		results?: {
+			id: string
+			content_description?: string
+			media?: { tinygif?: { url?: string }; gif?: { url?: string } }[]
+		}[]
+	}
+	const results = data.results || []
+	return results
+		.map((r) => {
+			const media = r.media?.[0]
+			const url = media?.gif?.url || media?.tinygif?.url || ''
+			const previewUrl = media?.tinygif?.url || url
+			return {
+				id: r.id,
+				title: r.content_description || 'Sticker',
+				url,
+				previewUrl,
+			}
+		})
+		.filter((g) => Boolean(g.url))
+}
+
+export function StickerGifTray({ spaceId, onClose, onSendGif }: StickerGifTrayProps) {
 	const [mode, setMode] = useState<TrayMode>('stickers')
 	const [query, setQuery] = useState('')
+	const [items, setItems] = useState<GifItem[]>(FALLBACK_STICKERS)
+	const [loading, setLoading] = useState(false)
+	const [customStickers, setCustomStickers] = useState<GifItem[]>(() => loadCustomStickers())
+	const [uploadingCustom, setUploadingCustom] = useState(false)
+	const [customError, setCustomError] = useState<string | null>(null)
+	const customInputRef = useRef<HTMLInputElement>(null)
 
-	const filteredGifs = query.trim()
-		? CURATED_GIFS.filter((g) => {
-				const q = query.trim().toLowerCase()
-				return g.title.toLowerCase().includes(q) || g.tags.includes(q)
-			})
-		: CURATED_GIFS
+	useEffect(() => {
+		if (mode === 'custom') return
+		let cancelled = false
+		const timer = setTimeout(() => {
+			setLoading(true)
+			void searchPublicGifs(query, mode === 'stickers')
+				.then((res) => {
+					if (!cancelled && res.length > 0) setItems(res)
+				})
+				.catch(() => {
+					if (!cancelled) {
+						const q = query.trim().toLowerCase()
+						setItems(
+							q
+								? FALLBACK_STICKERS.filter((g) => g.title.toLowerCase().includes(q))
+								: FALLBACK_STICKERS
+						)
+					}
+				})
+				.finally(() => {
+					if (!cancelled) setLoading(false)
+				})
+		}, 240)
+		return () => {
+			cancelled = true
+			clearTimeout(timer)
+		}
+	}, [query, mode])
+
+	const handleSendItem = (gif: GifItem) => {
+		hapticTap()
+		onSendGif({
+			id: `gif-${Date.now()}`,
+			spaceId,
+			filename: `${gif.title || 'sticker'}.gif`,
+			contentType: 'image/gif',
+			sizeBytes: 0,
+			url: gif.url,
+			kind: 'image',
+			createdAt: 'Just now',
+		})
+		onClose()
+	}
+
+	const handleCreateCustomSticker = async (e: React.ChangeEvent<HTMLInputElement>) => {
+		const file = e.target.files?.[0]
+		e.target.value = ''
+		if (!file) return
+		setUploadingCustom(true)
+		setCustomError(null)
+		try {
+			let stickerUrl: string
+			try {
+				const uploaded = await uploadFile(file, isUuid(spaceId) ? spaceId : undefined)
+				stickerUrl = uploaded.url
+			} catch {
+				stickerUrl = URL.createObjectURL(file)
+			}
+			const created: GifItem = {
+				id: `custom-${Date.now()}`,
+				title: file.name.replace(/\.[^.]+$/, '') || 'Custom Sticker',
+				url: stickerUrl,
+				previewUrl: stickerUrl,
+			}
+			const next = [created, ...customStickers]
+			setCustomStickers(next)
+			saveCustomStickers(next)
+			hapticTap()
+		} catch (err) {
+			setCustomError(err instanceof Error ? err.message : 'Could not save sticker')
+		} finally {
+			setUploadingCustom(false)
+		}
+	}
+
+	const displayItems = mode === 'custom' ? customStickers : items
 
 	return (
 		<div
 			data-no-pane-swipe="true"
-			className="bg-[#08100d] px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] select-none"
+			className="bg-[#08100d] rounded-t-3xl px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] select-none space-y-3"
 		>
-			{/* Top Bar: Stickers | GIFs switch + Close */}
-			<div className="flex items-center justify-between gap-3 mb-3">
-				<div className="flex items-center gap-1.5 bg-[#191922] p-1 rounded-2xl">
-					<button
-						type="button"
-						onClick={() => setMode('stickers')}
-						className={`px-4 py-1.5 rounded-xl text-[14px] font-semibold transition cursor-pointer ${
-							mode === 'stickers' ? 'bg-white/15 text-white' : 'text-zinc-400 hover:text-white'
-						}`}
-					>
-						Stickers
-					</button>
-					<button
-						type="button"
-						onClick={() => setMode('gifs')}
-						className={`px-4 py-1.5 rounded-xl text-[14px] font-semibold transition cursor-pointer ${
-							mode === 'gifs' ? 'bg-white/15 text-white' : 'text-zinc-400 hover:text-white'
-						}`}
-					>
-						GIFs
-					</button>
-				</div>
+			<input
+				ref={customInputRef}
+				type="file"
+				accept="image/gif,image/webp,image/png,image/jpeg"
+				onChange={(e) => void handleCreateCustomSticker(e)}
+				className="hidden"
+			/>
 
-				<button
-					type="button"
-					onClick={onClose}
-					aria-label="Close stickers and GIFs"
-					className="w-9 h-9 rounded-full bg-[#191922] hover:bg-[#23232f] text-zinc-300 hover:text-white flex items-center justify-center transition cursor-pointer"
-				>
-					<svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-						<path d="M18 6L6 18" />
-						<path d="M6 6l12 12" />
-					</svg>
-				</button>
-			</div>
-
-			{mode === 'stickers' && (
-				<div className="grid grid-cols-4 sm:grid-cols-8 gap-2 max-h-56 overflow-y-auto no-scrollbar">
-					{STICKER_PACK.map((item) => (
+			{/* Mode Switcher: Stickers (GIFs) | GIFs | My Stickers */}
+			<div className="flex items-center justify-between gap-2">
+				<div className="flex items-center gap-1 bg-[#050a08] p-1 rounded-2xl">
+					{(['stickers', 'gifs', 'custom'] as TrayMode[]).map((m) => (
 						<button
-							key={item.label}
+							key={m}
 							type="button"
-							title={item.label}
 							onClick={() => {
-								onSendSticker(item.symbol)
-								onClose()
+								hapticTap()
+								setMode(m)
 							}}
-							className="aspect-square rounded-2xl bg-[#181820] hover:bg-[#242432] active:scale-95 flex items-center justify-center text-3xl transition cursor-pointer"
+							className={`px-3.5 py-1.5 rounded-xl text-[13px] font-semibold transition cursor-pointer ${
+								mode === m
+									? 'bg-[#cedb9c] text-[#050a08]'
+									: 'text-[#9e998c] hover:text-[#edf3d2]'
+							}`}
 						>
-							{item.symbol}
+							{m === 'stickers' ? 'Stickers' : m === 'gifs' ? 'GIFs' : 'Custom'}
 						</button>
 					))}
 				</div>
+
+				{mode === 'custom' && (
+					<button
+						type="button"
+						disabled={uploadingCustom}
+						onClick={() => customInputRef.current?.click()}
+						className="px-3.5 py-1.5 rounded-xl bg-[#0f1f19] hover:bg-[#152a22] text-[13px] font-semibold text-[#cedb9c] cursor-pointer transition disabled:opacity-50"
+					>
+						{uploadingCustom ? 'Saving…' : '+ New Sticker'}
+					</button>
+				)}
+			</div>
+
+			{mode !== 'custom' && (
+				<input
+					type="text"
+					value={query}
+					onChange={(e) => setQuery(e.target.value)}
+					placeholder={mode === 'stickers' ? 'Search stickers…' : 'Search GIFs…'}
+					className="w-full rounded-2xl bg-[#0f1f19] px-4 py-2.5 text-[14px] text-[#edf3d2] placeholder:text-[#7a7569] focus:outline-none"
+				/>
 			)}
 
-			{mode === 'gifs' && (
-				<div className="space-y-3">
-					<input
-						type="text"
-						value={query}
-						onChange={(e) => setQuery(e.target.value)}
-						placeholder="Filter GIFs (fire, laugh, vibe, clap…)"
-						className="w-full rounded-2xl bg-[#181820] px-4 py-2.5 text-[15px] text-white placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-[#8b5cf6]/50"
-					/>
-					<div className="grid grid-cols-2 sm:grid-cols-4 gap-2 max-h-52 overflow-y-auto no-scrollbar">
-						{filteredGifs.map((gif) => (
-							<button
-								key={gif.id}
-								type="button"
-								onClick={() => {
-									onSendGif({
-										id: `gif-${Date.now()}`,
-										spaceId,
-										filename: `${gif.title}.gif`,
-										contentType: 'image/gif',
-										sizeBytes: 0,
-										url: gif.url,
-										kind: 'image',
-										createdAt: 'Just now',
-									})
-									onClose()
-								}}
-								className="relative aspect-[4/3] rounded-2xl overflow-hidden bg-[#181820] group cursor-pointer"
-							>
-								<img
-									src={gif.url}
-									alt={gif.title}
-									loading="lazy"
-									className="w-full h-full object-cover group-hover:scale-105 transition duration-200"
-								/>
-								<span className="absolute bottom-1.5 left-2 text-[11px] font-semibold text-white bg-black/60 px-2 py-0.5 rounded-full">
-									{gif.title}
-								</span>
-							</button>
-						))}
-					</div>
+			{customError && (
+				<div className="rounded-xl bg-red-500/15 px-3 py-2 text-[12px] text-red-300">{customError}</div>
+			)}
+
+			{mode === 'custom' && customStickers.length === 0 ? (
+				<button
+					type="button"
+					onClick={() => customInputRef.current?.click()}
+					className="w-full py-10 rounded-2xl bg-[#050a08] hover:bg-[#0f1f19] flex flex-col items-center justify-center gap-2 text-center transition cursor-pointer"
+				>
+					<svg className="w-7 h-7 text-[#cedb9c]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+						<line x1="12" y1="5" x2="12" y2="19" />
+						<line x1="5" y1="12" x2="19" y2="12" />
+					</svg>
+					<div className="text-[14px] font-semibold text-[#edf3d2]">Create a custom sticker</div>
+					<div className="text-[12px] text-[#9e998c]">Pick any GIF or image to save as a reusable sticker</div>
+				</button>
+			) : loading && displayItems.length === 0 ? (
+				<div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+					{Array.from({ length: 8 }).map((_, i) => (
+						<div key={i} className="aspect-square rounded-2xl bg-[#0f1f19] animate-pulse" />
+					))}
+				</div>
+			) : (
+				<div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-56 overflow-y-auto no-scrollbar">
+					{displayItems.map((gif) => (
+						<button
+							key={gif.id}
+							type="button"
+							onClick={() => handleSendItem(gif)}
+							className="relative aspect-square rounded-2xl overflow-hidden bg-[#050a08] group cursor-pointer"
+						>
+							<img
+								src={gif.previewUrl}
+								alt={gif.title}
+								loading="lazy"
+								className="w-full h-full object-cover group-hover:scale-105 transition duration-200"
+							/>
+						</button>
+					))}
 				</div>
 			)}
 		</div>
