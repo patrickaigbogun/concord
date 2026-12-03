@@ -29,6 +29,7 @@ interface MessageComposerProps {
 	onStopAndSendVoice: () => void
 	onSubmit: (e: React.FormEvent) => void
 	onInputFocus: () => void
+	onPaste?: (e: React.ClipboardEvent<HTMLInputElement>) => void
 	inputRef: RefObject<HTMLInputElement | null>
 }
 
@@ -57,6 +58,7 @@ export function MessageComposer({
 	onStopAndSendVoice,
 	onSubmit,
 	onInputFocus,
+	onPaste,
 	inputRef,
 }: MessageComposerProps) {
 	const [showScheduledList, setShowScheduledList] = useState(false)
@@ -238,6 +240,7 @@ export function MessageComposer({
 								value={stagedCount > 1 ? '' : draft}
 								disabled={stagedCount > 1 || isSendingStaged}
 								onFocus={onInputFocus}
+								onPaste={onPaste}
 								onChange={(e) => onDraftChange(e.target.value)}
 								placeholder={
 									stagedCount > 1

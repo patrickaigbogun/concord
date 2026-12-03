@@ -53,13 +53,19 @@ export function MessageContextMenu({
 						</svg>
 					</button>
 
-					{msg.content && (
+					{(msg.content || msg.attachment?.url) && (
 						<button
 							type="button"
 							onClick={() => onCopy(msg)}
 							className="w-full px-4 py-2.5 text-left text-[15px] font-medium text-[var(--text-bright)] hover:bg-[#312b25] flex items-center justify-between cursor-pointer"
 						>
-							<span>Copy text</span>
+							<span>
+								{msg.content
+									? 'Copy text'
+									: msg.attachment?.contentType === 'image/gif' || /\.gif(\?|$)/i.test(msg.attachment?.url || '')
+										? 'Copy GIF link'
+										: 'Copy link'}
+							</span>
 							<svg className="w-5 h-5 text-[var(--text-muted)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
 								<rect x="9" y="9" width="13" height="13" rx="2" />
 								<path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />

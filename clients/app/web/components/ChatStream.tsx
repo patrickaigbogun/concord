@@ -15,23 +15,23 @@ function SpeechBubbleTail({ side, color }: { side: 'left' | 'right'; color: stri
 	if (side === 'left') {
 		return (
 			<svg
-				className="absolute left-[2px] -bottom-[7px] w-[18px] h-[11px] pointer-events-none"
-				viewBox="0 0 18 11"
+				className="absolute -left-[9px] bottom-0 w-[15px] h-[16px] pointer-events-none"
+				viewBox="0 0 15 16"
 				fill="none"
 				aria-hidden="true"
 			>
-				<path d="M18 0H0C1 4.8 0 8.2 0 10.5C6.5 9.8 13.5 6.2 18 0Z" fill={color} />
+				<path d="M15 0V16H0.5C5.2 14.2 8.2 9.4 8.5 0H15Z" fill={color} />
 			</svg>
 		)
 	}
 	return (
 		<svg
-			className="absolute right-[2px] -bottom-[7px] w-[18px] h-[11px] pointer-events-none"
-			viewBox="0 0 18 11"
+			className="absolute -right-[9px] bottom-0 w-[15px] h-[16px] pointer-events-none"
+			viewBox="0 0 15 16"
 			fill="none"
 			aria-hidden="true"
 		>
-			<path d="M0 0H18C17 4.8 18 8.2 18 10.5C11.5 9.8 4.5 6.2 0 0Z" fill={color} />
+			<path d="M0 0V16H14.5C9.8 14.2 6.8 9.4 6.5 0H0Z" fill={color} />
 		</svg>
 	)
 }

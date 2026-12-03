@@ -297,6 +297,12 @@ export function StickerGifTray({ spaceId, onClose, onSendGif }: StickerGifTrayPr
 							key={gif.id}
 							type="button"
 							onClick={() => handleSendItem(gif)}
+							onContextMenu={(e) => {
+								e.preventDefault()
+								hapticTap()
+								void navigator.clipboard?.writeText(gif.url).catch(() => {})
+							}}
+							title="Tap to send, hold or right-click to copy link"
 							className="relative aspect-square rounded-2xl overflow-hidden bg-[#050a08] group cursor-pointer"
 						>
 							<img

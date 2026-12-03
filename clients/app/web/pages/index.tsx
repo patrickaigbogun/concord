@@ -705,11 +705,12 @@ export default function ConcordAppPage() {
 	}
 
 	const handleCopyMessage = async (msg: ChatMessage) => {
-		if (!msg.content) return
+		const copyValue = msg.content || msg.attachment?.url
+		if (!copyValue) return
 		hapticTap()
 		try {
-			await navigator.clipboard.writeText(msg.content)
-			showToast('Copied text')
+			await navigator.clipboard.writeText(copyValue)
+			showToast(msg.content ? 'Copied text' : 'Copied link')
 		} catch {
 			showToast('Could not copy')
 		}
@@ -809,6 +810,54 @@ export default function ConcordAppPage() {
 			})
 		)
 		setStagedAttachments((prev) => [...prev, ...nextStaged])
+	}
+
+	const handleComposerPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+		const dt = e.clipboardData
+		if (!dt) return
+
+		// 1. Pasted image/GIF binary from clipboard (Gboard GIFs, screenshots, copied images)
+		const pastedFiles: File[] = []
+		for (const item of Array.from(dt.items || [])) {
+			if (item.kind === 'file' && item.type.startsWith('image/')) {
+				const f = item.getAsFile()
+				if (f) pastedFiles.push(f)
+			}
+		}
+		if (pastedFiles.length > 0) {
+			e.preventDefault()
+			const staged: StagedAttachment[] = pastedFiles.map((file, idx) => ({
+				id: `paste-${Date.now()}-${idx}`,
+				file,
+				previewUrl: URL.createObjectURL(file),
+				kind: 'image',
+				rotation: 0,
+				cropMode: 'original',
+			}))
+			setStagedAttachments((prev) => [...prev, ...staged])
+			showToast(pastedFiles.length === 1 ? 'Image ready to send' : `${pastedFiles.length} images ready`)
+			return
+		}
+
+		// 2. Pasted direct GIF link (e.g. from X, WhatsApp, Tenor, Giphy)
+		const text = dt.getData('text/plain')?.trim() || ''
+		const isDirectGifUrl =
+			/^https?:\/\/\S+\.(gif|webp)(\?\S*)?$/i.test(text) ||
+			/^https?:\/\/(media\d?\.giphy\.com|media\.tenor\.com|c\.tenor\.com)\/\S+$/i.test(text)
+		if (isDirectGifUrl) {
+			e.preventDefault()
+			void handleSendAsset({
+				id: `gif-${Date.now()}`,
+				spaceId: activeSpace.id,
+				filename: 'sticker.gif',
+				contentType: 'image/gif',
+				sizeBytes: 0,
+				url: text,
+				kind: 'image',
+				createdAt: 'Just now',
+			})
+			showToast('GIF sent')
+		}
 	}
 
 	const voice = useVoiceRecorder({
@@ -1187,6 +1236,7 @@ export default function ConcordAppPage() {
 							setOrbBarExpanded(false)
 							if (stagedAttachments.length === 0) setOpenTray('none')
 						}}
+						onPaste={handleComposerPaste}
 						inputRef={composerInputRef}
 					/>
 				</div>
