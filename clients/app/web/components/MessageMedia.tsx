@@ -253,23 +253,15 @@ export interface StackMediaItem {
 
 export function MediaStackCard({
 	items,
-	senderLabel,
 	isSelf,
 }: {
 	items: StackMediaItem[]
-	senderLabel: string
+	senderLabel?: string
 	isSelf?: boolean
 }) {
 	const [viewerIndex, setViewerIndex] = useState<number | null>(null)
 
 	if (items.length === 0) return null
-
-	const photoCount = items.filter((i) => i.kind === 'image').length
-	const videoCount = items.filter((i) => i.kind === 'video').length
-	const parts: string[] = []
-	if (photoCount > 0) parts.push(`${photoCount} ${photoCount === 1 ? 'photo' : 'photos'}`)
-	if (videoCount > 0) parts.push(`${videoCount} ${videoCount === 1 ? 'video' : 'videos'}`)
-	const summaryText = `${senderLabel} sent ${parts.join(' and ')}`
 
 	// Show up to 3 cards fanned: [back-right, back-left, front]
 	const visible = items.slice(0, 3)
@@ -295,19 +287,21 @@ export function MediaStackCard({
 		<>
 			<div
 				data-no-pane-swipe="true"
-				className={`flex flex-col gap-3 ${isSelf ? 'items-end' : 'items-start'}`}
+				className={`flex flex-col ${isSelf ? 'items-end' : 'items-start'}`}
 			>
-				<div className="text-[13px] font-medium text-[#9e998c] px-1">{summaryText}</div>
-
 				<button
 					type="button"
 					onClick={(e) => {
 						e.stopPropagation()
 						setViewerIndex(0)
 					}}
-					className="relative w-[225px] sm:w-[250px] h-[275px] sm:h-[305px] my-2 mx-6 cursor-pointer group focus:outline-none"
+					className="relative w-[225px] sm:w-[250px] h-[275px] sm:h-[305px] my-3 mx-6 cursor-pointer group focus:outline-none"
 					aria-label={`Open ${items.length} media items`}
 				>
+					{/* Floating translucent count circle at the left edge above the stack */}
+					<span className="pointer-events-none absolute -left-5 -top-3 z-20 w-9 h-9 rounded-full bg-black/55 backdrop-blur-md text-[#f2fbd0] text-[13px] font-bold tabular-nums flex items-center justify-center shadow-lg">
+						{items.length}
+					</span>
 					{renderOrder.map((item, idx) => {
 						const isFront = idx === renderOrder.length - 1
 						return (
