@@ -1,0 +1,160 @@
+import { useEffect, useState } from 'react'
+import { useNavigate } from '@dex/router/client'
+import { clearSession, getSession, startSignIn, type ConcordSession } from '../../lib/auth'
+import { hapticTap } from '../../lib/haptics'
+import type { RoomViewMode } from '../../lib/types'
+import { appToast } from '../components/ToastProvider'
+
+export const metadata = { title: 'Settings — Concord' }
+
+const VIEW_MODE_KEY = 'concord_realms_view_mode_v2'
+
+export default function SettingsPage() {
+	const navigate = useNavigate()
+	const [session, setSession] = useState<ConcordSession | null>(null)
+	const [viewMode, setViewMode] = useState<RoomViewMode>('grid-visual')
+
+	useEffect(() => {
+		setSession(getSession())
+		const saved = localStorage.getItem(VIEW_MODE_KEY)
+		if (saved === 'grid-titled' || saved === 'grid-visual' || saved === 'list') {
+			setViewMode(saved)
+		}
+	}, [])
+
+	const handleChangeViewMode = (mode: RoomViewMode) => {
+		hapticTap()
+		setViewMode(mode)
+		localStorage.setItem(VIEW_MODE_KEY, mode)
+		appToast.success('Realms layout updated')
+	}
+
+	const handleBack = () => {
+		hapticTap()
+		if (typeof window !== 'undefined' && window.history.length > 1) {
+			window.history.back()
+		} else {
+			navigate('/')
+		}
+	}
+
+	return (
+		<div className="min-h-[100dvh] w-full bg-[#050a08] text-[#e5ebcd] flex flex-col pt-[env(safe-area-inset-top)] pb-[max(2rem,env(safe-area-inset-bottom))] select-none">
+			<header className="px-5 pt-4 pb-3 flex items-center justify-between max-w-xl w-full mx-auto">
+				<button
+					type="button"
+					onClick={handleBack}
+					className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#0f1f19] hover:bg-[#152a22] text-[14px] font-semibold text-[#edf3d2] transition cursor-pointer"
+				>
+					<svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+						<polyline points="15 18 9 12 15 6" />
+					</svg>
+					<span>Back</span>
+				</button>
+				<h1 className="text-[20px] font-bold text-[#edf3d2] font-heading">Settings</h1>
+				<div className="w-16" />
+			</header>
+
+			<main className="flex-1 px-5 pt-4 max-w-xl w-full mx-auto space-y-6">
+				{/* Account Section */}
+				<section className="space-y-2.5">
+					<div className="text-[12px] font-semibold text-[#9e998c] px-1">Account</div>
+					{session ? (
+						<div className="rounded-3xl bg-[#08100d] p-4 space-y-3">
+							<div className="flex items-center gap-3.5">
+								{session.user.avatar_url ? (
+									<img
+										src={session.user.avatar_url}
+										alt={session.user.display_name}
+										className="w-12 h-12 rounded-full object-cover shrink-0"
+									/>
+								) : (
+									<div className="w-12 h-12 rounded-full bg-[#0f1f19] flex items-center justify-center text-[16px] font-bold text-[#cedb9c] shrink-0">
+										{session.user.display_name?.[0] || session.user.username?.[0]}
+									</div>
+								)}
+								<div className="min-w-0 flex-1">
+									<div className="text-[16px] font-bold text-[#edf3d2] truncate">
+										{session.user.display_name}
+									</div>
+									<div className="text-[13px] text-[#9e998c] truncate">@{session.user.username}</div>
+								</div>
+							</div>
+
+							<div className="flex flex-wrap items-center gap-2 pt-1">
+								<a
+									href="https://id.dexx.systems/profile"
+									target="_blank"
+									rel="noopener noreferrer"
+									className="flex-1 text-center py-2.5 px-4 rounded-2xl bg-[#0f1f19] hover:bg-[#152a22] text-[14px] font-semibold text-[#edf3d2] transition"
+								>
+									Manage Concord ID
+								</a>
+								<button
+									type="button"
+									onClick={() => {
+										hapticTap()
+										clearSession()
+										setSession(null)
+										appToast.success('Signed out')
+										navigate('/')
+									}}
+									className="py-2.5 px-4 rounded-2xl bg-[#0f1f19] hover:bg-red-500/20 text-[14px] font-semibold text-red-400 transition cursor-pointer"
+								>
+									Sign out
+								</button>
+							</div>
+						</div>
+					) : (
+						<button
+							type="button"
+							onClick={() => {
+								hapticTap()
+								startSignIn()
+							}}
+							className="w-full py-3.5 px-5 rounded-full bg-[#cedb9c] text-[#050a08] hover:bg-[#dce7b0] text-[15px] font-bold transition cursor-pointer"
+						>
+							Sign in with Concord ID
+						</button>
+					)}
+				</section>
+
+				{/* Realms View Mode */}
+				<section className="space-y-2.5">
+					<div className="text-[12px] font-semibold text-[#9e998c] px-1">Default Realms Layout</div>
+					<div className="grid grid-cols-3 gap-2 rounded-2xl bg-[#08100d] p-1.5">
+						{(
+							[
+								{ id: 'grid-visual', label: 'Orbs' },
+								{ id: 'grid-titled', label: 'Cards' },
+								{ id: 'list', label: 'List' },
+							] as { id: RoomViewMode; label: string }[]
+						).map((opt) => (
+							<button
+								key={opt.id}
+								type="button"
+								onClick={() => handleChangeViewMode(opt.id)}
+								className={`py-2.5 rounded-xl text-[14px] font-semibold transition cursor-pointer ${
+									viewMode === opt.id
+										? 'bg-[#cedb9c] text-[#050a08]'
+										: 'text-[#9e998c] hover:text-[#edf3d2]'
+								}`}
+							>
+								{opt.label}
+							</button>
+						))}
+					</div>
+				</section>
+
+				{/* App Version */}
+				<section className="space-y-2.5">
+					<div className="text-[12px] font-semibold text-[#9e998c] px-1">About</div>
+					<div className="rounded-3xl bg-[#08100d] px-4 py-3.5 flex items-center justify-between text-[15px]">
+						<span className="font-semibold text-[#edf3d2]">Version</span>
+						<span className="text-[14px] text-[#9e998c]">Concord 0.2.0</span>
+					</div>
+				</section>
+			</main>
+		</div>
+	)
+}

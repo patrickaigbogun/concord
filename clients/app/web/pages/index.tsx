@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useNavigate, useQuery } from '@dex/router/client'
 import {
 	ApiError,
 	addReaction,
@@ -225,6 +226,8 @@ function shouldIgnorePaneSwipe(target: EventTarget | null, boundary: HTMLElement
 }
 
 export default function ConcordAppPage() {
+	const navigate = useNavigate()
+	const query = useQuery()
 	const [session, setSession] = useState<ConcordSession | null>(null)
 	const [viewMode, setViewMode] = useState<RoomViewMode>(() => {
 		if (typeof window === 'undefined') return 'grid-visual'
@@ -413,9 +416,15 @@ export default function ConcordAppPage() {
 				)
 
 				if (!cancelled) {
+					const qRealm = query.get('realm')
+					const qSpace = query.get('space')
+					const matchedRealm = (qRealm && hydrated.find((r) => r.id === qRealm || r.slug === qRealm)) || hydrated[0]
+					const matchedSpace =
+						(qSpace && matchedRealm.spaces.find((s) => s.id === qSpace || s.slug === qSpace)) ||
+						matchedRealm.spaces[0]
 					setRealms(hydrated)
-					setActiveRealmId(hydrated[0].id)
-					setActiveSpaceId(hydrated[0].spaces[0]?.id || '')
+					setActiveRealmId(matchedRealm.id)
+					setActiveSpaceId(matchedSpace?.id || '')
 				}
 			} catch (err) {
 				if (!cancelled) {
@@ -1060,10 +1069,10 @@ export default function ConcordAppPage() {
 			}}
 			className="h-[100dvh] w-full overflow-hidden bg-[#050a08] text-[#e5ebcd] flex relative select-none"
 		>
-			{/* LEFT PANEL: Visual Realms Grid */}
+			{/* LEFT PANEL: Visual Realms Grid (Sits underneath main stage on mobile for Claude-style push-slide reveal) */}
 			<div
-				className={`fixed inset-y-0 left-0 z-30 w-[84vw] max-w-[320px] lg:static lg:w-[292px] lg:translate-x-0 transition-transform duration-300 ease-out ${
-					mobilePane === 'left' ? 'translate-x-0 shadow-2xl shadow-black' : '-translate-x-full'
+				className={`fixed inset-y-0 left-0 z-10 w-[82vw] max-w-[320px] lg:static lg:z-auto lg:w-[292px] transition-opacity duration-300 ${
+					mobilePane === 'left' ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none lg:opacity-100 lg:pointer-events-auto'
 				}`}
 			>
 				<LeftRealmsPanel
@@ -1073,7 +1082,7 @@ export default function ConcordAppPage() {
 					onChangeViewMode={handleChangeViewMode}
 					onSelectRealm={handleSelectRealm}
 					onCreateRealm={() => setCreateRealmOpen(true)}
-					onOpenSettings={() => setSettingsOpen(true)}
+					onOpenSettings={() => navigate('/settings')}
 					session={session}
 					onSignIn={() => startSignIn()}
 					onSignOut={() => {
@@ -1085,17 +1094,19 @@ export default function ConcordAppPage() {
 				/>
 			</div>
 
-			{mobilePane === 'left' && (
-				<button
-					type="button"
-					aria-label="Close realms drawer"
-					onClick={() => setMobilePane('center')}
-					className="fixed inset-0 z-20 bg-black/60 lg:hidden"
-				/>
-			)}
-
-			{/* CENTER STAGE: Active Space Conversation or Blank State */}
-			<main className="flex-1 min-w-0 h-full flex flex-col bg-[#050a08] relative">
+			{/* CENTER STAGE: Active Space Conversation or Blank State (Slides smoothly like Claude mobile sidebar) */}
+			<main
+				onClick={() => {
+					if (mobilePane !== 'center') setMobilePane('center')
+				}}
+				className={`flex-1 min-w-0 h-full flex flex-col bg-[#050a08] relative z-20 transition-[transform,border-radius] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:translate-x-0 lg:rounded-none ${
+					mobilePane === 'left'
+						? 'translate-x-[82vw] sm:translate-x-[320px] rounded-l-3xl shadow-[-18px_0_48px_rgba(0,0,0,0.75)] overflow-hidden'
+						: mobilePane === 'right'
+							? '-translate-x-[84vw] sm:-translate-x-[340px] rounded-r-3xl shadow-[18px_0_48px_rgba(0,0,0,0.75)] overflow-hidden'
+							: 'translate-x-0'
+				}`}
+			>
 				{!activeRealm || !activeSpace ? (
 					<div className="flex-1 flex flex-col items-center justify-center px-6 text-center space-y-5">
 						<svg className="w-12 h-12 text-[#cedb9c]" viewBox="0 0 100 100" fill="none" aria-label="Concord">
@@ -1393,11 +1404,11 @@ export default function ConcordAppPage() {
 				)}
 			</main>
 
-			{/* RIGHT PANEL: Space Shared Media, Docs & Links */}
+			{/* RIGHT PANEL: Space Shared Media, Docs & Links (Sits underneath main stage on mobile for push-slide reveal) */}
 			{activeSpace && (
 				<div
-					className={`fixed inset-y-0 right-0 z-30 w-[88vw] max-w-[350px] lg:static lg:w-[320px] lg:translate-x-0 transition-transform duration-300 ease-out ${
-						mobilePane === 'right' ? 'translate-x-0 shadow-2xl shadow-black' : 'translate-x-full'
+					className={`fixed inset-y-0 right-0 z-10 w-[84vw] max-w-[340px] lg:static lg:z-auto lg:w-[320px] transition-opacity duration-300 ${
+						mobilePane === 'right' ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none lg:opacity-100 lg:pointer-events-auto'
 					}`}
 				>
 					<RightSpacePanel space={activeSpace} files={spaceFiles} />
