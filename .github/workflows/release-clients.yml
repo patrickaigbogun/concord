@@ -220,7 +220,7 @@ jobs:
       - run: |
           bunx tauri icon src-tauri/icons/concord-icon-1024.png
           bunx tauri build --bundles nsis
-      - name: Upload Windows 64-bit installer immediately
+      - name: Package Windows MSIX (Microsoft Store) & upload installers immediately
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -229,7 +229,61 @@ jobs:
           $TAG = "${{ needs.prepare-release.outputs.tag }}"
           $EXE = Get-ChildItem -Path "src-tauri/target/release/bundle/nsis" -Filter "*.exe" | Select-Object -First 1
           Copy-Item $EXE.FullName "concord-$VER-windows-x64-setup.exe"
-          gh release upload $TAG "concord-$VER-windows-x64-setup.exe" --clobber
+
+          # Stage clean MSIX package for Microsoft Store submission
+          $stage = "msix-stage"
+          New-Item -ItemType Directory -Force -Path "$stage/Assets" | Out-Null
+          $BIN = Get-ChildItem -Path "src-tauri/target/release" -Filter "*.exe" | Where-Object { $_.Name -notlike "*uninstall*" } | Select-Object -First 1
+          Copy-Item $BIN.FullName "$stage/Concord.exe"
+          Copy-Item "src-tauri/icons/Square44x44Logo.png" "$stage/Assets/Square44x44Logo.png" -ErrorAction SilentlyContinue
+          Copy-Item "src-tauri/icons/Square150x150Logo.png" "$stage/Assets/Square150x150Logo.png" -ErrorAction SilentlyContinue
+          Copy-Item "src-tauri/icons/StoreLogo.png" "$stage/Assets/StoreLogo.png" -ErrorAction SilentlyContinue
+          if (!(Test-Path "$stage/Assets/Square44x44Logo.png")) { Copy-Item "src-tauri/icons/icon.png" "$stage/Assets/Square44x44Logo.png" }
+          if (!(Test-Path "$stage/Assets/Square150x150Logo.png")) { Copy-Item "src-tauri/icons/icon.png" "$stage/Assets/Square150x150Logo.png" }
+          if (!(Test-Path "$stage/Assets/StoreLogo.png")) { Copy-Item "src-tauri/icons/icon.png" "$stage/Assets/StoreLogo.png" }
+
+          @"
+          <?xml version="1.0" encoding="utf-8"?>
+          <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+                   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+                   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+                   IgnorableNamespaces="uap rescap">
+            <Identity Name="DexxSystems.Concord" Publisher="CN=DexxSystems" Version="$VER.0" ProcessorArchitecture="x64" />
+            <Properties>
+              <DisplayName>Concord</DisplayName>
+              <PublisherDisplayName>Dexx Systems</PublisherDisplayName>
+              <Logo>Assets\StoreLogo.png</Logo>
+            </Properties>
+            <Dependencies>
+              <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+            </Dependencies>
+            <Resources>
+              <Resource Language="en-us" />
+            </Resources>
+            <Applications>
+              <Application Id="Concord" Executable="Concord.exe" EntryPoint="Windows.FullTrustApplication">
+                <uap:VisualElements DisplayName="Concord" Description="Concord messaging and shared spaces"
+                                    BackgroundColor="#050a08"
+                                    Square150x150Logo="Assets\Square150x150Logo.png"
+                                    Square44x44Logo="Assets\Square44x44Logo.png">
+                  <uap:DefaultTile ShortName="Concord" />
+                </uap:VisualElements>
+              </Application>
+            </Applications>
+            <Capabilities>
+              <Capability Name="internetClient" />
+              <rescap:Capability Name="runFullTrust" />
+            </Capabilities>
+          </Package>
+          "@ | Set-Content -Path "$stage/AppxManifest.xml" -Encoding UTF8
+
+          $makeappx = Get-ChildItem -Path "C:\Program Files (x86)\Windows Kits\10\bin" -Recurse -Filter "makeappx.exe" -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match "x64" } | Select-Object -First 1
+          if ($makeappx) {
+            & $makeappx.FullName pack /d $stage /p "concord-$VER-windows-x64.msix" /o
+            gh release upload $TAG "concord-$VER-windows-x64-setup.exe" "concord-$VER-windows-x64.msix" --clobber
+          } else {
+            gh release upload $TAG "concord-$VER-windows-x64-setup.exe" --clobber
+          }
 
   # 7. Linux 64-bit (AppImage + .deb) — independent, publishes immediately
   linux-x64:
