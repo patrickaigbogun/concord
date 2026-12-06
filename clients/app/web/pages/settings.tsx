@@ -3,6 +3,7 @@ import { useNavigate } from '@dex/router/client'
 import { clearSession, getSession, startSignIn, type ConcordSession } from '../../lib/auth'
 import { hapticTap } from '../../lib/haptics'
 import type { RoomViewMode } from '../../lib/types'
+import tauriConfig from '../../src-tauri/tauri.conf.json'
 import { appToast } from '../components/ToastProvider'
 
 export const metadata = { title: 'Settings — Concord' }
@@ -151,7 +152,7 @@ export default function SettingsPage() {
 					<div className="text-[12px] font-semibold text-[#9e998c] px-1">About</div>
 					<div className="rounded-3xl bg-[#08100d] px-4 py-3.5 flex items-center justify-between text-[15px]">
 						<span className="font-semibold text-[#edf3d2]">Version</span>
-						<span className="text-[14px] text-[#9e998c]">Concord 0.2.0</span>
+						<span className="text-[14px] text-[#9e998c]">Concord {tauriConfig.version}</span>
 					</div>
 				</section>
 			</main>

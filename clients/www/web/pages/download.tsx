@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import appTauriConfig from '../../../app/src-tauri/tauri.conf.json'
 import { LiquidLens } from '../components/LiquidLens'
 import { MobileBottomBar } from '../components/MobileBottomBar'
 
@@ -26,7 +27,7 @@ interface PlatformFamily {
 	architectures: ArchOption[]
 }
 
-const APP_VERSION = '0.2.0'
+const APP_VERSION = appTauriConfig.version
 const RELEASE_BASE = `https://github.com/patrickaigbogun/concord/releases/download/v${APP_VERSION}`
 
 const PLATFORMS: PlatformFamily[] = [

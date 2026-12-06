@@ -1,3 +1,4 @@
+import tauriConfig from '../../src-tauri/tauri.conf.json'
 import { hapticTap } from '../../lib/haptics'
 import type { ChatMessage, RoomViewMode, Space } from '../../lib/types'
 
@@ -299,7 +300,7 @@ export function SettingsSheet({
 
 					<div className="flex items-center justify-between px-4 py-3.5 rounded-2xl bg-[var(--bg-active)] text-[15px] text-[var(--text)]">
 						<span className="font-semibold">Version</span>
-						<span className="text-[13px] text-[var(--text-muted)]">Concord 0.2.0</span>
+						<span className="text-[13px] text-[var(--text-muted)]">Concord {tauriConfig.version}</span>
 					</div>
 				</div>
 			</div>

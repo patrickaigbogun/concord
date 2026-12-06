@@ -32,6 +32,7 @@
     }
   },
   "name": "concord-app",
+  "version": "0.2.1",
   "private": true,
   "scripts": {
     "build": "bun core/bootstrap/build.ts",
