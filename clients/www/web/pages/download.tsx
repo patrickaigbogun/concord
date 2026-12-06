@@ -26,8 +26,8 @@ interface PlatformFamily {
 	architectures: ArchOption[]
 }
 
-const APK_ARM64_URL =
-	'https://github.com/patrickaigbogun/concord/releases/download/latest-android/concord-android-arm64.apk'
+const APP_VERSION = '0.2.0'
+const RELEASE_BASE = `https://github.com/patrickaigbogun/concord/releases/download/v${APP_VERSION}`
 
 const PLATFORMS: PlatformFamily[] = [
 	{
@@ -41,13 +41,14 @@ const PLATFORMS: PlatformFamily[] = [
 				label: 'Android 64-bit',
 				detail: 'For almost all modern Android phones',
 				available: true,
-				downloadUrl: APK_ARM64_URL,
+				downloadUrl: `${RELEASE_BASE}/concord-${APP_VERSION}-android-arm64.apk`,
 			},
 			{
 				id: 'android-arm32',
 				label: 'Android 32-bit',
 				detail: 'For older Android phones',
-				available: false,
+				available: true,
+				downloadUrl: `${RELEASE_BASE}/concord-${APP_VERSION}-android-armv7.apk`,
 			},
 		],
 	},
@@ -61,13 +62,15 @@ const PLATFORMS: PlatformFamily[] = [
 				id: 'mac-apple-silicon',
 				label: 'Apple Silicon',
 				detail: 'For Macs with M1, M2, M3, or M4 chips',
-				available: false,
+				available: true,
+				downloadUrl: `${RELEASE_BASE}/concord-${APP_VERSION}-macos-arm64.dmg`,
 			},
 			{
 				id: 'mac-intel',
 				label: 'Intel Mac',
 				detail: 'For older Intel-based Macs',
-				available: false,
+				available: true,
+				downloadUrl: `${RELEASE_BASE}/concord-${APP_VERSION}-macos-x64.dmg`,
 			},
 		],
 	},
@@ -81,7 +84,8 @@ const PLATFORMS: PlatformFamily[] = [
 				id: 'win-x64',
 				label: 'Windows 64-bit',
 				detail: 'For standard Windows 10 and 11 PCs',
-				available: false,
+				available: true,
+				downloadUrl: `${RELEASE_BASE}/concord-${APP_VERSION}-windows-x64-setup.exe`,
 			},
 			{
 				id: 'win-arm64',
@@ -101,13 +105,15 @@ const PLATFORMS: PlatformFamily[] = [
 				id: 'linux-x64-appimage',
 				label: 'Linux 64-bit AppImage',
 				detail: 'Works across most Linux distributions',
-				available: false,
+				available: true,
+				downloadUrl: `${RELEASE_BASE}/concord-${APP_VERSION}-linux-x64.AppImage`,
 			},
 			{
 				id: 'linux-x64-deb',
 				label: 'Debian & Ubuntu',
 				detail: 'Direct installer package for 64-bit systems',
-				available: false,
+				available: true,
+				downloadUrl: `${RELEASE_BASE}/concord-${APP_VERSION}-linux-x64.deb`,
 			},
 			{
 				id: 'linux-arm64',
@@ -327,6 +333,7 @@ export default function DownloadPage() {
 						<p className="text-lg sm:text-xl text-neutral-400 leading-relaxed max-w-2xl">
 							Keep your conversations, voice notes, and shared reading together in one calm place.
 						</p>
+						<p className="text-sm font-medium text-neutral-500">Version {APP_VERSION}</p>
 
 						<div className="flex flex-wrap items-center gap-3 pt-2">
 							{detectedPlatform.isWebHomeScreen ? (

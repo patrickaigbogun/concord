@@ -1,0 +1,266 @@
+name: Release Concord Clients (Staggered)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+    paths:
+      - 'clients/app/**'
+      - '.github/workflows/release-clients.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  # 1. Fast release shell (~5s) so every platform can upload immediately when ready
+  prepare-release:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      tag: ${{ steps.ver.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read app version
+        id: ver
+        run: |
+          VER=$(node -e "console.log(require('./clients/app/src-tauri/tauri.conf.json').version)")
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VER" >> "$GITHUB_OUTPUT"
+      - name: Ensure versioned GitHub Release exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.ver.outputs.tag }}"
+          VER="${{ steps.ver.outputs.version }}"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" \
+              --title "Concord $VER" \
+              --notes "Concord $VER client builds. Platform installers upload individually as soon as each build completes." \
+              --latest
+          fi
+
+  # 2. Android 64-bit (arm64-v8a) — independent, publishes immediately
+  android-arm64:
+    needs: prepare-release
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: clients/app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Configure Android SDK & NDK
+        run: |
+          SDK_MANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDK_MANAGER" ] || SDK_MANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)
+          yes | "$SDK_MANAGER" --licenses > /dev/null || true
+          "$SDK_MANAGER" "ndk;26.1.10909125" "platforms;android-34" "platforms;android-36" "build-tools;34.0.0" "build-tools;36.0.0"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/26.1.10909125" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: clients/app/src-tauri
+          key: android-arm64
+      - run: bun install && bun run build:mobile
+      - run: |
+          bunx tauri android init --ci
+          bun scripts/patch-android-gallery.mjs
+          bunx tauri icon src-tauri/icons/concord-icon-1024.png
+          bunx tauri android build --apk --target aarch64
+      - name: Sign & upload Android 64-bit APK immediately
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER="${{ needs.prepare-release.outputs.version }}"
+          TAG="${{ needs.prepare-release.outputs.tag }}"
+          RAW_APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | head -n 1)
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0"
+          KEYSTORE="/tmp/concord-release.keystore"
+          keytool -genkey -v -keystore "$KEYSTORE" -storepass concord2026 -keypass concord2026 -alias concord -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Concord, O=Dexx Systems, C=US"
+          "$BUILD_TOOLS/zipalign" -f -p 4 "$RAW_APK" concord-aligned.apk
+          "$BUILD_TOOLS/apksigner" sign --ks "$KEYSTORE" --ks-pass pass:concord2026 --key-pass pass:concord2026 --ks-key-alias concord --out "concord-${VER}-android-arm64.apk" concord-aligned.apk
+          cp "concord-${VER}-android-arm64.apk" "concord-android-arm64.apk"
+          gh release upload "$TAG" "concord-${VER}-android-arm64.apk" "concord-android-arm64.apk" --clobber
+
+  # 3. Android 32-bit (armeabi-v7a) — independent, publishes immediately
+  android-armv7:
+    needs: prepare-release
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: clients/app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Configure Android SDK & NDK
+        run: |
+          SDK_MANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDK_MANAGER" ] || SDK_MANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)
+          yes | "$SDK_MANAGER" --licenses > /dev/null || true
+          "$SDK_MANAGER" "ndk;26.1.10909125" "platforms;android-34" "platforms;android-36" "build-tools;34.0.0" "build-tools;36.0.0"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/26.1.10909125" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: armv7-linux-androideabi
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: clients/app/src-tauri
+          key: android-armv7
+      - run: bun install && bun run build:mobile
+      - run: |
+          bunx tauri android init --ci
+          bun scripts/patch-android-gallery.mjs
+          bunx tauri icon src-tauri/icons/concord-icon-1024.png
+          bunx tauri android build --apk --target armv7
+      - name: Sign & upload Android 32-bit APK immediately
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER="${{ needs.prepare-release.outputs.version }}"
+          TAG="${{ needs.prepare-release.outputs.tag }}"
+          RAW_APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | head -n 1)
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0"
+          KEYSTORE="/tmp/concord-release.keystore"
+          keytool -genkey -v -keystore "$KEYSTORE" -storepass concord2026 -keypass concord2026 -alias concord -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Concord, O=Dexx Systems, C=US"
+          "$BUILD_TOOLS/zipalign" -f -p 4 "$RAW_APK" concord-aligned.apk
+          "$BUILD_TOOLS/apksigner" sign --ks "$KEYSTORE" --ks-pass pass:concord2026 --key-pass pass:concord2026 --ks-key-alias concord --out "concord-${VER}-android-armv7.apk" concord-aligned.apk
+          cp "concord-${VER}-android-armv7.apk" "concord-android-armv7.apk"
+          gh release upload "$TAG" "concord-${VER}-android-armv7.apk" "concord-android-armv7.apk" --clobber
+
+  # 4. macOS Apple Silicon (arm64) — independent, publishes immediately
+  macos-arm64:
+    needs: prepare-release
+    runs-on: macos-14
+    defaults:
+      run:
+        working-directory: clients/app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: clients/app/src-tauri
+          key: macos-arm64
+      - run: bun install && bun run build:mobile
+      - run: |
+          bunx tauri icon src-tauri/icons/concord-icon-1024.png
+          bunx tauri build --target aarch64-apple-darwin --bundles dmg
+      - name: Upload macOS Apple Silicon DMG immediately
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER="${{ needs.prepare-release.outputs.version }}"
+          TAG="${{ needs.prepare-release.outputs.tag }}"
+          DMG=$(find src-tauri/target/aarch64-apple-darwin/release/bundle/dmg -name "*.dmg" | head -n 1)
+          cp "$DMG" "concord-${VER}-macos-arm64.dmg"
+          gh release upload "$TAG" "concord-${VER}-macos-arm64.dmg" --clobber
+
+  # 5. macOS Intel (x86_64) — independent, publishes immediately
+  macos-x64:
+    needs: prepare-release
+    runs-on: macos-14
+    defaults:
+      run:
+        working-directory: clients/app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: clients/app/src-tauri
+          key: macos-x64
+      - run: bun install && bun run build:mobile
+      - run: |
+          bunx tauri icon src-tauri/icons/concord-icon-1024.png
+          bunx tauri build --target x86_64-apple-darwin --bundles dmg
+      - name: Upload macOS Intel DMG immediately
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER="${{ needs.prepare-release.outputs.version }}"
+          TAG="${{ needs.prepare-release.outputs.tag }}"
+          DMG=$(find src-tauri/target/x86_64-apple-darwin/release/bundle/dmg -name "*.dmg" | head -n 1)
+          cp "$DMG" "concord-${VER}-macos-x64.dmg"
+          gh release upload "$TAG" "concord-${VER}-macos-x64.dmg" --clobber
+
+  # 6. Windows 64-bit (x64) — independent, publishes immediately
+  windows-x64:
+    needs: prepare-release
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: clients/app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: clients/app/src-tauri
+          key: windows-x64
+      - run: bun install && bun run build:mobile
+      - run: |
+          bunx tauri icon src-tauri/icons/concord-icon-1024.png
+          bunx tauri build --bundles nsis
+      - name: Upload Windows 64-bit installer immediately
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $VER = "${{ needs.prepare-release.outputs.version }}"
+          $TAG = "${{ needs.prepare-release.outputs.tag }}"
+          $EXE = Get-ChildItem -Path "src-tauri/target/release/bundle/nsis" -Filter "*.exe" | Select-Object -First 1
+          Copy-Item $EXE.FullName "concord-$VER-windows-x64-setup.exe"
+          gh release upload $TAG "concord-$VER-windows-x64-setup.exe" --clobber
+
+  # 7. Linux 64-bit (AppImage + .deb) — independent, publishes immediately
+  linux-x64:
+    needs: prepare-release
+    runs-on: ubuntu-22.04
+    defaults:
+      run:
+        working-directory: clients/app
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux desktop dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - uses: oven-sh/setup-bun@v2
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: clients/app/src-tauri
+          key: linux-x64
+      - run: bun install && bun run build:mobile
+      - run: |
+          bunx tauri icon src-tauri/icons/concord-icon-1024.png
+          bunx tauri build --bundles deb,appimage
+      - name: Upload Linux AppImage & .deb immediately
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER="${{ needs.prepare-release.outputs.version }}"
+          TAG="${{ needs.prepare-release.outputs.tag }}"
+          DEB=$(find src-tauri/target/release/bundle/deb -name "*.deb" | head -n 1)
+          APPIMAGE=$(find src-tauri/target/release/bundle/appimage -name "*.AppImage" | head -n 1)
+          cp "$DEB" "concord-${VER}-linux-x64.deb"
+          cp "$APPIMAGE" "concord-${VER}-linux-x64.AppImage"
+          gh release upload "$TAG" "concord-${VER}-linux-x64.deb" "concord-${VER}-linux-x64.AppImage" --clobber
