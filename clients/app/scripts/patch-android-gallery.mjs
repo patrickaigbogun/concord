@@ -343,6 +343,7 @@ function patchAndroidManifest() {
 		'<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />',
 		'<uses-permission android:name="android.permission.RECORD_AUDIO" />',
 		'<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />',
+		'<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
 	]
 
 	const missing = permissions.filter((line) => {

@@ -7,6 +7,7 @@
     "@tailwindcss/cli": "^4.1.18",
     "@tauri-apps/api": "^2.12.5",
     "@tauri-apps/plugin-deep-link": "^2.6.3",
+    "@tauri-apps/plugin-notification": "^2.8.1",
     "@tauri-apps/plugin-opener": "^2.7.3",
     "@tauri-apps/plugin-store": "^2.5.1",
     "elysia": "^1.4.21",
@@ -32,7 +33,7 @@
     }
   },
   "name": "concord-app",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "scripts": {
     "build": "bun core/bootstrap/build.ts",

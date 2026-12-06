@@ -29,6 +29,7 @@ import {
 import { INITIAL_FILES, INITIAL_MESSAGES, INITIAL_REALMS } from '../../lib/demo'
 import { hasNativeGallery } from '../../lib/gallery'
 import { hapticMenu, hapticReply, hapticTap } from '../../lib/haptics'
+import { requestNotificationPermission, sendSystemNotification } from '../../lib/notifications'
 import { ConcordSocket, type SocketConnectionState } from '../../lib/socket'
 import { useVoiceRecorder } from '../../lib/useVoiceRecorder'
 import { isUuid, safeMediaUrl } from '../../lib/url'
@@ -491,6 +492,7 @@ export default function ConcordAppPage() {
 		socketRef.current = socket
 		const unsubState = socket.onStateChange((st) => setSocketState(st))
 		socket.connect()
+		void requestNotificationPermission()
 
 		return () => {
 			unsubState()
@@ -512,6 +514,13 @@ export default function ConcordAppPage() {
 					if (existing.some((m) => m.id === mapped.id)) return prev
 					return { ...prev, [activeSpaceIdSafe]: [...existing, mapped] }
 				})
+				if (!mapped.isSelf) {
+					void sendSystemNotification({
+						title: `${mapped.authorName}${activeSpace?.name ? ` · ${activeSpace.name}` : ''}`,
+						body: mapped.content || 'Sent an attachment',
+						tag: `concord-${activeSpaceIdSafe}`,
+					})
+				}
 			} else if (event === 'reaction_added' && payload?.message_id && payload?.emoji) {
 				if (payload.user_id && payload.user_id === session.user.id) return
 				setMessagesBySpace((prev) => ({

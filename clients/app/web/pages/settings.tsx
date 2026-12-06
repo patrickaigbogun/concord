@@ -2,6 +2,13 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from '@dex/router/client'
 import { clearSession, getSession, startSignIn, type ConcordSession } from '../../lib/auth'
 import { hapticTap } from '../../lib/haptics'
+import {
+	getNotificationsEnabledPref,
+	isNotificationPermissionGranted,
+	requestNotificationPermission,
+	sendSystemNotification,
+	setNotificationsEnabledPref,
+} from '../../lib/notifications'
 import type { RoomViewMode } from '../../lib/types'
 import tauriConfig from '../../src-tauri/tauri.conf.json'
 import { appToast } from '../components/ToastProvider'
@@ -14,6 +21,8 @@ export default function SettingsPage() {
 	const navigate = useNavigate()
 	const [session, setSession] = useState<ConcordSession | null>(null)
 	const [viewMode, setViewMode] = useState<RoomViewMode>('grid-visual')
+	const [notifEnabled, setNotifEnabled] = useState(true)
+	const [notifGranted, setNotifGranted] = useState(false)
 
 	useEffect(() => {
 		setSession(getSession())
@@ -21,7 +30,28 @@ export default function SettingsPage() {
 		if (saved === 'grid-titled' || saved === 'grid-visual' || saved === 'list') {
 			setViewMode(saved)
 		}
+		setNotifEnabled(getNotificationsEnabledPref())
+		void isNotificationPermissionGranted().then(setNotifGranted)
 	}, [])
+
+	const handleToggleNotifications = async () => {
+		hapticTap()
+		if (!notifEnabled || !notifGranted) {
+			const granted = await requestNotificationPermission()
+			setNotifGranted(granted)
+			if (granted) {
+				setNotifEnabled(true)
+				setNotificationsEnabledPref(true)
+				appToast.success('System notifications enabled')
+			} else {
+				appToast.error('Notification permission was denied in system settings')
+			}
+		} else {
+			setNotifEnabled(false)
+			setNotificationsEnabledPref(false)
+			appToast.success('System notifications muted')
+		}
+	}
 
 	const handleChangeViewMode = (mode: RoomViewMode) => {
 		hapticTap()
@@ -144,6 +174,50 @@ export default function SettingsPage() {
 								{opt.label}
 							</button>
 						))}
+					</div>
+				</section>
+
+				{/* System Notifications */}
+				<section className="space-y-2.5">
+					<div className="text-[12px] font-semibold text-[#9e998c] px-1">Notifications</div>
+					<div className="rounded-3xl bg-[#08100d] p-4 space-y-3">
+						<div className="flex items-center justify-between gap-3">
+							<div>
+								<div className="text-[15px] font-semibold text-[#edf3d2]">System notifications</div>
+								<div className="text-[13px] text-[#9e998c]">
+									Alert when messages arrive in the background
+								</div>
+							</div>
+							<button
+								type="button"
+								onClick={() => void handleToggleNotifications()}
+								className={`px-4 py-2 rounded-full text-[13px] font-bold transition cursor-pointer shrink-0 ${
+									notifEnabled && notifGranted
+										? 'bg-[#cedb9c] text-[#050a08]'
+										: 'bg-[#0f1f19] text-[#edf3d2] hover:bg-[#152a22]'
+								}`}
+							>
+								{notifEnabled && notifGranted ? 'On' : 'Enable'}
+							</button>
+						</div>
+
+						{notifEnabled && notifGranted && (
+							<button
+								type="button"
+								onClick={async () => {
+									hapticTap()
+									const ok = await sendSystemNotification({
+										title: 'Concord',
+										body: 'System notifications are active.',
+										force: true,
+									})
+									if (ok) appToast.success('Test notification sent')
+								}}
+								className="w-full py-2.5 rounded-2xl bg-[#0f1f19] hover:bg-[#152a22] text-[13px] font-semibold text-[#e5ebcd] transition cursor-pointer"
+							>
+								Send test notification
+							</button>
+						)}
 					</div>
 				</section>
 
