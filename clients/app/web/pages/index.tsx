@@ -232,13 +232,33 @@ export default function ConcordAppPage() {
 		return 'grid-visual'
 	})
 	const [settingsOpen, setSettingsOpen] = useState(false)
-	const [realms, setRealms] = useState<Realm[]>(INITIAL_REALMS)
-	const [activeRealmId, setActiveRealmId] = useState(INITIAL_REALMS[0].id)
-	const [activeSpaceId, setActiveSpaceId] = useState(INITIAL_REALMS[0].spaces[0].id)
+	const [demoMode, setDemoMode] = useState(false)
+	const [loadingRealms, setLoadingRealms] = useState(false)
+	const [realms, setRealms] = useState<Realm[]>([])
+	const [activeRealmId, setActiveRealmId] = useState('')
+	const [activeSpaceId, setActiveSpaceId] = useState('')
 
-	const [messagesBySpace, setMessagesBySpace] = useState<Record<string, ChatMessage[]>>(INITIAL_MESSAGES)
-	const [filesBySpace, setFilesBySpace] = useState<Record<string, FileAsset[]>>(INITIAL_FILES)
+	const [messagesBySpace, setMessagesBySpace] = useState<Record<string, ChatMessage[]>>({})
+	const [filesBySpace, setFilesBySpace] = useState<Record<string, FileAsset[]>>({})
 	const [personasBySpace, setPersonasBySpace] = useState<Record<string, SpacePersonaState>>({})
+
+	const enterDemoMode = () => {
+		setDemoMode(true)
+		setRealms(INITIAL_REALMS)
+		setActiveRealmId(INITIAL_REALMS[0].id)
+		setActiveSpaceId(INITIAL_REALMS[0].spaces[0].id)
+		setMessagesBySpace(INITIAL_MESSAGES)
+		setFilesBySpace(INITIAL_FILES)
+	}
+
+	const exitToBlankState = () => {
+		setDemoMode(false)
+		setRealms([])
+		setActiveRealmId('')
+		setActiveSpaceId('')
+		setMessagesBySpace({})
+		setFilesBySpace({})
+	}
 
 	// Device gallery items persisted across tray opens in this session
 	const [deviceGallery, setDeviceGallery] = useState<DeviceGalleryItem[]>([])
@@ -307,11 +327,14 @@ export default function ConcordAppPage() {
 	const touchStartRef = useRef<{ x: number; y: number } | null>(null)
 	const messagesEndRef = useRef<HTMLDivElement>(null)
 
-	const activeRealm = realms.find((r) => r.id === activeRealmId) || realms[0]
-	const activeSpace = activeRealm.spaces.find((s) => s.id === activeSpaceId) || activeRealm.spaces[0]
-	const messages = messagesBySpace[activeSpace.id] || []
-	const spaceFiles = filesBySpace[activeSpace.id] || []
-	const activePersona: SpacePersonaState = personasBySpace[activeSpace.id] || {
+	const activeRealm: Realm | undefined = realms.find((r) => r.id === activeRealmId) || realms[0]
+	const activeSpace: Space | undefined = activeRealm
+		? activeRealm.spaces.find((s) => s.id === activeSpaceId) || activeRealm.spaces[0]
+		: undefined
+	const activeSpaceIdSafe = activeSpace?.id || ''
+	const messages = activeSpaceIdSafe ? messagesBySpace[activeSpaceIdSafe] || [] : []
+	const spaceFiles = activeSpaceIdSafe ? filesBySpace[activeSpaceIdSafe] || [] : []
+	const activePersona: SpacePersonaState = (activeSpaceIdSafe && personasBySpace[activeSpaceIdSafe]) || {
 		title: session?.user.display_name || 'You',
 		mood: '',
 		tag: session?.user.username || '',
@@ -339,20 +362,48 @@ export default function ConcordAppPage() {
 		}
 	}, [])
 
-	// Hydrate Realms & Spaces when signed in
+	// Hydrate Realms & Spaces when signed in (or load Demo workspace for the demo test account)
 	useEffect(() => {
 		if (!session?.access_token) return
+		if (session.user.username?.toLowerCase() === 'demo') {
+			enterDemoMode()
+			return
+		}
 		let cancelled = false
+		setDemoMode(false)
+		setLoadingRealms(true)
 
 		;(async () => {
 			try {
 				const apiRealms = await fetchRealms()
-				if (cancelled || !apiRealms.length) return
+				if (cancelled) return
+
+				if (!apiRealms.length) {
+					setRealms([])
+					setActiveRealmId('')
+					setActiveSpaceId('')
+					setMessagesBySpace({})
+					setFilesBySpace({})
+					return
+				}
 
 				const hydrated: Realm[] = await Promise.all(
 					apiRealms.map(async (r) => {
 						try {
-							const spList = await fetchSpaces(r.id)
+							let spList = await fetchSpaces(r.id)
+							if (spList.length === 0) {
+								try {
+									const createdSpace = await createSpace({
+										realm_id: r.id,
+										name: 'General',
+										slug: 'general',
+										kind: 'community',
+									})
+									spList = [createdSpace]
+								} catch {
+									// leave empty if user lacks permission to create a space
+								}
+							}
 							return mapApiRealm(
 								r,
 								spList.map((sp, i) => mapApiSpace(sp, i))
@@ -363,53 +414,53 @@ export default function ConcordAppPage() {
 					})
 				)
 
-				if (!cancelled && hydrated.length > 0) {
+				if (!cancelled) {
 					setRealms(hydrated)
 					setActiveRealmId(hydrated[0].id)
-					setActiveSpaceId(hydrated[0].spaces[0].id)
+					setActiveSpaceId(hydrated[0].spaces[0]?.id || '')
 				}
-			} catch {
-				// Graceful fallback
+			} catch (err) {
+				if (!cancelled) {
+					showToast(err instanceof Error ? err.message : 'Could not load Realms')
+				}
+			} finally {
+				if (!cancelled) setLoadingRealms(false)
 			}
 		})()
 
 		return () => {
 			cancelled = true
 		}
-	}, [session?.access_token])
+	}, [session?.access_token, session?.user.username])
 
 	// Hydrate active Space messages and files when live
 	useEffect(() => {
-		if (!session?.access_token || !isLiveId(activeSpace.id)) return
+		if (!session?.access_token || !activeSpaceIdSafe || !isLiveId(activeSpaceIdSafe)) return
 		let cancelled = false
 
 		;(async () => {
 			try {
 				const [apiMsgs, apiFiles, apiMedia] = await Promise.all([
-					fetchMessages(activeSpace.id).catch(() => []),
-					fetchFiles(activeSpace.id).catch(() => []),
-					fetchMedia(activeSpace.id).catch(() => []),
+					fetchMessages(activeSpaceIdSafe).catch(() => []),
+					fetchFiles(activeSpaceIdSafe).catch(() => []),
+					fetchMedia(activeSpaceIdSafe).catch(() => []),
 				])
 				if (cancelled) return
 
-				if (apiMsgs.length > 0) {
-					const byId = new Map(apiMsgs.map((m) => [m.id, m]))
-					setMessagesBySpace((prev) => ({
-						...prev,
-						[activeSpace.id]: apiMsgs.map((m) => mapApiMessage(m, session.user.id, byId)),
-					}))
-				}
+				const byId = new Map(apiMsgs.map((m) => [m.id, m]))
+				setMessagesBySpace((prev) => ({
+					...prev,
+					[activeSpaceIdSafe]: apiMsgs.map((m) => mapApiMessage(m, session.user.id, byId)),
+				}))
 				const combinedFiles = [...apiFiles, ...apiMedia]
-				if (combinedFiles.length > 0) {
-					const dedup = new Map<string, FileAsset>()
-					for (const f of combinedFiles) {
-						dedup.set(f.id, mapApiFile(f))
-					}
-					setFilesBySpace((prev) => ({
-						...prev,
-						[activeSpace.id]: Array.from(dedup.values()),
-					}))
+				const dedup = new Map<string, FileAsset>()
+				for (const f of combinedFiles) {
+					dedup.set(f.id, mapApiFile(f))
 				}
+				setFilesBySpace((prev) => ({
+					...prev,
+					[activeSpaceIdSafe]: Array.from(dedup.values()),
+				}))
 			} catch {
 				// Graceful fallback
 			}
@@ -418,7 +469,7 @@ export default function ConcordAppPage() {
 		return () => {
 			cancelled = true
 		}
-	}, [session?.access_token, session?.user.id, activeSpace.id])
+	}, [session?.access_token, session?.user.id, activeSpaceIdSafe])
 
 	// ConcordSocket lifecycle
 	useEffect(() => {
@@ -444,21 +495,21 @@ export default function ConcordAppPage() {
 	// Join active Space channel
 	useEffect(() => {
 		const socket = socketRef.current
-		if (!socket || !session?.access_token || !isLiveId(activeSpace.id)) return
+		if (!socket || !session?.access_token || !activeSpaceIdSafe || !isLiveId(activeSpaceIdSafe)) return
 
-		const leave = socket.join(`space:${activeSpace.id}`, (event, payload) => {
+		const leave = socket.join(`space:${activeSpaceIdSafe}`, (event, payload) => {
 			if (event === 'message_created' && payload?.id) {
 				const mapped = mapApiMessage(payload as ApiMessage, session.user.id)
 				setMessagesBySpace((prev) => {
-					const existing = prev[activeSpace.id] || []
+					const existing = prev[activeSpaceIdSafe] || []
 					if (existing.some((m) => m.id === mapped.id)) return prev
-					return { ...prev, [activeSpace.id]: [...existing, mapped] }
+					return { ...prev, [activeSpaceIdSafe]: [...existing, mapped] }
 				})
 			} else if (event === 'reaction_added' && payload?.message_id && payload?.emoji) {
 				if (payload.user_id && payload.user_id === session.user.id) return
 				setMessagesBySpace((prev) => ({
 					...prev,
-					[activeSpace.id]: (prev[activeSpace.id] || []).map((m) => {
+					[activeSpaceIdSafe]: (prev[activeSpaceIdSafe] || []).map((m) => {
 						if (m.id !== payload.message_id) return m
 						const list = m.reactions ? [...m.reactions] : []
 						const idx = list.findIndex((r) => r.emoji === payload.emoji)
@@ -476,11 +527,11 @@ export default function ConcordAppPage() {
 		return () => {
 			leave()
 		}
-	}, [session?.access_token, session?.user.id, activeSpace.id])
+	}, [session?.access_token, session?.user.id, activeSpaceIdSafe])
 
 	useEffect(() => {
 		messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-	}, [messages.length, activeSpace.id])
+	}, [messages.length, activeSpaceIdSafe])
 
 	useEffect(() => {
 		setContextMenu(null)
@@ -489,7 +540,7 @@ export default function ConcordAppPage() {
 		setSelectedMsgIds(new Set())
 		setReplyTo(null)
 		setOpenTray('none')
-	}, [activeSpace.id])
+	}, [activeSpaceIdSafe])
 
 	useEffect(() => {
 		return () => {
@@ -534,13 +585,13 @@ export default function ConcordAppPage() {
 		setMobilePane('center')
 	}
 
-	const sendTextContent = async (rawText: string, targetSpaceId = activeSpace.id) => {
+	const sendTextContent = async (rawText: string, targetSpaceId = activeSpaceIdSafe) => {
 		const text = rawText.trim()
-		if (!text) return
+		if (!text || !targetSpaceId) return
 
 		hapticTap()
 		const tempId = newTempId()
-		const currentReply = targetSpaceId === activeSpace.id ? replyTo : null
+		const currentReply = targetSpaceId === activeSpaceIdSafe ? replyTo : null
 		const newMsg: ChatMessage = {
 			id: tempId,
 			spaceId: targetSpaceId,
@@ -566,17 +617,28 @@ export default function ConcordAppPage() {
 			...prev,
 			[targetSpaceId]: [...(prev[targetSpaceId] || []), newMsg],
 		}))
-		if (targetSpaceId === activeSpace.id) {
+		if (targetSpaceId === activeSpaceIdSafe) {
 			setDraft('')
 			setReplyTo(null)
 		}
 
 		if (session?.access_token && isLiveId(targetSpaceId)) {
+			const payload = {
+				content: text,
+				reply_to_id: currentReply && isLiveId(currentReply.id) ? currentReply.id : undefined,
+			}
 			try {
-				const created = await sendMessage(targetSpaceId, {
-					content: text,
-					reply_to_id: currentReply && isLiveId(currentReply.id) ? currentReply.id : undefined,
-				})
+				let created: ApiMessage
+				try {
+					created = await sendMessage(targetSpaceId, payload)
+				} catch (err) {
+					if (err instanceof ApiError && (err.status === 403 || err.status === 404)) {
+						await joinSpace(targetSpaceId)
+						created = await sendMessage(targetSpaceId, payload)
+					} else {
+						throw err
+					}
+				}
 				setMessagesBySpace((prev) => {
 					const list = prev[targetSpaceId] || []
 					const alreadyArrivedViaWs = list.some((m) => m.id === created.id)
@@ -585,8 +647,12 @@ export default function ConcordAppPage() {
 						: list.map((m) => (m.id === tempId ? { ...m, id: created.id } : m))
 					return { ...prev, [targetSpaceId]: next }
 				})
-			} catch {
-				// Keep optimistic message
+			} catch (err) {
+				setMessagesBySpace((prev) => ({
+					...prev,
+					[targetSpaceId]: (prev[targetSpaceId] || []).filter((m) => m.id !== tempId),
+				}))
+				showToast(err instanceof Error ? err.message : 'Could not send message')
 			}
 		}
 	}
@@ -603,7 +669,7 @@ export default function ConcordAppPage() {
 			setOpenTray('none')
 			try {
 				for (const item of items) {
-					const asset = await uploadStagedAttachment(item, activeSpace.id)
+					const asset = await uploadStagedAttachment(item, activeSpaceIdSafe)
 					await handleSendAsset(asset, singleCaption)
 				}
 			} catch (err) {
@@ -617,7 +683,8 @@ export default function ConcordAppPage() {
 	}
 
 	const handleSendAsset = async (asset: FileAsset, caption?: string) => {
-		const targetSpaceId = activeSpace.id
+		const targetSpaceId = activeSpaceIdSafe
+		if (!targetSpaceId) return
 		setFilesBySpace((prev) => ({
 			...prev,
 			[targetSpaceId]: [asset, ...(prev[targetSpaceId] || [])],
@@ -648,11 +715,22 @@ export default function ConcordAppPage() {
 				asset.kind === 'image' || asset.kind === 'video' || asset.kind === 'audio'
 					? 'media'
 					: 'file'
+			const payload = {
+				content: content || asset.url,
+				type: backendType as 'media' | 'file',
+			}
 			try {
-				const created = await sendMessage(targetSpaceId, {
-					content: content || asset.url,
-					type: backendType,
-				})
+				let created: ApiMessage
+				try {
+					created = await sendMessage(targetSpaceId, payload)
+				} catch (err) {
+					if (err instanceof ApiError && (err.status === 403 || err.status === 404)) {
+						await joinSpace(targetSpaceId)
+						created = await sendMessage(targetSpaceId, payload)
+					} else {
+						throw err
+					}
+				}
 				setMessagesBySpace((prev) => {
 					const list = prev[targetSpaceId] || []
 					const alreadyArrivedViaWs = list.some((m) => m.id === created.id)
@@ -661,45 +739,8 @@ export default function ConcordAppPage() {
 						: list.map((m) => (m.id === tempId ? { ...m, id: created.id } : m))
 					return { ...prev, [targetSpaceId]: next }
 				})
-			} catch {
-				// Optimistic local state already updated
-			}
-		}
-	}
-
-	const handleToggleReaction = async (msgId: string, emoji: string) => {
-		hapticTap()
-		const targetMsg = (messagesBySpace[activeSpace.id] || []).find((m) => m.id === msgId)
-		const wasReacted = Boolean(targetMsg?.reactions?.find((r) => r.emoji === emoji)?.reacted)
-
-		setMessagesBySpace((prev) => ({
-			...prev,
-			[activeSpace.id]: (prev[activeSpace.id] || []).map((m) => {
-				if (m.id !== msgId) return m
-				const list = m.reactions ? [...m.reactions] : []
-				const idx = list.findIndex((r) => r.emoji === emoji)
-				if (idx >= 0) {
-					const existing = list[idx]
-					if (existing.reacted) {
-						if (existing.count <= 1) list.splice(idx, 1)
-						else list[idx] = { ...existing, count: existing.count - 1, reacted: false }
-					} else {
-						list[idx] = { ...existing, count: existing.count + 1, reacted: true }
-					}
-				} else {
-					list.push({ emoji, count: 1, reacted: true })
-				}
-				return { ...m, reactions: list }
-			}),
-		}))
-		setContextMenu(null)
-
-		if (session?.access_token && isLiveId(msgId)) {
-			try {
-				if (wasReacted) await removeReaction(msgId, emoji)
-				else await addReaction(msgId, emoji)
-			} catch {
-				// Optimistic reaction kept
+			} catch (err) {
+				showToast(err instanceof Error ? err.message : 'Could not send attachment')
 			}
 		}
 	}
@@ -718,11 +759,12 @@ export default function ConcordAppPage() {
 	}
 
 	const handleDeleteMessages = (ids: string[]) => {
+		if (!activeSpaceIdSafe) return
 		hapticTap()
 		const idSet = new Set(ids)
 		setMessagesBySpace((prev) => ({
 			...prev,
-			[activeSpace.id]: (prev[activeSpace.id] || []).filter((m) => !idSet.has(m.id)),
+			[activeSpaceIdSafe]: (prev[activeSpaceIdSafe] || []).filter((m) => !idSet.has(m.id)),
 		}))
 		setContextMenu(null)
 		setInfoMsg(null)
@@ -848,7 +890,7 @@ export default function ConcordAppPage() {
 			e.preventDefault()
 			void handleSendAsset({
 				id: `gif-${Date.now()}`,
-				spaceId: activeSpace.id,
+				spaceId: activeSpaceIdSafe,
 				filename: 'sticker.gif',
 				contentType: 'image/gif',
 				sizeBytes: 0,
@@ -861,7 +903,7 @@ export default function ConcordAppPage() {
 	}
 
 	const voice = useVoiceRecorder({
-		activeSpaceId: activeSpace.id,
+		activeSpaceId: activeSpaceIdSafe,
 		hasSession: Boolean(session?.access_token),
 		onBeforeStart: () => {
 			setOpenTray('none')
@@ -873,7 +915,7 @@ export default function ConcordAppPage() {
 
 	useEffect(() => {
 		voice.cancel()
-	}, [activeSpace.id, voice.cancel])
+	}, [activeSpaceIdSafe, voice.cancel])
 
 	// Touch handlers: long-press vibration + context menu, double-tap instant reply
 	const onMessageTouchStart = (msg: ChatMessage, e: React.TouchEvent) => {
@@ -958,6 +1000,56 @@ export default function ConcordAppPage() {
 		}
 	}
 
+	// Production blank welcome screen when signed out and not in Demo mode
+	if (!session && !demoMode) {
+		return (
+			<div className="h-[100dvh] w-full bg-[#050a08] text-[#e5ebcd] flex flex-col items-center justify-center px-6 text-center select-none">
+				<div className="max-w-sm w-full space-y-7">
+					<div className="flex flex-col items-center gap-4">
+						<svg className="w-16 h-16 text-[#f2fbd0]" viewBox="0 0 100 100" fill="none" aria-label="Concord">
+							<g transform="translate(10 0)">
+								<path d="M 68 22 A 38 38 0 1 0 68 78" stroke="currentColor" strokeWidth="12" strokeLinecap="round" />
+								<circle cx="50" cy="50" r="16" stroke="currentColor" strokeWidth="10" />
+							</g>
+						</svg>
+						<div className="space-y-2">
+							<h1 className="text-[30px] font-bold tracking-tight text-[#edf3d2] font-heading">
+								Concord
+							</h1>
+							<p className="text-[15px] text-[#9e998c] leading-relaxed">
+								Sign in to open your Realms and Spaces.
+							</p>
+						</div>
+					</div>
+
+					<div className="space-y-3">
+						<button
+							type="button"
+							onClick={() => {
+								hapticTap()
+								startSignIn()
+							}}
+							className="w-full py-3.5 px-6 rounded-full bg-[#cedb9c] text-[#050a08] hover:bg-[#dce7b0] text-[15px] font-bold transition cursor-pointer"
+						>
+							Sign in with Concord ID
+						</button>
+
+						<button
+							type="button"
+							onClick={() => {
+								hapticTap()
+								enterDemoMode()
+							}}
+							className="w-full py-3 px-6 rounded-full bg-[#0f1f19] hover:bg-[#152a22] text-[#e5ebcd] text-[14px] font-semibold transition cursor-pointer"
+						>
+							Try Demo Workspace
+						</button>
+					</div>
+				</div>
+			</div>
+		)
+	}
+
 	return (
 		<div
 			id="concord-app-root"
@@ -979,7 +1071,7 @@ export default function ConcordAppPage() {
 			>
 				<LeftRealmsPanel
 					realms={realms}
-					activeRealmId={activeRealm.id}
+					activeRealmId={activeRealm?.id || ''}
 					viewMode={viewMode}
 					onChangeViewMode={handleChangeViewMode}
 					onSelectRealm={handleSelectRealm}
@@ -990,11 +1082,7 @@ export default function ConcordAppPage() {
 					onSignOut={() => {
 						clearSession()
 						setSession(null)
-						setRealms(INITIAL_REALMS)
-						setActiveRealmId(INITIAL_REALMS[0].id)
-						setActiveSpaceId(INITIAL_REALMS[0].spaces[0].id)
-						setMessagesBySpace(INITIAL_MESSAGES)
-						setFilesBySpace(INITIAL_FILES)
+						exitToBlankState()
 						setPersonasBySpace({})
 					}}
 				/>
@@ -1009,8 +1097,53 @@ export default function ConcordAppPage() {
 				/>
 			)}
 
-			{/* CENTER STAGE: Active Space Conversation */}
+			{/* CENTER STAGE: Active Space Conversation or Blank State */}
 			<main className="flex-1 min-w-0 h-full flex flex-col bg-[#050a08] relative">
+				{!activeRealm || !activeSpace ? (
+					<div className="flex-1 flex flex-col items-center justify-center px-6 text-center space-y-5">
+						<svg className="w-12 h-12 text-[#cedb9c]" viewBox="0 0 100 100" fill="none" aria-label="Concord">
+							<g transform="translate(10 0)">
+								<path d="M 68 22 A 38 38 0 1 0 68 78" stroke="currentColor" strokeWidth="12" strokeLinecap="round" />
+								<circle cx="50" cy="50" r="16" stroke="currentColor" strokeWidth="10" />
+							</g>
+						</svg>
+						<div className="space-y-1.5 max-w-xs">
+							<h2 className="text-[22px] font-bold text-[#edf3d2] font-heading">
+								{loadingRealms ? 'Loading your Realms…' : 'No Realms yet'}
+							</h2>
+							<p className="text-[14px] text-[#9e998c]">
+								{loadingRealms
+									? 'Syncing your spaces from Concord.'
+									: 'Create your first Realm to start writing and sharing.'}
+							</p>
+						</div>
+						{!loadingRealms && (
+							<div className="flex flex-wrap items-center justify-center gap-3">
+								<button
+									type="button"
+									onClick={() => {
+										hapticTap()
+										setCreateRealmOpen(true)
+									}}
+									className="px-6 py-3 rounded-full bg-[#cedb9c] text-[#050a08] hover:bg-[#dce7b0] text-[14px] font-bold transition cursor-pointer"
+								>
+									Create your first Realm
+								</button>
+								<button
+									type="button"
+									onClick={() => {
+										hapticTap()
+										setMobilePane('left')
+									}}
+									className="px-5 py-3 rounded-full bg-[#0f1f19] hover:bg-[#152a22] text-[#e5ebcd] text-[14px] font-semibold transition cursor-pointer lg:hidden"
+								>
+									Open Realms
+								</button>
+							</div>
+						)}
+					</div>
+				) : (
+					<>
 				{/* Transparent Floating Top Bar: ONLY the Centered Floating Space Orb + Pill Name */}
 				{selectionMode ? (
 					<header className="px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 flex items-center justify-between gap-3 shrink-0 bg-[#241f1b] z-20">
@@ -1266,19 +1399,20 @@ export default function ConcordAppPage() {
 						}}
 					/>
 				)}
+					</>
+				)}
 			</main>
 
 			{/* RIGHT PANEL: Space Shared Media, Docs & Links */}
-			<div
-				className={`fixed inset-y-0 right-0 z-30 w-[88vw] max-w-[350px] lg:static lg:w-[320px] lg:translate-x-0 transition-transform duration-300 ease-out ${
-					mobilePane === 'right' ? 'translate-x-0 shadow-2xl shadow-black' : 'translate-x-full'
-				}`}
-			>
-				<RightSpacePanel
-					space={activeSpace}
-					files={spaceFiles}
-				/>
-			</div>
+			{activeSpace && (
+				<div
+					className={`fixed inset-y-0 right-0 z-30 w-[88vw] max-w-[350px] lg:static lg:w-[320px] lg:translate-x-0 transition-transform duration-300 ease-out ${
+						mobilePane === 'right' ? 'translate-x-0 shadow-2xl shadow-black' : 'translate-x-full'
+					}`}
+				>
+					<RightSpacePanel space={activeSpace} files={spaceFiles} />
+				</div>
+			)}
 
 			{contextMenu && (
 				<MessageContextMenu
@@ -1309,7 +1443,7 @@ export default function ConcordAppPage() {
 
 			{infoMsg && <MessageInfoPopover msg={infoMsg} onClose={() => setInfoMsg(null)} />}
 
-			{forwardMsg && (
+			{forwardMsg && activeRealm && (
 				<ForwardMessageSheet
 					spaces={activeRealm.spaces}
 					onForwardToSpace={(sp) => {
@@ -1322,7 +1456,7 @@ export default function ConcordAppPage() {
 			)}
 
 			{/* SPACE DETAILS + PERSONA DRAWER (Opened by tapping top centered Space Orb + Pill) */}
-			{spaceDrawerOpen && (
+			{spaceDrawerOpen && activeRealm && activeSpace && (
 				<SpaceDetailsDrawer
 					realm={activeRealm}
 					space={activeSpace}
@@ -1380,10 +1514,23 @@ export default function ConcordAppPage() {
 					onSubmit={async (params) => {
 						if (session?.access_token) {
 							const created = await createRealm(params)
-							const mapped = mapApiRealm(created, [])
+							let spList = await fetchSpaces(created.id).catch(() => [])
+							if (spList.length === 0) {
+								const firstSpace = await createSpace({
+									realm_id: created.id,
+									name: 'General',
+									slug: 'general',
+									kind: 'community',
+								})
+								spList = [firstSpace]
+							}
+							const mapped = mapApiRealm(
+								created,
+								spList.map((sp, i) => mapApiSpace(sp, i))
+							)
 							setRealms((prev) => [mapped, ...prev])
 							setActiveRealmId(mapped.id)
-							setActiveSpaceId(mapped.spaces[0].id)
+							setActiveSpaceId(mapped.spaces[0]?.id || '')
 							return created
 						}
 						const localId = `realm-${Date.now()}`
@@ -1412,7 +1559,7 @@ export default function ConcordAppPage() {
 			)}
 
 			{/* CREATE SPACE MODAL */}
-			{createSpaceOpen && (
+			{createSpaceOpen && activeRealm && (
 				<CreateSpaceModal
 					realmId={activeRealm.id}
 					realmName={activeRealm.name}
@@ -1451,7 +1598,7 @@ export default function ConcordAppPage() {
 
 			{settingsOpen && <SettingsSheet viewMode={viewMode} onClose={() => setSettingsOpen(false)} />}
 
-			{scheduleOpen && draft.trim() && (
+			{scheduleOpen && draft.trim() && activeSpace && (
 				<ScheduleMessageSheet
 					draftText={draft.trim()}
 					onSchedule={(sendAt) => {
