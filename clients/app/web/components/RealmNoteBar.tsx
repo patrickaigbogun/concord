@@ -187,7 +187,7 @@ export function RealmNoteBar({ note, onEditNote }: RealmNoteBarProps) {
 							!canPlayAudio
 								? 'bg-white/[0.03] border-white/[0.06] text-zinc-500 cursor-default'
 								: playing
-									? 'bg-[#8b5cf6]/20 border-[#8b5cf6]/40 text-[#c4b5fd] cursor-pointer'
+									? 'bg-[#0f1f19] text-[#cedb9c] cursor-pointer'
 									: 'bg-white/[0.04] border-white/[0.08] text-zinc-400 hover:text-zinc-200 hover:border-white/15 cursor-pointer'
 						}`}
 					>
@@ -232,7 +232,7 @@ export function RealmNoteBar({ note, onEditNote }: RealmNoteBarProps) {
 					aria-hidden="true"
 				>
 					<div
-						className="h-full bg-[#8b5cf6]/80 transition-[width] duration-150 ease-linear"
+						className="h-full bg-[#cedb9c] transition-[width] duration-150 ease-linear"
 						style={{ width: `${Math.round(progress * 100)}%` }}
 					/>
 				</div>

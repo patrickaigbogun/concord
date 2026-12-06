@@ -187,7 +187,7 @@ function formatFileSize(bytes: number): string {
 }
 
 function formatCodeContent(doc: FileAsset): string {
-	const raw = doc.previewText || 'Preview available when opened directly from Concord R2.'
+	const raw = doc.previewText || 'Open this document to view its contents.'
 	if (doc.contentType === 'application/json' || /\.json$/i.test(doc.filename)) {
 		try {
 			return JSON.stringify(JSON.parse(raw), null, 2)
@@ -491,7 +491,7 @@ export function RightSpacePanel({ space, files }: RightSpacePanelProps) {
 										<PdfCanvasReader url={openPdfUrl} maxPages={8} compact />
 									) : (
 										<div className="rounded-xl bg-[#1d1916] p-4 text-[14px] text-[#9e998c]">
-											PDF preview is enabled for verified Concord R2 files and local uploads.
+											PDF preview is enabled for uploaded files.
 										</div>
 									)}
 								</div>

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { MAX_FREE_SPACES_PER_REALM } from '../../lib/types'
 import { uploadFile } from '../../lib/storage'
+import { optimizeImageToWebP, type CropMode } from './AttachmentTray'
 import {
 	createPost,
 	createRealm,
@@ -129,7 +130,7 @@ function SpinnerIcon({ className = 'w-4 h-4' }: { className?: string }) {
 // ---------------------------------------------------------------------------
 
 interface ModalShellProps {
-	eyebrow: string
+	eyebrow?: string
 	title: string
 	subtitle?: string
 	maxWidthClass?: string
@@ -138,9 +139,7 @@ interface ModalShellProps {
 }
 
 function ModalShell({
-	eyebrow,
 	title,
-	subtitle,
 	maxWidthClass = 'sm:max-w-lg',
 	onClose,
 	children,
@@ -172,7 +171,7 @@ function ModalShell({
 					dragOffsetY > 0 ? '' : 'transition-transform duration-200 ease-out'
 				}`}
 			>
-				{/* Swipe-down Drag Handle (no X button) */}
+				{/* Swipe-down Drag Handle */}
 				<div
 					onTouchStart={(e) => {
 						dragStartYRef.current = e.touches[0].clientY
@@ -187,19 +186,15 @@ function ModalShell({
 						setDragOffsetY(0)
 						dragStartYRef.current = null
 					}}
-					className="pt-3 pb-1 flex justify-center cursor-grab active:cursor-grabbing"
+					className="pt-3 pb-2 flex justify-center cursor-grab active:cursor-grabbing"
 				>
 					<span className="w-11 h-1.5 rounded-full bg-[#e5ebcd]/20" />
 				</div>
 
-				<div className="px-5 pt-3 pb-3">
-					<div className="text-[11px] text-[#cedb9c] font-semibold">
-						{eyebrow}
-					</div>
-					<h2 className="text-xl font-bold text-[#edf3d2] tracking-tight mt-0.5 font-heading">{title}</h2>
-					{subtitle && <p className="text-[13px] text-[#9e998c] mt-1">{subtitle}</p>}
+				<div className="px-5 pt-2 pb-4 text-center">
+					<h2 className="text-[22px] font-bold text-[#edf3d2] tracking-tight font-heading">{title}</h2>
 				</div>
-				<div className="px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2">{children}</div>
+				<div className="px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-1">{children}</div>
 			</div>
 		</div>
 	)
@@ -224,7 +219,10 @@ export function CreateRealmModal({ onClose, onCreated, onSubmit }: CreateRealmMo
 	const [name, setName] = useState('')
 	const [description, setDescription] = useState('')
 	const [coverUrl, setCoverUrl] = useState<string | undefined>(undefined)
+	const [coverFile, setCoverFile] = useState<File | null>(null)
 	const [coverPreview, setCoverPreview] = useState<string | null>(null)
+	const [coverCrop, setCoverCrop] = useState<CropMode>('square')
+	const [coverRotation, setCoverRotation] = useState(0)
 	const [uploading, setUploading] = useState(false)
 	const [submitting, setSubmitting] = useState(false)
 	const [error, setError] = useState<string | null>(null)
@@ -241,29 +239,19 @@ export function CreateRealmModal({ onClose, onCreated, onSubmit }: CreateRealmMo
 
 	const derivedSlug = slugify(name)
 
-	const handleCoverChange = async (e: ChangeEvent<HTMLInputElement>) => {
-		const file = e.target.files?.[0]
-		if (!file) return
-
-		if (!file.type.startsWith('image/')) {
-			setError('Please choose an image file for the Realm cover.')
-			return
-		}
-
+	const uploadCoverWithEdits = async (file: File, rotation: number, crop: CropMode) => {
 		const seq = ++coverUploadSeqRef.current
 		setError(null)
-		const localUrl = URL.createObjectURL(file)
-		setCoverPreview(localUrl)
 		setUploading(true)
-
 		try {
-			const uploaded = await uploadFile(file)
+			const optimized = await optimizeImageToWebP(file, rotation, crop)
+			const uploaded = await uploadFile(optimized)
 			if (coverUploadSeqRef.current !== seq) return
 			setCoverUrl(uploaded.url)
 		} catch (err) {
 			if (coverUploadSeqRef.current !== seq) return
 			setCoverUrl(undefined)
-			setError(err instanceof Error ? err.message : 'Cover upload failed')
+			setError(err instanceof Error ? err.message : 'Could not upload image')
 		} finally {
 			if (coverUploadSeqRef.current === seq) {
 				setUploading(false)
@@ -271,11 +259,29 @@ export function CreateRealmModal({ onClose, onCreated, onSubmit }: CreateRealmMo
 		}
 	}
 
+	const handleCoverChange = async (e: ChangeEvent<HTMLInputElement>) => {
+		const file = e.target.files?.[0]
+		if (!file) return
+
+		if (!file.type.startsWith('image/')) {
+			setError('Please choose an image file.')
+			return
+		}
+
+		setCoverFile(file)
+		setCoverRotation(0)
+		setCoverCrop('square')
+		setCoverPreview(URL.createObjectURL(file))
+		await uploadCoverWithEdits(file, 0, 'square')
+	}
+
 	const handleClearCover = () => {
 		coverUploadSeqRef.current += 1
 		setUploading(false)
+		setCoverFile(null)
 		setCoverUrl(undefined)
 		setCoverPreview(null)
+		setCoverRotation(0)
 		if (fileInputRef.current) {
 			fileInputRef.current.value = ''
 		}
@@ -285,7 +291,7 @@ export function CreateRealmModal({ onClose, onCreated, onSubmit }: CreateRealmMo
 		e.preventDefault()
 		const trimmedName = name.trim()
 		if (!trimmedName) {
-			setError('Realm name is required.')
+			setError('Enter a name for your realm.')
 			return
 		}
 		if (uploading) return
@@ -306,23 +312,18 @@ export function CreateRealmModal({ onClose, onCreated, onSubmit }: CreateRealmMo
 			}
 			onClose()
 		} catch (err) {
-			setError(err instanceof Error ? err.message : 'Could not create Realm')
+			setError(err instanceof Error ? err.message : 'Could not create realm')
 		} finally {
 			setSubmitting(false)
 		}
 	}
 
 	return (
-		<ModalShell
-			eyebrow="New Realm"
-			title="Create a Realm"
-			subtitle="A home for your Spaces, essays, and shared media."
-			onClose={onClose}
-		>
+		<ModalShell title="Create a new realm" onClose={onClose}>
 			<form onSubmit={handleSubmit} className="space-y-4">
-				{/* Cover Image Upload */}
+				{/* Cover Image Upload + Crop */}
 				<div className="space-y-2">
-					<label className="block text-[11px] font-semibold text-[#9e998c]">
+					<label className="block text-[12px] font-semibold text-[#9e998c]">
 						Cover Image
 					</label>
 					<input
@@ -333,37 +334,75 @@ export function CreateRealmModal({ onClose, onCreated, onSubmit }: CreateRealmMo
 						className="hidden"
 					/>
 					{coverPreview ? (
-						<div className="relative h-36 rounded-2xl overflow-hidden   bg-[#15151b]">
-							<img src={coverPreview} alt="Realm cover preview" className="w-full h-full object-cover" />
-							<div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/30" />
-							<div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2">
-								<span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/70   text-[11px] font-medium text-zinc-100">
+						<div className="rounded-2xl bg-[#050a08] p-3 space-y-3">
+							<div className="flex items-center justify-center">
+								<div
+									className={`relative overflow-hidden bg-[#0f1f19] ${
+										coverCrop === 'square' ? 'w-32 h-32 rounded-full' : 'w-full h-36 rounded-xl'
+									}`}
+								>
+									<img
+										src={coverPreview}
+										alt="Cover preview"
+										style={{ transform: `rotate(${coverRotation}deg)` }}
+										className="w-full h-full object-cover transition-transform"
+									/>
+								</div>
+							</div>
+							<div className="flex items-center justify-between gap-2 flex-wrap">
+								<span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#e5ebcd]">
 									{uploading ? (
 										<>
 											<SpinnerIcon className="w-3.5 h-3.5 text-[#cedb9c]" />
-											Uploading to R2...
+											Uploading…
 										</>
 									) : coverUrl ? (
 										<>
-											<CheckIcon className="w-3.5 h-3.5 text-emerald-400" />
-											Uploaded
+											<CheckIcon className="w-3.5 h-3.5 text-[#cedb9c]" />
+											Ready
 										</>
 									) : (
-										'Upload failed'
+										<span className="text-red-400">Upload failed</span>
 									)}
 								</span>
 								<div className="flex items-center gap-1.5">
+									{coverFile && (
+										<>
+											<button
+												type="button"
+												onClick={() => {
+													const nextRot = (coverRotation + 90) % 360
+													setCoverRotation(nextRot)
+													void uploadCoverWithEdits(coverFile, nextRot, coverCrop)
+												}}
+												className="px-2.5 py-1 rounded-xl bg-[#0f1f19] hover:bg-[#152a22] text-[12px] font-medium text-[#edf3d2] cursor-pointer transition"
+											>
+												Rotate
+											</button>
+											<button
+												type="button"
+												onClick={() => {
+													const nextCrop: CropMode = coverCrop === 'square' ? 'original' : 'square'
+													setCoverCrop(nextCrop)
+													void uploadCoverWithEdits(coverFile, coverRotation, nextCrop)
+												}}
+												className="px-2.5 py-1 rounded-xl bg-[#0f1f19] hover:bg-[#152a22] text-[12px] font-medium text-[#cedb9c] cursor-pointer transition"
+											>
+												{coverCrop === 'square' ? '1:1' : 'Wide'}
+											</button>
+										</>
+									)}
 									<button
 										type="button"
 										onClick={() => fileInputRef.current?.click()}
-										className="px-2.5 py-1 rounded-full bg-black/70 hover:bg-black/90   text-[11px] font-medium text-white cursor-pointer transition"
+										className="px-2.5 py-1 rounded-xl bg-[#0f1f19] hover:bg-[#152a22] text-[12px] font-medium text-[#edf3d2] cursor-pointer transition"
 									>
 										Replace
 									</button>
 									<button
 										type="button"
 										onClick={handleClearCover}
-										className="px-2.5 py-1 rounded-full bg-black/70 hover:bg-black/90   text-[11px] font-medium text-[#e5ebcd] hover:text-white cursor-pointer transition"
+										className="px-2.5 py-1 rounded-xl bg-[#0f1f19] hover:bg-[#152a22] text-[12px] font-medium text-[#9e998c] hover:text-[#edf3d2] cursor-pointer transition"
 									>
 										Remove
 									</button>
@@ -374,12 +413,12 @@ export function CreateRealmModal({ onClose, onCreated, onSubmit }: CreateRealmMo
 						<button
 							type="button"
 							onClick={() => fileInputRef.current?.click()}
-							className="w-full h-32 rounded-2xl   hover: bg-white/[0.02] hover:bg-[#8b5cf6]/[0.06] flex flex-col items-center justify-center gap-2 text-[#9e998c] hover:text-[#edf3d2] transition cursor-pointer"
+							className="w-full h-32 rounded-2xl bg-[#0f1f19] hover:bg-[#152a22] flex flex-col items-center justify-center gap-2 text-[#9e998c] hover:text-[#edf3d2] transition cursor-pointer"
 						>
-							<div className="w-9 h-9 rounded-full bg-[#0f1f19]   flex items-center justify-center text-[#cedb9c]">
+							<div className="w-10 h-10 rounded-full bg-[#050a08] flex items-center justify-center text-[#cedb9c]">
 								<UploadCloudIcon className="w-5 h-5" />
 							</div>
-							<div className="text-xs font-medium">Upload cover artwork</div>
+							<div className="text-[13px] font-semibold text-[#edf3d2]">Upload cover image</div>
 							<div className="text-[11px] text-[#7a7569]">PNG, JPG, or WebP</div>
 						</button>
 					)}
@@ -387,14 +426,9 @@ export function CreateRealmModal({ onClose, onCreated, onSubmit }: CreateRealmMo
 
 				{/* Realm Name */}
 				<div className="space-y-1.5">
-					<div className="flex items-center justify-between">
-						<label htmlFor="realm-name" className="text-[11px] font-semibold text-[#9e998c]">
-							Name
-						</label>
-						{derivedSlug && (
-							<span className="text-[11px] font-mono text-[#7a7569]">/{derivedSlug}</span>
-						)}
-					</div>
+					<label htmlFor="realm-name" className="block text-[12px] font-semibold text-[#9e998c]">
+						Name
+					</label>
 					<input
 						id="realm-name"
 						type="text"
@@ -403,46 +437,44 @@ export function CreateRealmModal({ onClose, onCreated, onSubmit }: CreateRealmMo
 						placeholder="e.g. Night Reading Collective"
 						maxLength={64}
 						autoFocus
-						className="w-full px-3.5 py-2.5 rounded-xl bg-[#15151b]   focus:outline-none/70 focus:outline-none text-sm text-white placeholder:text-[#7a7569] transition"
+						className="w-full px-4 py-3 rounded-2xl bg-[#0f1f19] focus:outline-none text-[15px] text-[#edf3d2] placeholder:text-[#7a7569] transition"
 					/>
 				</div>
 
 				{/* Description */}
 				<div className="space-y-1.5">
-					<label htmlFor="realm-description" className="block text-[11px] font-semibold text-[#9e998c]">
+					<label htmlFor="realm-description" className="block text-[12px] font-semibold text-[#9e998c]">
 						Description
 					</label>
 					<textarea
 						id="realm-description"
 						value={description}
 						onChange={(e) => setDescription(e.target.value)}
-						placeholder="What brings people together in this Realm?"
+						placeholder="What brings people together here?"
 						rows={3}
 						maxLength={280}
-						className="w-full px-3.5 py-2.5 rounded-xl bg-[#15151b]   focus:outline-none/70 focus:outline-none text-sm text-white placeholder:text-[#7a7569] resize-none transition"
+						className="w-full px-4 py-3 rounded-2xl bg-[#0f1f19] focus:outline-none text-[15px] text-[#edf3d2] placeholder:text-[#7a7569] resize-none transition"
 					/>
 				</div>
 
 				{error && (
-					<div className="rounded-xl bg-red-500/10  border-red-500/30 px-3.5 py-2.5 text-xs text-red-300">
-						{error}
-					</div>
+					<p className="text-[13px] font-medium text-red-400 text-center px-1">{error}</p>
 				)}
 
 				<div className="flex items-center justify-end gap-2 pt-2">
 					<button
 						type="button"
 						onClick={onClose}
-						className="px-4 py-2 rounded-xl bg-[#0f1f19] hover:bg-[#152a22]   text-xs font-semibold text-[#e5ebcd] cursor-pointer transition"
+						className="px-4 py-2.5 rounded-full bg-[#0f1f19] hover:bg-[#152a22] text-[14px] font-semibold text-[#e5ebcd] cursor-pointer transition"
 					>
 						Cancel
 					</button>
 					<button
 						type="submit"
 						disabled={submitting || uploading || !name.trim()}
-						className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#8b5cf6] hover:bg-[#dce7b0] disabled:opacity-45 disabled:cursor-not-allowed text-xs font-semibold text-white shadow-lg shadow-[#8b5cf6]/20 cursor-pointer transition"
+						className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#cedb9c] text-[#050a08] hover:bg-[#dce7b0] disabled:opacity-45 disabled:cursor-not-allowed text-[14px] font-bold cursor-pointer transition"
 					>
-						{submitting && <SpinnerIcon className="w-3.5 h-3.5" />}
+						{submitting && <SpinnerIcon className="w-4 h-4" />}
 						Create Realm
 					</button>
 				</div>
@@ -528,11 +560,11 @@ export function CreateSpaceModal({
 			onClose={onClose}
 		>
 			{/* Space Quota Pill */}
-			<div className="mb-4 flex items-center justify-between rounded-2xl bg-[#15151b]   px-3.5 py-2.5">
+			<div className="mb-4 flex items-center justify-between rounded-2xl bg-[#0f1f19]   px-3.5 py-2.5">
 				<span className="text-xs text-[#9e998c]">Spaces in this Realm</span>
 				<span
 					className={`text-xs font-semibold ${
-						limitReached ? 'text-amber-300' : 'text-zinc-100'
+						limitReached ? 'text-amber-300' : 'text-[#edf3d2]'
 					}`}
 				>
 					{currentSpaceCount}/{MAX_FREE_SPACES_PER_REALM}
@@ -541,7 +573,7 @@ export function CreateSpaceModal({
 
 			{limitReached ? (
 				<div className="space-y-4">
-					<div className="rounded-2xl bg-gradient-to-b from-[#8b5cf6]/15 to-[#15151b]  /35 p-5 text-center space-y-3">
+					<div className="rounded-2xl bg-[#0f1f19] p-5 text-center space-y-3">
 						<div className="mx-auto w-11 h-11 rounded-2xl bg-[#0f1f19]  /40 flex items-center justify-center text-[#cedb9c]">
 							<SparklesIcon className="w-5 h-5" />
 						</div>
@@ -558,7 +590,7 @@ export function CreateSpaceModal({
 							<button
 								type="button"
 								onClick={onUpgradeClick}
-								className="w-full py-2.5 rounded-xl bg-[#8b5cf6] hover:bg-[#dce7b0] text-xs font-semibold text-white shadow-lg shadow-[#8b5cf6]/25 cursor-pointer transition"
+								className="w-full py-2.5 rounded-xl bg-[#cedb9c] text-[#050a08] hover:bg-[#dce7b0] text-xs font-semibold cursor-pointer transition"
 							>
 								Upgrade Realm
 							</button>
@@ -582,9 +614,6 @@ export function CreateSpaceModal({
 							<label htmlFor="space-name" className="text-[11px] font-semibold text-[#9e998c]">
 								Name
 							</label>
-							{derivedSlug && (
-								<span className="text-[11px] font-mono text-[#7a7569]">#{derivedSlug}</span>
-							)}
 						</div>
 						<input
 							id="space-name"
@@ -594,7 +623,7 @@ export function CreateSpaceModal({
 							placeholder="e.g. Field Notes"
 							maxLength={48}
 							autoFocus
-							className="w-full px-3.5 py-2.5 rounded-xl bg-[#15151b]   focus:outline-none/70 focus:outline-none text-sm text-white placeholder:text-[#7a7569] transition"
+							className="w-full px-3.5 py-2.5 rounded-xl bg-[#0f1f19]   focus:outline-none/70 focus:outline-none text-sm text-white placeholder:text-[#7a7569] transition"
 						/>
 					</div>
 
@@ -609,12 +638,12 @@ export function CreateSpaceModal({
 							placeholder="What happens inside this Space?"
 							rows={3}
 							maxLength={240}
-							className="w-full px-3.5 py-2.5 rounded-xl bg-[#15151b]   focus:outline-none/70 focus:outline-none text-sm text-white placeholder:text-[#7a7569] resize-none transition"
+							className="w-full px-3.5 py-2.5 rounded-xl bg-[#0f1f19]   focus:outline-none/70 focus:outline-none text-sm text-white placeholder:text-[#7a7569] resize-none transition"
 						/>
 					</div>
 
 					{error && (
-						<div className="rounded-xl bg-red-500/10  border-red-500/30 px-3.5 py-2.5 text-xs text-red-300">
+						<div className="rounded-xl    px-3.5 py-2.5 text-xs text-red-300">
 							{error}
 						</div>
 					)}
@@ -630,7 +659,7 @@ export function CreateSpaceModal({
 						<button
 							type="submit"
 							disabled={submitting || !name.trim()}
-							className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#8b5cf6] hover:bg-[#dce7b0] disabled:opacity-45 disabled:cursor-not-allowed text-xs font-semibold text-white shadow-lg shadow-[#8b5cf6]/20 cursor-pointer transition"
+							className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#cedb9c] text-[#050a08] hover:bg-[#dce7b0] disabled:opacity-45 disabled:cursor-not-allowed text-xs font-semibold shadow-lg shadow-black/30 cursor-pointer transition"
 						>
 							{submitting && <SpinnerIcon className="w-3.5 h-3.5" />}
 							Create Space
@@ -757,7 +786,7 @@ export function PublishPostModal({
 						placeholder="Give this piece a clear headline"
 						maxLength={140}
 						autoFocus
-						className="w-full px-3.5 py-2.5 rounded-xl bg-[#15151b]   focus:outline-none/70 focus:outline-none text-sm font-medium text-white placeholder:text-[#7a7569] transition"
+						className="w-full px-3.5 py-2.5 rounded-xl bg-[#0f1f19]   focus:outline-none/70 focus:outline-none text-sm font-medium text-white placeholder:text-[#7a7569] transition"
 					/>
 				</div>
 
@@ -777,7 +806,7 @@ export function PublishPostModal({
 						onChange={(e) => setBody(e.target.value)}
 						placeholder="Write using Markdown (# headings, **bold**, > quotes, ```code```)..."
 						rows={8}
-						className="w-full px-3.5 py-3 rounded-xl bg-[#15151b]   focus:outline-none/70 focus:outline-none text-sm font-mono leading-relaxed text-zinc-100 placeholder:text-[#7a7569] resize-y transition"
+						className="w-full px-3.5 py-3 rounded-xl bg-[#0f1f19]   focus:outline-none/70 focus:outline-none text-sm font-mono leading-relaxed text-[#edf3d2] placeholder:text-[#7a7569] resize-y transition"
 					/>
 				</div>
 
@@ -805,14 +834,14 @@ export function PublishPostModal({
 										<span
 											className={`w-7 h-7 rounded-lg flex items-center justify-center ${
 												selected
-													? 'bg-[#8b5cf6]/25 text-[#cedb9c]'
+													? 'bg-[#152a22] text-[#cedb9c]'
 													: 'bg-[#0f1f19] text-[#9e998c]'
 											}`}
 										>
 											<Icon className="w-4 h-4" />
 										</span>
 										{selected && (
-											<span className="w-4 h-4 rounded-full bg-[#8b5cf6] flex items-center justify-center text-white">
+											<span className="w-4 h-4 rounded-full bg-[#cedb9c] text-[#050a08] flex items-center justify-center">
 												<CheckIcon className="w-2.5 h-2.5" />
 											</span>
 										)}
@@ -828,7 +857,7 @@ export function PublishPostModal({
 				</div>
 
 				{error && (
-					<div className="rounded-xl bg-red-500/10  border-red-500/30 px-3.5 py-2.5 text-xs text-red-300">
+					<div className="rounded-xl    px-3.5 py-2.5 text-xs text-red-300">
 						{error}
 					</div>
 				)}
@@ -844,7 +873,7 @@ export function PublishPostModal({
 					<button
 						type="submit"
 						disabled={submitting || !title.trim() || !body.trim()}
-						className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#8b5cf6] hover:bg-[#dce7b0] disabled:opacity-45 disabled:cursor-not-allowed text-xs font-semibold text-white shadow-lg shadow-[#8b5cf6]/20 cursor-pointer transition"
+						className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#cedb9c] text-[#050a08] hover:bg-[#dce7b0] disabled:opacity-45 disabled:cursor-not-allowed text-xs font-semibold shadow-lg shadow-black/30 cursor-pointer transition"
 					>
 						{submitting && <SpinnerIcon className="w-3.5 h-3.5" />}
 						Publish Post
@@ -937,12 +966,12 @@ export function SpacePersonaModal({
 		>
 			<form onSubmit={handleSubmit} className="space-y-4">
 				{/* Live Identity Preview */}
-				<div className="rounded-2xl bg-[#15151b]   p-3.5 flex items-center gap-3">
+				<div className="rounded-2xl bg-[#0f1f19]   p-3.5 flex items-center gap-3">
 					<div
 						className={`w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
 							isAnonymous
 								? 'bg-zinc-800   text-[#e5ebcd]'
-								: 'bg-gradient-to-br from-[#8b5cf6] to-[#6366f1] text-white'
+								: 'bg-[#cedb9c] text-[#050a08]'
 						}`}
 					>
 						{isAnonymous ? <MaskIcon className="w-4 h-4" /> : previewName.slice(0, 2).toUpperCase()}
@@ -968,7 +997,7 @@ export function SpacePersonaModal({
 							onChange={(e) => setTag(sanitizeTag(e.target.value))}
 							placeholder="nightowl"
 							maxLength={32}
-							className="w-full pl-8 pr-3.5 py-2.5 rounded-xl bg-[#15151b]   focus:outline-none/70 focus:outline-none disabled:opacity-45 text-sm font-mono text-white placeholder:text-[#7a7569] transition"
+							className="w-full pl-8 pr-3.5 py-2.5 rounded-xl bg-[#0f1f19]   focus:outline-none/70 focus:outline-none disabled:opacity-45 text-sm font-mono text-white placeholder:text-[#7a7569] transition"
 						/>
 					</div>
 					<p className="text-[11px] text-[#7a7569]">
@@ -989,7 +1018,7 @@ export function SpacePersonaModal({
 						onChange={(e) => setDisplayName(e.target.value)}
 						placeholder={defaultDisplayName}
 						maxLength={64}
-						className="w-full px-3.5 py-2.5 rounded-xl bg-[#15151b]   focus:outline-none/70 focus:outline-none disabled:opacity-45 text-sm text-white placeholder:text-[#7a7569] transition"
+						className="w-full px-3.5 py-2.5 rounded-xl bg-[#0f1f19]   focus:outline-none/70 focus:outline-none disabled:opacity-45 text-sm text-white placeholder:text-[#7a7569] transition"
 					/>
 				</div>
 
@@ -1011,7 +1040,7 @@ export function SpacePersonaModal({
 						onClick={() => setIsAnonymous((prev) => !prev)}
 						className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full  transition cursor-pointer ${
 							isAnonymous
-								? 'bg-[#8b5cf6] border-[#a78bfa]/60'
+								? 'bg-[#cedb9c] text-[#050a08] border-[#a78bfa]/60'
 								: 'bg-white/10 '
 						}`}
 					>
@@ -1024,7 +1053,7 @@ export function SpacePersonaModal({
 				</div>
 
 				{error && (
-					<div className="rounded-xl bg-red-500/10  border-red-500/30 px-3.5 py-2.5 text-xs text-red-300">
+					<div className="rounded-xl    px-3.5 py-2.5 text-xs text-red-300">
 						{error}
 					</div>
 				)}
@@ -1040,7 +1069,7 @@ export function SpacePersonaModal({
 					<button
 						type="submit"
 						disabled={submitting}
-						className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#8b5cf6] hover:bg-[#dce7b0] disabled:opacity-45 disabled:cursor-not-allowed text-xs font-semibold text-white shadow-lg shadow-[#8b5cf6]/20 cursor-pointer transition"
+						className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#cedb9c] text-[#050a08] hover:bg-[#dce7b0] disabled:opacity-45 disabled:cursor-not-allowed text-xs font-semibold shadow-lg shadow-black/30 cursor-pointer transition"
 					>
 						{submitting && <SpinnerIcon className="w-3.5 h-3.5" />}
 						Save Persona

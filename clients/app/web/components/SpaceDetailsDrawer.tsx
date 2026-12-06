@@ -446,7 +446,7 @@ export function SpaceDetailsDrawer({
 							</label>
 
 							{personaError && (
-								<div className="rounded-xl bg-red-500/15 px-4 py-2.5 text-[13px] text-red-300">
+								<div className="rounded-xl  px-4 py-2.5 text-[13px] text-red-300">
 									{personaError}
 								</div>
 							)}
