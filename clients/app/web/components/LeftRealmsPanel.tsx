@@ -42,7 +42,7 @@ export function LeftRealmsPanel({
 	}, [realms, query])
 
 	return (
-		<aside className="h-full flex flex-col bg-[#08100d] select-none pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+		<aside className="h-full flex flex-col bg-[#050a08] select-none pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
 			{/* Centered Brand Header: Concord Logo + "Realms" Wordmark */}
 			<div className="px-5 pt-6 pb-4 flex flex-col items-center text-center gap-2 shrink-0">
 				<svg className="w-12 h-12 text-[#cedb9c] overflow-visible" viewBox="0 0 100 100" fill="none" aria-label="Concord">
