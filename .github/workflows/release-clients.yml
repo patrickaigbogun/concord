@@ -141,7 +141,7 @@ jobs:
   # 4. macOS Apple Silicon (arm64) — independent, publishes immediately
   macos-arm64:
     needs: prepare-release
-    runs-on: macos-14
+    runs-on: macos-latest
     defaults:
       run:
         working-directory: clients/app
@@ -172,7 +172,7 @@ jobs:
   # 5. macOS Intel (x86_64) — independent, publishes immediately
   macos-x64:
     needs: prepare-release
-    runs-on: macos-14
+    runs-on: macos-latest
     defaults:
       run:
         working-directory: clients/app
@@ -206,6 +206,7 @@ jobs:
     runs-on: windows-latest
     defaults:
       run:
+        shell: bash
         working-directory: clients/app
     steps:
       - uses: actions/checkout@v4
