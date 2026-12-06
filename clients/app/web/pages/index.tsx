@@ -55,6 +55,7 @@ import { RightSpacePanel } from '../components/RightSpacePanel'
 import { SpaceDetailsDrawer, type SpacePersonaState } from '../components/SpaceDetailsDrawer'
 import { SpaceOrbBar } from '../components/SpaceOrbBar'
 import { StickerGifTray } from '../components/StickerGifTray'
+import { appToast } from '../components/ToastProvider'
 
 export const metadata = { title: 'Concord' }
 
@@ -308,14 +309,12 @@ export default function ConcordAppPage() {
 	const [selectionMode, setSelectionMode] = useState(false)
 	const [selectedMsgIds, setSelectedMsgIds] = useState<Set<string>>(() => new Set())
 	const [keptMsgIds, setKeptMsgIds] = useState<Set<string>>(() => new Set())
-	const [toastMsg, setToastMsg] = useState<string | null>(null)
 
 	const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 	const longPressOriginRef = useRef<{ x: number; y: number } | null>(null)
 	const longPressTriggeredRef = useRef(false)
 	const lastTapRef = useRef<{ msgId: string; time: number } | null>(null)
 	const replyPulseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-	const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 	const composerInputRef = useRef<HTMLInputElement>(null)
 
 	// Realtime socket state
@@ -341,10 +340,9 @@ export default function ConcordAppPage() {
 		is_anonymous: false,
 	}
 
-	const showToast = (msg: string) => {
-		setToastMsg(msg)
-		if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
-		toastTimerRef.current = setTimeout(() => setToastMsg(null), 1800)
+	const showToast = (msg: string, kind: 'success' | 'error' = 'success') => {
+		if (kind === 'error') appToast.error(msg)
+		else appToast.success(msg)
 	}
 
 	useEffect(() => {
@@ -421,7 +419,7 @@ export default function ConcordAppPage() {
 				}
 			} catch (err) {
 				if (!cancelled) {
-					showToast(err instanceof Error ? err.message : 'Could not load Realms')
+					showToast(err instanceof Error ? err.message : 'Could not load Realms', 'error')
 				}
 			} finally {
 				if (!cancelled) setLoadingRealms(false)
@@ -546,7 +544,6 @@ export default function ConcordAppPage() {
 		return () => {
 			if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current)
 			if (replyPulseTimerRef.current) clearTimeout(replyPulseTimerRef.current)
-			if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
 		}
 	}, [])
 
@@ -652,7 +649,7 @@ export default function ConcordAppPage() {
 					...prev,
 					[targetSpaceId]: (prev[targetSpaceId] || []).filter((m) => m.id !== tempId),
 				}))
-				showToast(err instanceof Error ? err.message : 'Could not send message')
+				showToast(err instanceof Error ? err.message : 'Could not send message', 'error')
 			}
 		}
 	}
@@ -673,7 +670,7 @@ export default function ConcordAppPage() {
 					await handleSendAsset(asset, singleCaption)
 				}
 			} catch (err) {
-				showToast(err instanceof Error ? err.message : 'Upload failed')
+				showToast(err instanceof Error ? err.message : 'Upload failed', 'error')
 			} finally {
 				setIsSendingStaged(false)
 			}
@@ -740,7 +737,7 @@ export default function ConcordAppPage() {
 					return { ...prev, [targetSpaceId]: next }
 				})
 			} catch (err) {
-				showToast(err instanceof Error ? err.message : 'Could not send attachment')
+				showToast(err instanceof Error ? err.message : 'Could not send attachment', 'error')
 			}
 		}
 	}
@@ -910,7 +907,7 @@ export default function ConcordAppPage() {
 			setOrbBarExpanded(false)
 		},
 		onSendAsset: handleSendAsset,
-		onError: showToast,
+		onError: (msg) => showToast(msg, 'error'),
 	})
 
 	useEffect(() => {
@@ -1196,13 +1193,6 @@ export default function ConcordAppPage() {
 							</div>
 						</button>
 					</header>
-				)}
-
-				{/* Toast Feedback */}
-				{toastMsg && (
-					<div className="pointer-events-none absolute top-24 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-full bg-[#cedb9c] text-[#1d1916] text-[13px] font-bold shadow-xl">
-						{toastMsg}
-					</div>
 				)}
 
 				{/* Conversation Stream */}

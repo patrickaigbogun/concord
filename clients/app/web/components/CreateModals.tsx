@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent, t
 import { MAX_FREE_SPACES_PER_REALM } from '../../lib/types'
 import { uploadFile } from '../../lib/storage'
 import { optimizeImageToWebP, type CropMode } from './AttachmentTray'
+import { appToast } from './ToastProvider'
 import {
 	createPost,
 	createRealm,
@@ -251,7 +252,9 @@ export function CreateRealmModal({ onClose, onCreated, onSubmit }: CreateRealmMo
 		} catch (err) {
 			if (coverUploadSeqRef.current !== seq) return
 			setCoverUrl(undefined)
-			setError(err instanceof Error ? err.message : 'Could not upload image')
+			const msg = err instanceof Error ? err.message : 'Could not upload image'
+			setError(msg)
+			appToast.error(msg)
 		} finally {
 			if (coverUploadSeqRef.current === seq) {
 				setUploading(false)
@@ -310,9 +313,12 @@ export function CreateRealmModal({ onClose, onCreated, onSubmit }: CreateRealmMo
 			if (created) {
 				onCreated?.(created)
 			}
+			appToast.success(`Created ${trimmedName}`)
 			onClose()
 		} catch (err) {
-			setError(err instanceof Error ? err.message : 'Could not create realm')
+			const msg = err instanceof Error ? err.message : 'Could not create realm'
+			setError(msg)
+			appToast.error(msg)
 		} finally {
 			setSubmitting(false)
 		}
