@@ -82,7 +82,7 @@ export function MobileBottomBar({ className = '' }: MobileBottomBarProps) {
 					<button
 						type="button"
 						onClick={handleBack}
-						className="size-8.5 rounded-full flex items-center justify-center text-neutral-300 hover:text-white hover:bg-white/10 active:scale-90 transition-all cursor-pointer"
+						className="size-8.5 rounded-full flex items-center justify-center text-[#cedb9c]/80 hover:text-[#edf3d2] hover:bg-[#cedb9c]/12 active:scale-90 transition-all cursor-pointer"
 						aria-label="Back"
 						title="Back"
 					>
@@ -95,7 +95,7 @@ export function MobileBottomBar({ className = '' }: MobileBottomBarProps) {
 					<button
 						type="button"
 						onClick={handleReload}
-						className="size-8.5 rounded-full flex items-center justify-center text-neutral-300 hover:text-white hover:bg-white/10 active:scale-90 transition-all cursor-pointer"
+						className="size-8.5 rounded-full flex items-center justify-center text-[#cedb9c]/80 hover:text-[#edf3d2] hover:bg-[#cedb9c]/12 active:scale-90 transition-all cursor-pointer"
 						aria-label="Reload page"
 						title="Reload"
 					>
@@ -122,13 +122,15 @@ export function MobileBottomBar({ className = '' }: MobileBottomBarProps) {
 					<button
 						type="button"
 						onClick={handleHome}
-						className="size-full rounded-full flex items-center justify-center bg-white/5 hover:bg-white/15 active:scale-95 transition-all cursor-pointer group"
+						className="size-full rounded-full flex items-center justify-center bg-[#0f1f19]/65 hover:bg-[#172e25]/85 active:scale-95 transition-all cursor-pointer group"
 						aria-label="Concord Home"
 						title="Home"
 					>
-						<svg className="size-6 text-[#a855f7] group-hover:scale-110 transition-transform" viewBox="0 0 100 100" fill="none">
-							<path d="M 68 22 A 38 38 0 1 0 68 78" stroke="currentColor" strokeWidth="12" strokeLinecap="round" />
-							<circle cx="50" cy="50" r="16" stroke="currentColor" strokeWidth="10" />
+						<svg className="size-6 text-[#cedb9c] group-hover:scale-110 transition-transform" viewBox="0 0 100 100" fill="none">
+							<g transform="translate(10 0)">
+								<path d="M 68 22 A 38 38 0 1 0 68 78" stroke="currentColor" strokeWidth="12" strokeLinecap="round" />
+								<circle cx="50" cy="50" r="16" stroke="currentColor" strokeWidth="10" />
+							</g>
 						</svg>
 					</button>
 				</LiquidLens>
@@ -142,7 +144,7 @@ export function MobileBottomBar({ className = '' }: MobileBottomBarProps) {
 					<a
 						href="/download"
 						onClick={handleDownload}
-						className="size-8.5 rounded-full flex items-center justify-center text-neutral-300 hover:text-white hover:bg-white/10 active:scale-90 transition-all cursor-pointer"
+						className="size-8.5 rounded-full flex items-center justify-center text-[#cedb9c]/80 hover:text-[#edf3d2] hover:bg-[#cedb9c]/12 active:scale-90 transition-all cursor-pointer"
 						aria-label="Download Concord"
 						title="Download"
 					>
@@ -157,7 +159,7 @@ export function MobileBottomBar({ className = '' }: MobileBottomBarProps) {
 					<a
 						href="#contact"
 						onClick={handleContact}
-						className="size-8.5 rounded-full flex items-center justify-center text-neutral-300 hover:text-white hover:bg-white/10 active:scale-90 transition-all cursor-pointer"
+						className="size-8.5 rounded-full flex items-center justify-center text-[#cedb9c]/80 hover:text-[#edf3d2] hover:bg-[#cedb9c]/12 active:scale-90 transition-all cursor-pointer"
 						aria-label="Contact Us"
 						title="Contact Us"
 					>

@@ -20,20 +20,22 @@ export default function LandingPage() {
 					{/* Pill 1: Logo Section */}
 					<LiquidLens className="rounded-full px-5 py-2.5 sm:px-6 sm:py-3 pointer-events-auto">
 						<a href="#" className="flex items-center gap-3 hover:opacity-90 transition-opacity">
-							<svg className="w-7 h-7 text-[#7c3aed]" viewBox="0 0 100 100" fill="none">
-								<path d="M 68 22 A 38 38 0 1 0 68 78" stroke="currentColor" strokeWidth="12" strokeLinecap="round" />
-								<circle cx="50" cy="50" r="16" stroke="currentColor" strokeWidth="10" />
+							<svg className="w-7 h-7 text-[#cedb9c]" viewBox="0 0 100 100" fill="none">
+								<g transform="translate(10 0)">
+									<path d="M 68 22 A 38 38 0 1 0 68 78" stroke="currentColor" strokeWidth="12" strokeLinecap="round" />
+									<circle cx="50" cy="50" r="16" stroke="currentColor" strokeWidth="10" />
+								</g>
 							</svg>
-							<span className="font-bold tracking-tight text-lg sm:text-xl text-white font-heading">Concord</span>
+							<span className="font-bold tracking-tight text-lg sm:text-xl text-[#edf3d2] font-heading">Concord</span>
 						</a>
 					</LiquidLens>
 
 					{/* Pill 2: Menu Items */}
 					<LiquidLens className="hidden md:flex rounded-full px-8 py-3 pointer-events-auto">
-						<nav className="flex items-center gap-8 text-sm sm:text-base text-neutral-300 font-semibold">
-							<a href="#features" className="hover:text-white transition-colors">Chat &amp; Posts</a>
-							<a href="#spaces" className="hover:text-white transition-colors">Spaces &amp; Realms</a>
-							<a href="/download" className="hover:text-white transition-colors">Download</a>
+						<nav className="flex items-center gap-8 text-sm sm:text-base text-[#cedb9c]/75 font-semibold">
+							<a href="#features" className="hover:text-[#edf3d2] transition-colors">Chat &amp; Posts</a>
+							<a href="#spaces" className="hover:text-[#edf3d2] transition-colors">Spaces &amp; Realms</a>
+							<a href="/download" className="hover:text-[#edf3d2] transition-colors">Download</a>
 						</nav>
 					</LiquidLens>
 
@@ -41,13 +43,13 @@ export default function LandingPage() {
 					<LiquidLens className="hidden md:flex rounded-full p-1.5 sm:p-2 items-center gap-2 pointer-events-auto">
 						<a
 							href="/app"
-							className="px-4 py-2 text-sm font-semibold text-neutral-300 hover:text-white transition-colors"
+							className="px-4 py-2 text-sm font-semibold text-[#cedb9c]/80 hover:text-[#edf3d2] transition-colors"
 						>
 							Log In
 						</a>
 						<a
 							href="/app"
-							className="px-5 sm:px-6 py-2 sm:py-2.5 text-sm font-bold rounded-full bg-white text-black hover:bg-neutral-200 transition-colors shadow-sm"
+							className="px-5 sm:px-6 py-2 sm:py-2.5 text-sm font-bold rounded-full bg-[#cedb9c] text-[#050a08] hover:bg-[#dce8b0] transition-colors shadow-sm"
 						>
 							Open App
 						</a>
