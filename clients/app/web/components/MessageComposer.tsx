@@ -3,6 +3,7 @@ import { extractEmojiTrigger, searchEmojis, type EmojiEntry } from '../../lib/em
 import { hapticMenu, hapticTap } from '../../lib/haptics'
 import { formatVoiceSeconds } from '../../lib/useVoiceRecorder'
 import type { ChatMessage } from '../../lib/types'
+import type { StagedAttachment } from './AttachmentTray'
 import type { ScheduledMessageItem } from './ChatOverlays'
 import { NotoEmoji } from './EmojiText'
 
@@ -16,6 +17,9 @@ interface MessageComposerProps {
 	openTray: 'none' | 'media' | 'stickers'
 	onToggleMedia: () => void
 	onToggleStickers: () => void
+	stagedAttachments: StagedAttachment[]
+	onRemoveStaged: (id: string) => void
+	onClearStaged: () => void
 	stagedCount: number
 	isSendingStaged: boolean
 	scheduledMessages: ScheduledMessageItem[]
@@ -45,6 +49,9 @@ export function MessageComposer({
 	openTray,
 	onToggleMedia,
 	onToggleStickers,
+	stagedAttachments,
+	onRemoveStaged,
+	onClearStaged,
 	stagedCount,
 	isSendingStaged,
 	scheduledMessages,
@@ -235,6 +242,82 @@ export function MessageComposer({
 				</div>
 			)}
 
+			{/* Staged Media Preview Row Above Composer Input */}
+			{stagedAttachments.length > 0 && !voiceOpen && (
+				<div
+					data-no-pane-swipe="true"
+					className="pointer-events-auto mx-2.5 mb-1.5 rounded-2xl bg-[var(--c-chrome)]/95 backdrop-blur-md px-2.5 py-2 shadow-xl"
+				>
+					<div className="max-w-2xl mx-auto flex items-center gap-2">
+						<div className="flex-1 min-w-0 flex items-center gap-2 overflow-x-auto no-scrollbar">
+							{stagedAttachments.map((item) => (
+								<div
+									key={item.id}
+									className="relative shrink-0 w-16 h-16 rounded-xl overflow-hidden bg-[var(--c-bg)]"
+								>
+									{item.kind === 'image' ? (
+										<img
+											src={item.previewUrl}
+											alt={item.file.name}
+											className="w-full h-full object-cover"
+										/>
+									) : item.kind === 'video' ? (
+										<div className="w-full h-full relative bg-black">
+											<video
+												src={item.previewUrl}
+												muted
+												playsInline
+												className="w-full h-full object-cover"
+											/>
+											<span className="absolute bottom-1 left-1 w-5 h-5 rounded-md bg-black/70 text-[var(--c-ink)] flex items-center justify-center">
+												<svg className="w-2.5 h-2.5 ml-0.5" viewBox="0 0 24 24" fill="currentColor">
+													<path d="M6 4l15 8-15 8V4z" />
+												</svg>
+											</span>
+										</div>
+									) : (
+										<div className="w-full h-full bg-[var(--c-coffee)] p-1.5 flex flex-col justify-between">
+											<span className="text-[10px] font-bold text-[var(--c-accent)]">
+												{item.isPdf ? 'PDF' : 'FILE'}
+											</span>
+											<span className="text-[10px] text-[var(--c-ink)] leading-tight line-clamp-2 break-all">
+												{item.file.name}
+											</span>
+										</div>
+									)}
+									<button
+										type="button"
+										aria-label={`Remove ${item.file.name}`}
+										onClick={() => {
+											hapticTap()
+											onRemoveStaged(item.id)
+										}}
+										className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/75 text-[var(--c-ink)] hover:bg-black flex items-center justify-center cursor-pointer"
+									>
+										<svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+											<path d="M18 6L6 18" />
+											<path d="M6 6l12 12" />
+										</svg>
+									</button>
+								</div>
+							))}
+						</div>
+						{stagedAttachments.length > 1 && (
+							<button
+								type="button"
+								onClick={() => {
+									hapticTap()
+									onClearStaged()
+								}}
+								className="shrink-0 px-2.5 py-1.5 rounded-xl bg-[var(--c-surface-2)] hover:bg-[var(--c-surface-3)] text-[11px] font-semibold text-[var(--c-ink-muted)] hover:text-[var(--c-ink)] cursor-pointer"
+							>
+								Clear
+							</button>
+						)}
+					</div>
+				</div>
+			)}
+
 			{/* Message Composer & Inline Voice Note Recorder */}
 			<form onSubmit={onSubmit} className="pointer-events-auto px-2.5 pt-1 pb-2 bg-transparent shrink-0">
 				{voiceOpen ? (
@@ -275,13 +358,15 @@ export function MessageComposer({
 							disabled={voiceUploading}
 							aria-label="Stop and send voice note"
 							title="Stop and send voice note"
-							className="w-10 h-10 rounded-full bg-[var(--c-surface-1)] text-[var(--c-ink)] hover:bg-[var(--c-surface-1)] disabled:opacity-50 flex items-center justify-center transition cursor-pointer shrink-0"
+							className="w-10 h-10 rounded-full bg-[var(--c-accent)] text-[var(--c-bg)] hover:bg-[var(--c-accent-hover)] disabled:opacity-50 flex items-center justify-center transition cursor-pointer shrink-0"
 						>
+							{/* Bespoke Concord Voice Broadcast Send Icon */}
 							<svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-								<path d="M12 19l7-7 3 3-7 7-3-3z" />
-								<path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" />
-								<path d="M2 2l7.586 7.586" />
-								<circle cx="11" cy="11" r="1.5" fill="currentColor" stroke="none" />
+								<line x1="4" y1="10" x2="4" y2="14" />
+								<line x1="8" y1="6.5" x2="8" y2="17.5" />
+								<line x1="12" y1="9" x2="12" y2="15" />
+								<path d="M15.5 12H21" />
+								<path d="M18 8.5L21.5 12L18 15.5" />
 							</svg>
 						</button>
 					</div>
@@ -406,12 +491,24 @@ export function MessageComposer({
 							onTouchCancel={clearHold}
 							className="w-10 h-10 rounded-full bg-[var(--c-accent)] text-[var(--c-coffee-deep)] hover:bg-[var(--c-accent-hover)] disabled:bg-[var(--c-coffee)] disabled:text-[var(--c-ink-dim)] flex items-center justify-center transition cursor-pointer shrink-0"
 						>
-							<svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
-								<path d="M12 19l7-7 3 3-7 7-3-3z" />
-								<path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" />
-								<path d="M2 2l7.586 7.586" />
-								<circle cx="11" cy="11" r="1.5" fill="currentColor" stroke="none" />
-							</svg>
+							{stagedCount > 0 ? (
+								/* Bespoke Concord Media Dispatch Icon (Framed Aperture + Upward Launch Arrow) */
+								<svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+									<path d="M14 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7" />
+									<circle cx="9.5" cy="10.5" r="1.5" fill="currentColor" stroke="none" />
+									<path d="M5 18l4.5-4.5 3 2.5 2.5-2.5 4 4.5" />
+									<path d="M16 8l5-5" />
+									<path d="M17 3h4v4" />
+								</svg>
+							) : (
+								/* Signature Concord Fountain Pen Nib (Text Send) */
+								<svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+									<path d="M12 19l7-7 3 3-7 7-3-3z" />
+									<path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" />
+									<path d="M2 2l7.586 7.586" />
+									<circle cx="11" cy="11" r="1.5" fill="currentColor" stroke="none" />
+								</svg>
+							)}
 						</button>
 
 						<button

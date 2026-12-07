@@ -136,6 +136,58 @@ function mapApiRealm(r: ApiRealm, spaces: Space[]): Realm {
 	}
 }
 
+function extractMediaAttachmentFromMessage(
+	m: ApiMessage,
+	createdAt: string
+): { content: string; attachment?: FileAsset } {
+	const raw = (m.content || '').trim()
+	if (!raw) return { content: '' }
+
+	const lines = raw.split('\n')
+	const firstLine = lines[0].trim()
+	const isDirectUrl = /^https?:\/\/\S+$/i.test(firstLine)
+	if (!isDirectUrl) return { content: m.content }
+
+	const safeUrl = safeMediaUrl(firstLine)
+	if (!safeUrl) return { content: m.content }
+
+	const isMediaUrl =
+		m.type === 'media' ||
+		m.type === 'file' ||
+		/^https?:\/\/r2\.concord\.dexx\.systems\/files\//i.test(safeUrl) ||
+		/^https?:\/\/media\d*\.giphy\.com\//i.test(safeUrl) ||
+		/^https?:\/\/media\.tenor\.com\//i.test(safeUrl) ||
+		/\.(jpe?g|png|webp|gif|avif|mp4|mov|webm|m4v|mp3|m4a|ogg|wav|opus|pdf)(\?.*)?$/i.test(safeUrl)
+
+	if (!isMediaUrl) return { content: m.content }
+
+	const pathname = safeUrl.split('?')[0]
+	const filename = decodeURIComponent(pathname.split('/').pop() || 'attachment')
+	const kind = classifyAssetKind('', safeUrl)
+	const caption = lines.slice(1).join('\n').trim()
+
+	return {
+		content: caption,
+		attachment: {
+			id: `att-${m.id}`,
+			spaceId: m.space_id,
+			filename,
+			contentType:
+				kind === 'image'
+					? 'image/*'
+					: kind === 'video'
+						? 'video/*'
+						: kind === 'audio'
+							? 'audio/*'
+							: 'application/octet-stream',
+			sizeBytes: 0,
+			url: safeUrl,
+			kind,
+			createdAt,
+		},
+	}
+}
+
 function mapApiMessage(
 	m: ApiMessage,
 	currentUserId?: string,
@@ -169,6 +221,9 @@ function mapApiMessage(
 			}
 		: undefined
 
+	const createdAt = formatTime(m.inserted_at ?? m.created_at)
+	const parsed = extractMediaAttachmentFromMessage(m, createdAt)
+
 	return {
 		id: m.id,
 		spaceId: m.space_id,
@@ -177,10 +232,11 @@ function mapApiMessage(
 		authorHandle,
 		authorAvatar,
 		isSelf: Boolean(currentUserId && m.author_id === currentUserId),
-		content: m.content,
+		content: parsed.content,
+		attachment: parsed.attachment,
 		replyTo,
 		reactions: groupedReactions.size > 0 ? Array.from(groupedReactions.values()) : undefined,
-		createdAt: formatTime(m.inserted_at ?? m.created_at),
+		createdAt,
 	}
 }
 
@@ -734,7 +790,7 @@ export default function ConcordAppPage() {
 					? 'media'
 					: 'file'
 			const payload = {
-				content: content || asset.url,
+				content: content ? `${asset.url}\n${content}` : asset.url,
 				type: backendType as 'media' | 'file',
 			}
 			try {
@@ -1375,6 +1431,11 @@ export default function ConcordAppPage() {
 							}
 						}}
 						onToggleStickers={() => setOpenTray((t) => (t === 'stickers' ? 'none' : 'stickers'))}
+						stagedAttachments={stagedAttachments}
+						onRemoveStaged={(id) =>
+							setStagedAttachments((prev) => prev.filter((item) => item.id !== id))
+						}
+						onClearStaged={() => setStagedAttachments([])}
 						stagedCount={stagedAttachments.length}
 						isSendingStaged={isSendingStaged}
 						scheduledMessages={scheduledMessages.filter((s) => s.spaceId === activeSpace.id)}

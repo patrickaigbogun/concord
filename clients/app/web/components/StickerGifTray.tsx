@@ -10,7 +10,7 @@ interface StickerGifTrayProps {
 	onSendGif: (asset: FileAsset) => void
 }
 
-type TrayMode = 'stickers' | 'gifs' | 'custom'
+type TrayMode = 'stickers' | 'custom'
 
 interface GifItem {
 	id: string
@@ -223,10 +223,10 @@ export function StickerGifTray({ spaceId, onClose, onSendGif }: StickerGifTrayPr
 				className="hidden"
 			/>
 
-			{/* Mode Switcher: Stickers (GIFs) | GIFs | My Stickers */}
+			{/* Mode Switcher: Stickers | Custom */}
 			<div className="flex items-center justify-between gap-2">
 				<div className="flex items-center gap-1 bg-[var(--c-bg)] p-1 rounded-2xl">
-					{(['stickers', 'gifs', 'custom'] as TrayMode[]).map((m) => (
+					{(['stickers', 'custom'] as TrayMode[]).map((m) => (
 						<button
 							key={m}
 							type="button"
@@ -240,7 +240,7 @@ export function StickerGifTray({ spaceId, onClose, onSendGif }: StickerGifTrayPr
 									: 'text-[var(--c-ink-muted)] hover:text-[var(--c-ink)]'
 							}`}
 						>
-							{m === 'stickers' ? 'Stickers' : m === 'gifs' ? 'GIFs' : 'Custom'}
+							{m === 'stickers' ? 'Stickers' : 'Custom'}
 						</button>
 					))}
 				</div>

@@ -318,30 +318,6 @@ export function InviteMembersModal({
 						)}
 					</div>
 
-					{/* Realm Setting: Ghost Visibility */}
-					{target.kind === 'realm' && (
-						<button
-							type="button"
-							onClick={() => void handleToggleGhosts()}
-							disabled={savingGhosts}
-							className="w-full rounded-2xl bg-[var(--c-surface-1)] hover:bg-[var(--c-surface-2)] px-3.5 py-3 flex items-center justify-between gap-3 text-left transition cursor-pointer"
-						>
-							<div className="min-w-0">
-								<div className="text-[14px] font-semibold text-[var(--c-ink)]">Allow Ghosts</div>
-								<div className="text-[12px] text-[var(--c-ink-muted)] leading-snug">
-									Realm members can observe Spaces they haven&apos;t joined, without conversing
-								</div>
-							</div>
-							<span
-								className={`w-10 h-6 rounded-full p-0.5 transition-colors shrink-0 flex items-center ${
-									allowGhosts ? 'bg-[var(--c-accent)] justify-end' : 'bg-[var(--c-coffee)] justify-start'
-								}`}
-							>
-								<span className="w-5 h-5 rounded-full bg-[var(--c-bg)]" />
-							</span>
-						</button>
-					)}
-
 					{/* Quick Add from Realm Members (when inviting to a Space inside a Realm) */}
 					{addableRealmMembers.length > 0 && (
 						<div className="space-y-2">

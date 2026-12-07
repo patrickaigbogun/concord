@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import toast from 'react-hot-toast'
+import { fetchRealmMembers, updateRealmSettings } from '../../lib/api'
 import { hapticTap } from '../../lib/haptics'
 import { MAX_FREE_SPACES_PER_REALM, type Realm, type Space } from '../../lib/types'
+import { isUuid } from '../../lib/url'
 
 export interface SpacePersonaState {
 	title: string
@@ -24,7 +27,7 @@ interface SpaceDetailsDrawerProps {
 	onClose: () => void
 }
 
-type DrawerTab = 'space' | 'persona'
+type DrawerTab = 'space' | 'persona' | 'realm'
 
 const MOOD_PRESETS = [
 	'Writing quietly',
@@ -98,9 +101,59 @@ export function SpaceDetailsDrawer({
 		startedAtTopRef.current = false
 	}
 
-	const memberCount = realm.isDirect ? 2 : 18 + realm.spaces.length * 4
-	const onlineCount = realm.isDirect ? 2 : Math.max(3, Math.floor(memberCount * 0.28))
-	const wordsThisWeek = realm.isDirect ? 2410 : 8420 + realm.spaces.length * 1060
+	const [realMemberCount, setRealMemberCount] = useState<number | null>(null)
+	const [allowGhosts, setAllowGhosts] = useState(false)
+	const [savingGhosts, setSavingGhosts] = useState(false)
+	const [realmNameInput, setRealmNameInput] = useState(realm.name)
+	const [realmDescInput, setRealmDescInput] = useState(realm.description || '')
+	const [savingRealm, setSavingRealm] = useState(false)
+
+	useEffect(() => {
+		if (!isUuid(realm.id)) return
+		let cancelled = false
+		fetchRealmMembers(realm.id)
+			.then((list) => {
+				if (!cancelled) setRealMemberCount(list.length)
+			})
+			.catch(() => {})
+		return () => {
+			cancelled = true
+		}
+	}, [realm.id])
+
+	const handleToggleGhosts = async () => {
+		if (!isUuid(realm.id) || savingGhosts) return
+		const next = !allowGhosts
+		setAllowGhosts(next)
+		setSavingGhosts(true)
+		hapticTap()
+		try {
+			await updateRealmSettings(realm.id, { allow_ghosts: next })
+			toast.success(next ? 'Ghosts can now observe Spaces' : 'Spaces hidden from non-members')
+		} catch (err) {
+			setAllowGhosts(!next)
+			toast.error(err instanceof Error ? err.message : 'Could not update setting')
+		} finally {
+			setSavingGhosts(false)
+		}
+	}
+
+	const handleSaveRealmSettings = async (e: React.FormEvent) => {
+		e.preventDefault()
+		if (!isUuid(realm.id) || savingRealm) return
+		setSavingRealm(true)
+		try {
+			await updateRealmSettings(realm.id, {
+				name: realmNameInput.trim() || realm.name,
+				description: realmDescInput.trim(),
+			})
+			toast.success('Realm settings saved')
+		} catch (err) {
+			toast.error(err instanceof Error ? err.message : 'Could not save Realm settings')
+		} finally {
+			setSavingRealm(false)
+		}
+	}
 
 	const handleSaveSpaceDetails = (e: React.FormEvent) => {
 		e.preventDefault()
@@ -167,28 +220,27 @@ export function SpaceDetailsDrawer({
 				>
 					{tab === 'space' ? (
 						<div>
-							{/* Space Backdrop Hero + Centered Orb */}
-							<div className="relative h-40 w-full overflow-hidden">
-								<img
-									src={realm.coverUrl}
-									alt={realm.name}
-									className="w-full h-full object-cover opacity-65"
-								/>
-								<div className="absolute inset-0 bg-gradient-to-t from-[var(--c-chrome)] via-[var(--c-chrome)]/55 to-transparent" />
+							{/* Full-Clarity Realm Cover Hero (zero dark shadow over image) */}
+							<div className="w-full">
+								<div className="relative h-48 w-full overflow-hidden">
+									<img
+										src={realm.coverUrl}
+										alt={realm.name}
+										className="w-full h-full object-cover"
+									/>
+								</div>
 
-								<span className="absolute top-3 left-5 text-[12px] font-medium text-[var(--c-ink-muted)]">
-									{role === 'curator' ? 'Curator' : 'Member'}
-								</span>
-
-								{/* Centered Space Orb + Name */}
-								<div className="absolute bottom-3 inset-x-5 flex flex-col items-center text-center">
+								{/* Centered Space Orb overlapping cleanly below cover */}
+								<div className="-mt-8 px-5 flex flex-col items-center text-center relative z-10">
 									<div
 										className={`w-16 h-16 rounded-full bg-gradient-to-br ${space.orbGradient} ring-4 ring-[var(--c-chrome)] flex items-center justify-center text-[20px] font-bold text-[var(--c-ink)] shadow-xl`}
 									>
 										{space.name[0]}
 									</div>
 									<h2 className="mt-2 text-[22px] font-bold text-[var(--c-ink)] tracking-tight">{space.name}</h2>
-									<p className="text-[13px] text-[var(--c-ink-muted)]">{realm.name}</p>
+									<p className="text-[13px] text-[var(--c-ink-muted)]">
+										{realm.name} · {role === 'curator' ? 'Curator' : 'Member'}
+									</p>
 								</div>
 							</div>
 
@@ -249,8 +301,8 @@ export function SpaceDetailsDrawer({
 									</div>
 								)}
 
-								{/* Core Stats */}
-								<div className="grid grid-cols-3 gap-2.5">
+								{/* Real Counts Only */}
+								<div className="grid grid-cols-2 gap-2.5">
 									<div className="rounded-2xl bg-[var(--c-surface-2)] p-3.5 text-center">
 										<div className="text-[20px] font-bold text-[var(--c-ink)]">
 											{realm.spaces.length}
@@ -259,32 +311,10 @@ export function SpaceDetailsDrawer({
 										<div className="text-[12px] text-[var(--c-ink-muted)] mt-0.5">Spaces</div>
 									</div>
 									<div className="rounded-2xl bg-[var(--c-surface-2)] p-3.5 text-center">
-										<div className="text-[20px] font-bold text-[var(--c-ink)]">{memberCount}</div>
-										<div className="text-[12px] text-[var(--c-ink-muted)] mt-0.5">People</div>
-									</div>
-									<div className="rounded-2xl bg-[var(--c-surface-2)] p-3.5 text-center">
-										<div className="text-[20px] font-bold text-[var(--c-accent)] flex items-center justify-center gap-1.5">
-											<span className="w-2 h-2 rounded-full bg-[var(--c-accent)]" />
-											{onlineCount}
+										<div className="text-[20px] font-bold text-[var(--c-ink)]">
+											{realMemberCount ?? 1}
 										</div>
-										<div className="text-[12px] text-[var(--c-ink-muted)] mt-0.5">Online</div>
-									</div>
-								</div>
-
-								{/* Activity Pulse */}
-								<div className="rounded-2xl bg-[var(--c-surface-2)] p-4 space-y-3">
-									<div className="text-[14px] font-semibold text-[var(--c-ink-body)]">Space Pulse</div>
-									<div className="grid grid-cols-2 gap-3 text-[14px]">
-										<div>
-											<div className="text-[12px] text-[var(--c-ink-muted)]">Words this week</div>
-											<div className="font-semibold text-[var(--c-ink)] mt-0.5">
-												{wordsThisWeek.toLocaleString()} words
-											</div>
-										</div>
-										<div>
-											<div className="text-[12px] text-[var(--c-ink-muted)]">Peak hour</div>
-											<div className="font-semibold text-[var(--c-ink)] mt-0.5">11:00 PM</div>
-										</div>
+										<div className="text-[12px] text-[var(--c-ink-muted)] mt-0.5">Members</div>
 									</div>
 								</div>
 
@@ -314,7 +344,7 @@ export function SpaceDetailsDrawer({
 												}}
 												className="flex-1 min-w-[140px] py-2.5 px-3.5 rounded-2xl bg-[var(--c-surface-2)] text-[var(--c-accent)] hover:bg-[var(--c-surface-3)] text-[13px] font-semibold transition cursor-pointer"
 											>
-												Realm Members &amp; Ghosts
+												Realm Members
 											</button>
 										)}
 									</div>
@@ -372,7 +402,7 @@ export function SpaceDetailsDrawer({
 								</div>
 							</div>
 						</div>
-					) : (
+					) : tab === 'persona' ? (
 						/* Tab 2: Realm/Space Persona (Title + Mood + Tag + Anonymous) */
 						<form onSubmit={handlePersonaSubmit} className="px-5 pt-2 pb-5 space-y-5">
 							<div>
@@ -495,10 +525,72 @@ export function SpaceDetailsDrawer({
 								{savingPersona ? 'Saving…' : savedFeedback ? 'Persona Saved' : 'Save Persona'}
 							</button>
 						</form>
+					) : (
+						<div className="px-5 pt-4 space-y-5">
+							<div className="text-center space-y-1">
+								<h2 className="text-[20px] font-bold text-[var(--c-ink)] tracking-tight">Realm Settings</h2>
+								<p className="text-[13px] text-[var(--c-ink-muted)]">
+									Curator controls for {realm.name}
+								</p>
+							</div>
+
+							{/* Ghost Visibility Setting */}
+							<button
+								type="button"
+								onClick={() => void handleToggleGhosts()}
+								disabled={savingGhosts}
+								className="w-full rounded-2xl bg-[var(--c-surface-2)] hover:bg-[var(--c-surface-3)] px-4 py-3.5 flex items-center justify-between gap-3 text-left transition cursor-pointer"
+							>
+								<div className="min-w-0">
+									<div className="text-[15px] font-semibold text-[var(--c-ink)]">Allow Ghosts</div>
+									<div className="text-[12px] text-[var(--c-ink-muted)] leading-snug mt-0.5">
+										Realm members can observe Spaces they haven&apos;t joined yet, without being able to converse
+									</div>
+								</div>
+								<span
+									className={`w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 flex items-center ${
+										allowGhosts ? 'bg-[var(--c-accent)] justify-end' : 'bg-[var(--c-coffee)] justify-start'
+									}`}
+								>
+									<span className="w-5 h-5 rounded-full bg-[var(--c-bg)]" />
+								</span>
+							</button>
+
+							{/* Realm Name & Description */}
+							<form onSubmit={handleSaveRealmSettings} className="rounded-2xl bg-[var(--c-surface-2)] p-4 space-y-3">
+								<div className="space-y-1.5">
+									<label className="text-[13px] font-semibold text-[var(--c-ink-body)]">Realm Name</label>
+									<input
+										type="text"
+										value={realmNameInput}
+										onChange={(e) => setRealmNameInput(e.target.value)}
+										maxLength={48}
+										className="w-full rounded-xl bg-[var(--c-bg)] px-3.5 py-2.5 text-[15px] text-[var(--c-ink)] focus:outline-none"
+									/>
+								</div>
+								<div className="space-y-1.5">
+									<label className="text-[13px] font-semibold text-[var(--c-ink-body)]">Description</label>
+									<textarea
+										value={realmDescInput}
+										onChange={(e) => setRealmDescInput(e.target.value)}
+										rows={2}
+										maxLength={180}
+										className="w-full rounded-xl bg-[var(--c-bg)] px-3.5 py-2.5 text-[15px] text-[var(--c-ink)] resize-none focus:outline-none"
+									/>
+								</div>
+								<button
+									type="submit"
+									disabled={savingRealm}
+									className="w-full py-3 rounded-xl bg-[var(--c-accent)] text-[var(--c-bg)] hover:bg-[var(--c-accent-hover)] disabled:opacity-50 text-[14px] font-bold transition cursor-pointer"
+								>
+									{savingRealm ? 'Saving…' : 'Save Realm Settings'}
+								</button>
+							</form>
+						</div>
 					)}
 				</div>
 
-				{/* Floating Bottom Toggle Bar (Space <-> Persona) */}
+				{/* Floating Bottom Toggle Bar (Space <-> Persona <-> Curator Realm Settings) */}
 				<div className="pointer-events-none absolute inset-x-0 bottom-0 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 px-5 bg-gradient-to-t from-[var(--c-chrome)] via-[var(--c-chrome)]/95 to-transparent flex justify-center">
 					<div className="pointer-events-auto flex items-center gap-1 p-1.5 rounded-full bg-[var(--c-surface-2)] shadow-2xl shadow-black/80">
 						<button
@@ -507,11 +599,11 @@ export function SpaceDetailsDrawer({
 								hapticTap()
 								setTab('space')
 							}}
-							className={`px-5 py-2 rounded-full text-[14px] font-semibold transition cursor-pointer ${
+							className={`px-4 py-2 rounded-full text-[13px] font-semibold transition cursor-pointer ${
 								tab === 'space' ? 'bg-[var(--c-accent)] text-[var(--c-bg)]' : 'text-[var(--c-ink-body)]/80 hover:text-[var(--c-ink)]'
 							}`}
 						>
-							Space Details
+							Details
 						</button>
 						<button
 							type="button"
@@ -519,12 +611,26 @@ export function SpaceDetailsDrawer({
 								hapticTap()
 								setTab('persona')
 							}}
-							className={`px-5 py-2 rounded-full text-[14px] font-semibold transition cursor-pointer ${
+							className={`px-4 py-2 rounded-full text-[13px] font-semibold transition cursor-pointer ${
 								tab === 'persona' ? 'bg-[var(--c-accent)] text-[var(--c-bg)]' : 'text-[var(--c-ink-body)]/80 hover:text-[var(--c-ink)]'
 							}`}
 						>
-							My Persona
+							Persona
 						</button>
+						{canEditSpace && !realm.isDirect && (
+							<button
+								type="button"
+								onClick={() => {
+									hapticTap()
+									setTab('realm')
+								}}
+								className={`px-4 py-2 rounded-full text-[13px] font-semibold transition cursor-pointer ${
+									tab === 'realm' ? 'bg-[var(--c-accent)] text-[var(--c-bg)]' : 'text-[var(--c-ink-body)]/80 hover:text-[var(--c-ink)]'
+								}`}
+							>
+								Settings
+							</button>
+						)}
 					</div>
 				</div>
 			</div>
