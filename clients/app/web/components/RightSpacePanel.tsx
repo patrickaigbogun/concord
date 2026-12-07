@@ -22,7 +22,7 @@ function renderInlineMarkdown(text: string): ReactNode[] {
 		const token = match[0]
 		if (token.startsWith('**') && token.endsWith('**')) {
 			nodes.push(
-				<strong key={`b-${match.index}`} className="font-semibold text-[#f3f7dc]">
+				<strong key={`b-${match.index}`} className="font-semibold text-[var(--c-ink)]">
 					{token.slice(2, -2)}
 				</strong>
 			)
@@ -30,7 +30,7 @@ function renderInlineMarkdown(text: string): ReactNode[] {
 			nodes.push(
 				<code
 					key={`c-${match.index}`}
-					className="px-1.5 py-0.5 rounded bg-[#1d1916] text-[#cedb9c] font-mono text-[0.9em]"
+					className="px-1.5 py-0.5 rounded bg-[var(--c-coffee-deep)] text-[var(--c-accent)] font-mono text-[0.9em]"
 				>
 					{token.slice(1, -1)}
 				</code>
@@ -58,7 +58,7 @@ function SafeMarkdown({ content }: { content: string }) {
 		}
 		if (trimmed.startsWith('### ')) {
 			blocks.push(
-				<h4 key={`h3-${i}`} className="text-[16px] font-bold text-[#f3f7dc] mt-3 first:mt-0">
+				<h4 key={`h3-${i}`} className="text-[16px] font-bold text-[var(--c-ink)] mt-3 first:mt-0">
 					{renderInlineMarkdown(trimmed.slice(4))}
 				</h4>
 			)
@@ -67,7 +67,7 @@ function SafeMarkdown({ content }: { content: string }) {
 		}
 		if (trimmed.startsWith('## ')) {
 			blocks.push(
-				<h3 key={`h2-${i}`} className="text-[17px] font-bold text-[#f3f7dc] mt-4 first:mt-0">
+				<h3 key={`h2-${i}`} className="text-[17px] font-bold text-[var(--c-ink)] mt-4 first:mt-0">
 					{renderInlineMarkdown(trimmed.slice(3))}
 				</h3>
 			)
@@ -76,7 +76,7 @@ function SafeMarkdown({ content }: { content: string }) {
 		}
 		if (trimmed.startsWith('# ')) {
 			blocks.push(
-				<h2 key={`h1-${i}`} className="text-[19px] font-bold text-[#f3f7dc] mt-4 first:mt-0">
+				<h2 key={`h1-${i}`} className="text-[19px] font-bold text-[var(--c-ink)] mt-4 first:mt-0">
 					{renderInlineMarkdown(trimmed.slice(2))}
 				</h2>
 			)
@@ -92,7 +92,7 @@ function SafeMarkdown({ content }: { content: string }) {
 			blocks.push(
 				<blockquote
 					key={`q-${i}`}
-					className="pl-3.5 border-l-2 border-[#cedb9c]/70 text-[#d8e1bc] italic font-editorial text-[15px] leading-relaxed"
+					className="pl-3.5 border-l-2 border-[var(--c-accent)]/70 text-[var(--c-ink-body)] italic font-editorial text-[15px] leading-relaxed"
 				>
 					{quoteLines.map((ql, idx) => (
 						<Fragment key={idx}>
@@ -111,7 +111,7 @@ function SafeMarkdown({ content }: { content: string }) {
 				i++
 			}
 			blocks.push(
-				<ul key={`ul-${i}`} className="list-disc pl-5 space-y-1.5 text-[15px] text-[#e5ebcd] leading-relaxed">
+				<ul key={`ul-${i}`} className="list-disc pl-5 space-y-1.5 text-[15px] text-[var(--c-ink-body)] leading-relaxed">
 					{items.map((item, idx) => (
 						<li key={idx}>{renderInlineMarkdown(item)}</li>
 					))}
@@ -131,7 +131,7 @@ function SafeMarkdown({ content }: { content: string }) {
 			i++
 		}
 		blocks.push(
-			<p key={`p-${i}`} className="text-[15px] leading-relaxed text-[#e5ebcd]">
+			<p key={`p-${i}`} className="text-[15px] leading-relaxed text-[var(--c-ink-body)]">
 				{renderInlineMarkdown(paraLines.join(' '))}
 			</p>
 		)
@@ -216,11 +216,11 @@ function CodeViewer({ doc }: { doc: FileAsset }) {
 	return (
 		<div className="space-y-2.5" data-no-pane-swipe="true">
 			<div className="flex items-center justify-between gap-2">
-				<span className="text-[12px] text-[#9e998c]">{lines.length} lines</span>
+				<span className="text-[12px] text-[var(--c-ink-muted)]">{lines.length} lines</span>
 				<button
 					type="button"
 					onClick={handleCopy}
-					className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#2c2621] hover:bg-[#37302a] text-[13px] font-medium text-[#e5ebcd] transition cursor-pointer"
+					className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#2c2621] hover:bg-[#37302a] text-[13px] font-medium text-[var(--c-ink-body)] transition cursor-pointer"
 				>
 					<span>{copied ? 'Copied' : 'Copy'}</span>
 				</button>
@@ -230,10 +230,10 @@ function CodeViewer({ doc }: { doc: FileAsset }) {
 				<div className="py-3 font-mono text-[13px] leading-relaxed min-w-max">
 					{lines.map((line, idx) => (
 						<div key={idx} className="flex hover:bg-white/[0.04] px-3">
-							<span className="w-8 pr-3 text-right select-none text-[#7a7569] shrink-0">
+							<span className="w-8 pr-3 text-right select-none text-[var(--c-ink-dim)] shrink-0">
 								{idx + 1}
 							</span>
-							<span className="text-[#e5ebcd] whitespace-pre">{line || ' '}</span>
+							<span className="text-[var(--c-ink-body)] whitespace-pre">{line || ' '}</span>
 						</div>
 					))}
 				</div>
@@ -337,20 +337,20 @@ function PdfCanvasReader({
 	return (
 		<div className="space-y-2.5" data-no-pane-swipe="true">
 			{status === 'loading' && (
-				<div className="rounded-2xl bg-[#1d1916] p-6 text-center text-[14px] text-[#9e998c]">
+				<div className="rounded-2xl bg-[var(--c-coffee-deep)] p-6 text-center text-[14px] text-[var(--c-ink-muted)]">
 					Rendering PDF pages…
 				</div>
 			)}
 
 			{status === 'error' && (
-				<div className="rounded-2xl bg-[#1d1916] p-4 space-y-2 text-[14px] text-[#e5ebcd]">
+				<div className="rounded-2xl bg-[var(--c-coffee-deep)] p-4 space-y-2 text-[14px] text-[var(--c-ink-body)]">
 					<div className="font-semibold">Could not render inline preview</div>
-					<div className="text-[12px] text-[#9e998c]">{errText}</div>
+					<div className="text-[12px] text-[var(--c-ink-muted)]">{errText}</div>
 				</div>
 			)}
 
 			{pageCount > 0 && (
-				<div className="flex items-center justify-between text-[12px] text-[#9e998c]">
+				<div className="flex items-center justify-between text-[12px] text-[var(--c-ink-muted)]">
 					<span>
 						Showing {renderedPages} of {pageCount} {pageCount === 1 ? 'page' : 'pages'}
 					</span>
@@ -399,23 +399,23 @@ export function RightSpacePanel({ space, files }: RightSpacePanelProps) {
 	const fullscreenPdfUrl = fullscreenPdf ? safeStorageUrl(fullscreenPdf.url, true) : null
 
 	return (
-		<aside className="h-full flex flex-col bg-[#08100d] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+		<aside className="h-full flex flex-col bg-[var(--c-chrome)] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
 			{/* Space Header (No Back button — swipe to close) */}
 			<div className="px-4 pt-4 pb-3 flex items-center gap-3">
 				<div
-					className={`w-10 h-10 rounded-full bg-gradient-to-br ${space.orbGradient} shrink-0 flex items-center justify-center text-[15px] font-bold text-[#edf3d2]`}
+					className={`w-10 h-10 rounded-full bg-gradient-to-br ${space.orbGradient} shrink-0 flex items-center justify-center text-[15px] font-bold text-[var(--c-ink)]`}
 				>
 					{space.name[0]}
 				</div>
 				<div className="min-w-0">
-					<h2 className="text-[18px] font-bold text-[#edf3d2] truncate font-heading">{space.name}</h2>
-					<p className="text-[13px] text-[#9e998c] truncate">{space.description || 'Shared in Space'}</p>
+					<h2 className="text-[18px] font-bold text-[var(--c-ink)] truncate font-heading">{space.name}</h2>
+					<p className="text-[13px] text-[var(--c-ink-muted)] truncate">{space.description || 'Shared in Space'}</p>
 				</div>
 			</div>
 
 			{/* 3 Clean Tabs: Media | Docs | Links */}
 			<div className="px-4 pb-3.5">
-				<div className="grid grid-cols-3 gap-1 bg-[#050a08] p-1 rounded-2xl">
+				<div className="grid grid-cols-3 gap-1 bg-[var(--c-bg)] p-1 rounded-2xl">
 					{(
 						[
 							['media', 'Media'],
@@ -431,7 +431,7 @@ export function RightSpacePanel({ space, files }: RightSpacePanelProps) {
 								setOpenDoc(null)
 							}}
 							className={`py-2 rounded-xl text-[14px] font-semibold transition cursor-pointer ${
-								tab === key ? 'bg-[#2f2923] text-[#edf3d2]' : 'text-[#9e998c] hover:text-[#e5ebcd]'
+								tab === key ? 'bg-[var(--c-coffee)] text-[var(--c-ink)]' : 'text-[var(--c-ink-muted)] hover:text-[var(--c-ink-body)]'
 							}`}
 						>
 							{label}
@@ -448,7 +448,7 @@ export function RightSpacePanel({ space, files }: RightSpacePanelProps) {
 							<button
 								type="button"
 								onClick={() => setOpenDoc(null)}
-								className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#cedb9c] hover:text-[#edf3d2] cursor-pointer"
+								className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[var(--c-accent)] hover:text-[var(--c-ink)] cursor-pointer"
 							>
 								<svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
 									<path strokeLinecap="round" strokeLinejoin="round" d="M15 18l-6-6 6-6" />
@@ -460,7 +460,7 @@ export function RightSpacePanel({ space, files }: RightSpacePanelProps) {
 									<button
 										type="button"
 										onClick={() => setFullscreenPdf(openDoc)}
-										className="px-3 py-1 rounded-full bg-[#cedb9c] text-[#1d1916] text-[12px] font-bold cursor-pointer"
+										className="px-3 py-1 rounded-full bg-[var(--c-accent)] text-[var(--c-coffee-deep)] text-[12px] font-bold cursor-pointer"
 									>
 										Full Screen
 									</button>
@@ -470,7 +470,7 @@ export function RightSpacePanel({ space, files }: RightSpacePanelProps) {
 										href={safeMediaUrl(openDoc.url) ?? undefined}
 										target="_blank"
 										rel="noopener noreferrer"
-										className="text-[13px] font-semibold text-[#9e998c] hover:text-[#edf3d2]"
+										className="text-[13px] font-semibold text-[var(--c-ink-muted)] hover:text-[var(--c-ink)]"
 									>
 										Open
 									</a>
@@ -479,9 +479,9 @@ export function RightSpacePanel({ space, files }: RightSpacePanelProps) {
 						</div>
 
 						{/* Espresso & Lichen Document Reader Card */}
-						<div className="rounded-2xl bg-[#2a241f] p-4 space-y-3">
-							<div className="text-[16px] font-semibold text-[#edf3d2] truncate">{openDoc.filename}</div>
-							<div className="text-[13px] text-[#9e998c]">
+						<div className="rounded-2xl bg-[var(--c-coffee)] p-4 space-y-3">
+							<div className="text-[16px] font-semibold text-[var(--c-ink)] truncate">{openDoc.filename}</div>
+							<div className="text-[13px] text-[var(--c-ink-muted)]">
 								{friendlyFormatLabel(openDoc)} &bull; {formatFileSize(openDoc.sizeBytes)}
 							</div>
 
@@ -490,7 +490,7 @@ export function RightSpacePanel({ space, files }: RightSpacePanelProps) {
 									{openPdfUrl ? (
 										<PdfCanvasReader url={openPdfUrl} maxPages={8} compact />
 									) : (
-										<div className="rounded-xl bg-[#1d1916] p-4 text-[14px] text-[#9e998c]">
+										<div className="rounded-xl bg-[var(--c-coffee-deep)] p-4 text-[14px] text-[var(--c-ink-muted)]">
 											PDF preview is enabled for uploaded files.
 										</div>
 									)}
@@ -513,7 +513,7 @@ export function RightSpacePanel({ space, files }: RightSpacePanelProps) {
 						{tab === 'media' && (
 							<div className="grid grid-cols-2 gap-2.5">
 								{media.length === 0 ? (
-									<p className="col-span-2 text-[14px] text-[#9e998c] text-center py-10">
+									<p className="col-span-2 text-[14px] text-[var(--c-ink-muted)] text-center py-10">
 										No media shared yet.
 									</p>
 								) : (
@@ -525,11 +525,11 @@ export function RightSpacePanel({ space, files }: RightSpacePanelProps) {
 												<div
 													key={item.id}
 													data-no-pane-swipe="true"
-													className="col-span-2 rounded-2xl bg-[#2a241f] p-3.5 space-y-2"
+													className="col-span-2 rounded-2xl bg-[var(--c-coffee)] p-3.5 space-y-2"
 												>
 													<div className="flex items-center justify-between gap-2 text-[13px]">
-														<span className="font-semibold text-[#edf3d2] truncate">{item.filename}</span>
-														<span className="text-[12px] text-[#9e998c] shrink-0">Audio</span>
+														<span className="font-semibold text-[var(--c-ink)] truncate">{item.filename}</span>
+														<span className="text-[12px] text-[var(--c-ink-muted)] shrink-0">Audio</span>
 													</div>
 													<audio src={safeUrl} controls preload="metadata" className="w-full h-9" />
 												</div>
@@ -577,22 +577,22 @@ export function RightSpacePanel({ space, files }: RightSpacePanelProps) {
 						{tab === 'docs' && (
 							<div className="space-y-2.5">
 								{docs.length === 0 ? (
-									<p className="text-[14px] text-[#9e998c] text-center py-10">No documents shared yet.</p>
+									<p className="text-[14px] text-[var(--c-ink-muted)] text-center py-10">No documents shared yet.</p>
 								) : (
 									docs.map((doc) => (
 										<button
 											key={doc.id}
 											type="button"
 											onClick={() => setOpenDoc(doc)}
-											className="w-full text-left rounded-2xl bg-[#2a241f] hover:bg-[#332c26] p-4 transition cursor-pointer flex items-center justify-between gap-3"
+											className="w-full text-left rounded-2xl bg-[var(--c-coffee)] hover:bg-[#332c26] p-4 transition cursor-pointer flex items-center justify-between gap-3"
 										>
 											<div className="min-w-0">
-												<div className="text-[15px] font-semibold text-[#edf3d2] truncate">{doc.filename}</div>
-												<div className="text-[13px] text-[#9e998c] mt-0.5">
+												<div className="text-[15px] font-semibold text-[var(--c-ink)] truncate">{doc.filename}</div>
+												<div className="text-[13px] text-[var(--c-ink-muted)] mt-0.5">
 													{friendlyFormatLabel(doc)} &bull; {formatFileSize(doc.sizeBytes)}
 												</div>
 											</div>
-											<span className="text-[12px] text-[#9e998c] shrink-0">
+											<span className="text-[12px] text-[var(--c-ink-muted)] shrink-0">
 												{shortFormatBadge(doc)}
 											</span>
 										</button>
@@ -604,7 +604,7 @@ export function RightSpacePanel({ space, files }: RightSpacePanelProps) {
 						{tab === 'links' && (
 							<div className="space-y-2.5">
 								{links.length === 0 ? (
-									<p className="text-[14px] text-[#9e998c] text-center py-10">No links collected yet.</p>
+									<p className="text-[14px] text-[var(--c-ink-muted)] text-center py-10">No links collected yet.</p>
 								) : (
 									links.map((l) => {
 										const safeLink = safeHttpsUrl(l.url)
@@ -615,10 +615,10 @@ export function RightSpacePanel({ space, files }: RightSpacePanelProps) {
 												href={safeLink}
 												target="_blank"
 												rel="noopener noreferrer"
-												className="block rounded-2xl bg-[#2a241f] hover:bg-[#332c26] p-4 transition"
+												className="block rounded-2xl bg-[var(--c-coffee)] hover:bg-[#332c26] p-4 transition"
 											>
-												<div className="text-[14px] font-semibold text-[#cedb9c] truncate">{safeLink}</div>
-												<div className="text-[12px] text-[#9e998c] mt-1">{l.createdAt}</div>
+												<div className="text-[14px] font-semibold text-[var(--c-accent)] truncate">{safeLink}</div>
+												<div className="text-[12px] text-[var(--c-ink-muted)] mt-1">{l.createdAt}</div>
 											</a>
 										)
 									})
@@ -636,12 +636,12 @@ export function RightSpacePanel({ space, files }: RightSpacePanelProps) {
 					aria-modal="true"
 					aria-label={fullscreenPdf.filename}
 					data-no-pane-swipe="true"
-					className="fixed inset-0 z-50 bg-[#1d1916] flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+					className="fixed inset-0 z-50 bg-[var(--c-coffee-deep)] flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
 				>
 					<div className="px-4 py-3 bg-[#241f1b] flex items-center justify-between gap-3 shrink-0">
 						<div className="min-w-0">
-							<div className="text-[15px] font-semibold text-[#edf3d2] truncate">{fullscreenPdf.filename}</div>
-							<div className="text-[12px] text-[#9e998c]">
+							<div className="text-[15px] font-semibold text-[var(--c-ink)] truncate">{fullscreenPdf.filename}</div>
+							<div className="text-[12px] text-[var(--c-ink-muted)]">
 								PDF Document &bull; {formatFileSize(fullscreenPdf.sizeBytes)}
 							</div>
 						</div>
@@ -650,14 +650,14 @@ export function RightSpacePanel({ space, files }: RightSpacePanelProps) {
 								href={fullscreenPdfUrl}
 								target="_blank"
 								rel="noopener noreferrer"
-								className="px-3.5 py-2 rounded-full bg-[#2f2923] hover:bg-[#3a322b] text-[13px] font-semibold text-[#e5ebcd]"
+								className="px-3.5 py-2 rounded-full bg-[var(--c-coffee)] hover:bg-[#3a322b] text-[13px] font-semibold text-[var(--c-ink-body)]"
 							>
 								Open
 							</a>
 							<button
 								type="button"
 								onClick={() => setFullscreenPdf(null)}
-								className="px-4 py-2 rounded-full bg-[#cedb9c] text-[#1d1916] text-[13px] font-bold cursor-pointer"
+								className="px-4 py-2 rounded-full bg-[var(--c-accent)] text-[var(--c-coffee-deep)] text-[13px] font-bold cursor-pointer"
 							>
 								Close
 							</button>
@@ -685,8 +685,8 @@ export function RightSpacePanel({ space, files }: RightSpacePanelProps) {
 						className="flex items-center justify-between gap-3 pb-3"
 					>
 						<div className="min-w-0">
-							<div className="text-[15px] font-semibold text-[#edf3d2] truncate">{lightboxImage.filename}</div>
-							<div className="text-[13px] text-[#9e998c]">
+							<div className="text-[15px] font-semibold text-[var(--c-ink)] truncate">{lightboxImage.filename}</div>
+							<div className="text-[13px] text-[var(--c-ink-muted)]">
 								{formatFileSize(lightboxImage.sizeBytes)} &bull; {lightboxImage.createdAt}
 							</div>
 						</div>
@@ -696,7 +696,7 @@ export function RightSpacePanel({ space, files }: RightSpacePanelProps) {
 								download={lightboxImage.filename}
 								target="_blank"
 								rel="noopener noreferrer"
-								className="px-3.5 py-2 rounded-full bg-[#2a241f] hover:bg-[#352e28] text-[13px] font-semibold text-[#e5ebcd] transition"
+								className="px-3.5 py-2 rounded-full bg-[var(--c-coffee)] hover:bg-[#352e28] text-[13px] font-semibold text-[var(--c-ink-body)] transition"
 							>
 								Download
 							</a>
@@ -704,7 +704,7 @@ export function RightSpacePanel({ space, files }: RightSpacePanelProps) {
 								type="button"
 								onClick={() => setLightboxImage(null)}
 								aria-label="Close lightbox"
-								className="px-4 py-2 rounded-full bg-[#cedb9c] text-[#1d1916] text-[13px] font-bold transition cursor-pointer"
+								className="px-4 py-2 rounded-full bg-[var(--c-accent)] text-[var(--c-coffee-deep)] text-[13px] font-bold transition cursor-pointer"
 							>
 								Close
 							</button>

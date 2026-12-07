@@ -209,7 +209,7 @@ export function InviteMembersModal({
 					transform: dragOffsetY > 0 ? `translateY(${dragOffsetY}px)` : undefined,
 					transition: dragOffsetY === 0 ? 'transform 200ms ease-out' : 'none',
 				}}
-				className="w-full sm:max-w-md h-[48vh] min-h-[350px] max-h-[60vh] sm:h-auto sm:max-h-[76vh] rounded-t-[26px] sm:rounded-3xl bg-[#08100d] shadow-2xl flex flex-col overflow-hidden"
+				className="w-full sm:max-w-md h-[48vh] min-h-[350px] max-h-[60vh] sm:h-auto sm:max-h-[76vh] rounded-t-[26px] sm:rounded-3xl bg-[var(--c-chrome)] shadow-2xl flex flex-col overflow-hidden"
 			>
 				{/* Drag Handle (Mobile) */}
 				<div
@@ -231,8 +231,8 @@ export function InviteMembersModal({
 					}}
 					className="pt-3 pb-1 flex flex-col items-center shrink-0 cursor-grab active:cursor-grabbing"
 				>
-					<div className="w-10 h-1 rounded-full bg-[#cedb9c]/25 sm:hidden mb-2.5" />
-					<h2 className="text-[17px] font-bold tracking-tight text-[#edf3d2] font-heading text-center px-5 truncate max-w-full">
+					<div className="w-10 h-1 rounded-full bg-[var(--c-accent)]/25 sm:hidden mb-2.5" />
+					<h2 className="text-[17px] font-bold tracking-tight text-[var(--c-ink)] font-heading text-center px-5 truncate max-w-full">
 						Add to {target.name}
 					</h2>
 				</div>
@@ -241,8 +241,8 @@ export function InviteMembersModal({
 				<div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-5 pt-2.5 pb-5 space-y-4">
 					{/* Username Lookup Input */}
 					<div className="space-y-2.5">
-						<div className="flex items-center gap-2 rounded-2xl bg-[#2a241f] px-3.5 py-2.5">
-							<span className="text-[15px] font-semibold text-[#cedb9c]/70 select-none">@</span>
+						<div className="flex items-center gap-2 rounded-2xl bg-[var(--c-coffee)] px-3.5 py-2.5">
+							<span className="text-[15px] font-semibold text-[var(--c-accent)]/70 select-none">@</span>
 							<input
 								type="text"
 								value={query}
@@ -251,16 +251,16 @@ export function InviteMembersModal({
 								autoComplete="off"
 								autoCapitalize="none"
 								spellCheck={false}
-								className="flex-1 min-w-0 bg-transparent text-[15px] text-[#edf3d2] placeholder:text-[#8f897c] focus:outline-none"
+								className="flex-1 min-w-0 bg-transparent text-[15px] text-[var(--c-ink)] placeholder:text-[var(--c-ink-muted)] focus:outline-none"
 							/>
 							{searching && (
-								<span className="text-[11px] font-medium text-[#cedb9c]/65 shrink-0">Searching…</span>
+								<span className="text-[11px] font-medium text-[var(--c-accent)]/65 shrink-0">Searching…</span>
 							)}
 						</div>
 
 						{/* Lookup Result Card */}
 						{foundUser && (
-							<div className="rounded-2xl bg-[#0f1f19] p-3 flex items-center justify-between gap-3">
+							<div className="rounded-2xl bg-[var(--c-surface-2)] p-3 flex items-center justify-between gap-3">
 								<div className="flex items-center gap-2.5 min-w-0">
 									{safeMediaUrl(foundUser.avatar_url) ? (
 										<img
@@ -269,21 +269,21 @@ export function InviteMembersModal({
 											className="w-9 h-9 rounded-full object-cover shrink-0"
 										/>
 									) : (
-										<div className="w-9 h-9 rounded-full bg-[#2a241f] text-[#edf3d2] flex items-center justify-center text-[13px] font-bold shrink-0">
+										<div className="w-9 h-9 rounded-full bg-[var(--c-coffee)] text-[var(--c-ink)] flex items-center justify-center text-[13px] font-bold shrink-0">
 											{(foundUser.display_name || foundUser.username || '?')[0]?.toUpperCase()}
 										</div>
 									)}
 									<div className="min-w-0">
-										<div className="text-[14px] font-semibold text-[#edf3d2] truncate">
+										<div className="text-[14px] font-semibold text-[var(--c-ink)] truncate">
 											{foundUser.display_name || foundUser.username}
 										</div>
-										<div className="text-[12px] text-[#9e998c] truncate">@{foundUser.username}</div>
+										<div className="text-[12px] text-[var(--c-ink-muted)] truncate">@{foundUser.username}</div>
 									</div>
 								</div>
 
 								<div className="flex items-center gap-1.5 shrink-0">
 									{memberIds.has(foundUser.id) ? (
-										<span className="text-[12px] font-semibold text-[#cedb9c]/70 px-2.5 py-1">Added</span>
+										<span className="text-[12px] font-semibold text-[var(--c-accent)]/70 px-2.5 py-1">Added</span>
 									) : (
 										<>
 											<button
@@ -291,8 +291,8 @@ export function InviteMembersModal({
 												onClick={() => setAsCurator((v) => !v)}
 												className={`px-2.5 py-1.5 rounded-xl text-[12px] font-semibold transition cursor-pointer ${
 													asCurator
-														? 'bg-[#2a241f] text-[#cedb9c]'
-														: 'bg-black/25 text-[#9e998c] hover:text-[#edf3d2]'
+														? 'bg-[var(--c-coffee)] text-[var(--c-accent)]'
+														: 'bg-black/25 text-[var(--c-ink-muted)] hover:text-[var(--c-ink)]'
 												}`}
 											>
 												{asCurator ? 'Curator' : 'Member'}
@@ -301,7 +301,7 @@ export function InviteMembersModal({
 												type="button"
 												disabled={invitingId === foundUser.id}
 												onClick={() => void handleInviteUser(foundUser.id, foundUser.username)}
-												className="px-3.5 py-1.5 rounded-xl bg-[#cedb9c] text-[#050a08] hover:bg-[#dce8b0] disabled:opacity-60 text-[13px] font-bold transition cursor-pointer"
+												className="px-3.5 py-1.5 rounded-xl bg-[var(--c-accent)] text-[var(--c-bg)] hover:bg-[var(--c-accent-hover)] disabled:opacity-60 text-[13px] font-bold transition cursor-pointer"
 											>
 												{invitingId === foundUser.id ? 'Adding…' : 'Invite'}
 											</button>
@@ -312,7 +312,7 @@ export function InviteMembersModal({
 						)}
 
 						{notFoundHandle && !searching && (
-							<div className="text-[12px] text-[#9e998c] px-1">
+							<div className="text-[12px] text-[var(--c-ink-muted)] px-1">
 								No Concord account found for @{notFoundHandle}.
 							</div>
 						)}
@@ -324,20 +324,20 @@ export function InviteMembersModal({
 							type="button"
 							onClick={() => void handleToggleGhosts()}
 							disabled={savingGhosts}
-							className="w-full rounded-2xl bg-[#0d1c16] hover:bg-[#0f1f19] px-3.5 py-3 flex items-center justify-between gap-3 text-left transition cursor-pointer"
+							className="w-full rounded-2xl bg-[var(--c-surface-1)] hover:bg-[var(--c-surface-2)] px-3.5 py-3 flex items-center justify-between gap-3 text-left transition cursor-pointer"
 						>
 							<div className="min-w-0">
-								<div className="text-[14px] font-semibold text-[#edf3d2]">Allow Ghosts</div>
-								<div className="text-[12px] text-[#9e998c] leading-snug">
+								<div className="text-[14px] font-semibold text-[var(--c-ink)]">Allow Ghosts</div>
+								<div className="text-[12px] text-[var(--c-ink-muted)] leading-snug">
 									Realm members can observe Spaces they haven&apos;t joined, without conversing
 								</div>
 							</div>
 							<span
 								className={`w-10 h-6 rounded-full p-0.5 transition-colors shrink-0 flex items-center ${
-									allowGhosts ? 'bg-[#cedb9c] justify-end' : 'bg-[#2a241f] justify-start'
+									allowGhosts ? 'bg-[var(--c-accent)] justify-end' : 'bg-[var(--c-coffee)] justify-start'
 								}`}
 							>
-								<span className="w-5 h-5 rounded-full bg-[#050a08]" />
+								<span className="w-5 h-5 rounded-full bg-[var(--c-bg)]" />
 							</span>
 						</button>
 					)}
@@ -345,7 +345,7 @@ export function InviteMembersModal({
 					{/* Quick Add from Realm Members (when inviting to a Space inside a Realm) */}
 					{addableRealmMembers.length > 0 && (
 						<div className="space-y-2">
-							<div className="text-[12px] font-semibold text-[#9e998c] px-0.5">From this Realm</div>
+							<div className="text-[12px] font-semibold text-[var(--c-ink-muted)] px-0.5">From this Realm</div>
 							<div className="space-y-1.5">
 								{addableRealmMembers.map((rm) => {
 									const uname = rm.user?.username || 'member'
@@ -353,17 +353,17 @@ export function InviteMembersModal({
 									return (
 										<div
 											key={rm.user_id}
-											className="rounded-xl bg-[#0d1c16] px-3 py-2 flex items-center justify-between gap-2.5"
+											className="rounded-xl bg-[var(--c-surface-1)] px-3 py-2 flex items-center justify-between gap-2.5"
 										>
 											<div className="min-w-0">
-												<div className="text-[13px] font-semibold text-[#edf3d2] truncate">{dname}</div>
-												<div className="text-[11px] text-[#9e998c] truncate">@{uname}</div>
+												<div className="text-[13px] font-semibold text-[var(--c-ink)] truncate">{dname}</div>
+												<div className="text-[11px] text-[var(--c-ink-muted)] truncate">@{uname}</div>
 											</div>
 											<button
 												type="button"
 												disabled={invitingId === rm.user_id}
 												onClick={() => void handleInviteUser(rm.user_id, uname, false)}
-												className="px-3 py-1.5 rounded-xl bg-[#cedb9c] text-[#050a08] hover:bg-[#dce8b0] text-[12px] font-bold transition cursor-pointer shrink-0"
+												className="px-3 py-1.5 rounded-xl bg-[var(--c-accent)] text-[var(--c-bg)] hover:bg-[var(--c-accent-hover)] text-[12px] font-bold transition cursor-pointer shrink-0"
 											>
 												Add
 											</button>
@@ -376,7 +376,7 @@ export function InviteMembersModal({
 
 					{/* Current Members & Curators */}
 					<div className="space-y-2">
-						<div className="text-[12px] font-semibold text-[#9e998c] px-0.5">
+						<div className="text-[12px] font-semibold text-[var(--c-ink-muted)] px-0.5">
 							{loadingMembers ? 'Loading members…' : `Members (${members.length})`}
 						</div>
 						{!loadingMembers && members.length > 0 && (
@@ -388,14 +388,14 @@ export function InviteMembersModal({
 									return (
 										<div
 											key={m.user_id}
-											className="rounded-xl bg-[#0d1c16] px-3 py-2 flex items-center justify-between gap-2.5"
+											className="rounded-xl bg-[var(--c-surface-1)] px-3 py-2 flex items-center justify-between gap-2.5"
 										>
 											<div className="min-w-0">
-												<div className="text-[13px] font-semibold text-[#edf3d2] truncate">
+												<div className="text-[13px] font-semibold text-[var(--c-ink)] truncate">
 													{dname}
 													{isSelf ? ' (You)' : ''}
 												</div>
-												<div className="text-[11px] text-[#9e998c] truncate">
+												<div className="text-[11px] text-[var(--c-ink-muted)] truncate">
 													@{uname} · {m.is_curator ? 'Curator' : 'Member'}
 												</div>
 											</div>
@@ -404,14 +404,14 @@ export function InviteMembersModal({
 													<button
 														type="button"
 														onClick={() => void handleToggleCurator(m)}
-														className="px-2.5 py-1 rounded-lg bg-[#0f1f19] hover:bg-[#162d24] text-[11px] font-semibold text-[#cedb9c] cursor-pointer"
+														className="px-2.5 py-1 rounded-lg bg-[var(--c-surface-2)] hover:bg-[var(--c-surface-3)] text-[11px] font-semibold text-[var(--c-accent)] cursor-pointer"
 													>
 														{m.is_curator ? 'Make Member' : 'Make Curator'}
 													</button>
 													<button
 														type="button"
 														onClick={() => void handleRemove(m)}
-														className="px-2 py-1 rounded-lg bg-black/25 hover:bg-red-500/20 text-[11px] font-semibold text-[#9e998c] hover:text-red-300 cursor-pointer"
+														className="px-2 py-1 rounded-lg bg-black/25 hover:bg-red-500/20 text-[11px] font-semibold text-[var(--c-ink-muted)] hover:text-red-300 cursor-pointer"
 													>
 														Remove
 													</button>

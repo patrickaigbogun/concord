@@ -197,11 +197,11 @@ export function SpaceOrbBar({
 					hapticTap()
 					onToggleExpanded()
 				}}
-				className="pointer-events-auto group flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#050a08]/55 backdrop-blur-md hover:bg-[#2a241f]/75 text-[13px] text-[#e5ebcd] transition cursor-pointer"
+				className="pointer-events-auto group flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--c-bg)]/55 backdrop-blur-md hover:bg-[var(--c-coffee)]/75 text-[13px] text-[var(--c-ink-body)] transition cursor-pointer"
 			>
-				<span className="font-semibold text-[#edf3d2]">Spaces</span>
+				<span className="font-semibold text-[var(--c-ink)]">Spaces</span>
 				<svg
-					className={`w-3.5 h-3.5 text-[#9e998c] transition-transform duration-200 ${
+					className={`w-3.5 h-3.5 text-[var(--c-ink-muted)] transition-transform duration-200 ${
 						expanded ? 'rotate-180' : ''
 					}`}
 					viewBox="0 0 24 24"
@@ -256,15 +256,15 @@ export function SpaceOrbBar({
 								}`}
 							>
 								<div
-									className={`relative w-12 h-12 rounded-full flex items-center justify-center font-semibold text-[#edf3d2] transition-colors duration-200 ${
+									className={`relative w-12 h-12 rounded-full flex items-center justify-center font-semibold text-[var(--c-ink)] transition-colors duration-200 ${
 										isCenter
-											? 'bg-[#0f1f19] text-[12px] ring-2 ring-[#cedb9c] ring-offset-2 ring-offset-[#050a08] shadow-lg shadow-black/50'
+											? 'bg-[var(--c-surface-2)] text-[12px] ring-2 ring-[var(--c-accent)] ring-offset-2 ring-offset-[var(--c-bg)] shadow-lg shadow-black/50'
 											: `bg-gradient-to-br ${space.orbGradient} text-[11px]`
 									}`}
 								>
 									<span>{label}</span>
 									{space.unread && !isCenter ? (
-										<span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#cedb9c] ring-2 ring-[#050a08]" />
+										<span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[var(--c-accent)] ring-2 ring-[var(--c-bg)]" />
 									) : null}
 								</div>
 							</div>

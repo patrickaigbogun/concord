@@ -389,15 +389,15 @@ export function ScheduleMessageSheet({
 		>
 			<div
 				onClick={(e) => e.stopPropagation()}
-				className="w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl bg-[#08100d] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-4 shadow-2xl"
+				className="w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl bg-[var(--c-chrome)] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-4 shadow-2xl"
 			>
 				<div className="flex justify-center pb-1 sm:hidden">
-					<span className="w-11 h-1.5 rounded-full bg-[#e5ebcd]/20" />
+					<span className="w-11 h-1.5 rounded-full bg-[var(--c-ink-body)]/20" />
 				</div>
 
 				<div className="space-y-1">
-					<h3 className="text-[18px] font-bold text-[#edf3d2]">Schedule Message</h3>
-					<p className="text-[13px] text-[#9e998c] line-clamp-2">“{draftText}”</p>
+					<h3 className="text-[18px] font-bold text-[var(--c-ink)]">Schedule Message</h3>
+					<p className="text-[13px] text-[var(--c-ink-muted)] line-clamp-2">“{draftText}”</p>
 				</div>
 
 				<div className="space-y-2">
@@ -409,10 +409,10 @@ export function ScheduleMessageSheet({
 								hapticTap()
 								onSchedule(p.ts)
 							}}
-							className="w-full px-4 py-3 rounded-2xl bg-[#0f1f19] hover:bg-[#152a22] flex items-center justify-between text-left transition cursor-pointer"
+							className="w-full px-4 py-3 rounded-2xl bg-[var(--c-surface-2)] hover:bg-[var(--c-surface-3)] flex items-center justify-between text-left transition cursor-pointer"
 						>
-							<span className="text-[14px] font-semibold text-[#edf3d2]">{p.label}</span>
-							<span className="text-[12px] text-[#9e998c]">
+							<span className="text-[14px] font-semibold text-[var(--c-ink)]">{p.label}</span>
+							<span className="text-[12px] text-[var(--c-ink-muted)]">
 								{new Date(p.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
 							</span>
 						</button>
@@ -432,18 +432,18 @@ export function ScheduleMessageSheet({
 					}}
 					className="pt-1 space-y-2.5"
 				>
-					<label className="block text-[12px] font-semibold text-[#9e998c]">Pick a custom date &amp; time</label>
+					<label className="block text-[12px] font-semibold text-[var(--c-ink-muted)]">Pick a custom date &amp; time</label>
 					<div className="flex items-center gap-2">
 						<input
 							name="customTime"
 							type="datetime-local"
 							min={toDatetimeLocalValue(now + 60_000)}
 							defaultValue={toDatetimeLocalValue(now + 30 * 60_000)}
-							className="flex-1 min-w-0 rounded-xl bg-[#0f1f19] px-3 py-2.5 text-[14px] text-[#edf3d2] focus:outline-none"
+							className="flex-1 min-w-0 rounded-xl bg-[var(--c-surface-2)] px-3 py-2.5 text-[14px] text-[var(--c-ink)] focus:outline-none"
 						/>
 						<button
 							type="submit"
-							className="px-4 py-2.5 rounded-xl bg-[#cedb9c] text-[#050a08] hover:bg-[#dce7b0] text-[13px] font-bold cursor-pointer shrink-0 transition"
+							className="px-4 py-2.5 rounded-xl bg-[var(--c-accent)] text-[var(--c-bg)] hover:bg-[var(--c-accent-hover)] text-[13px] font-bold cursor-pointer shrink-0 transition"
 						>
 							Set
 						</button>

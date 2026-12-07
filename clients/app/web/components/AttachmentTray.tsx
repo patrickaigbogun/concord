@@ -391,7 +391,7 @@ export function AttachmentTray({
 	return (
 		<div
 			data-no-pane-swipe="true"
-			className={`bg-[#08100d] rounded-t-3xl flex flex-col select-none transition-[height] duration-300 ease-out shrink-0 ${
+			className={`bg-[var(--c-chrome)] rounded-t-3xl flex flex-col select-none transition-[height] duration-300 ease-out shrink-0 ${
 				expanded ? 'h-[78dvh]' : 'h-[44dvh] min-h-[290px]'
 			}`}
 		>
@@ -430,7 +430,7 @@ export function AttachmentTray({
 				}}
 				className="pt-2.5 pb-2 px-4 flex flex-col items-center cursor-pointer shrink-0"
 			>
-				<span className="w-11 h-1.5 rounded-full bg-[#e5ebcd]/20" />
+				<span className="w-11 h-1.5 rounded-full bg-[var(--c-ink-body)]/20" />
 			</div>
 
 			{/* Lightweight Inline Editor Strip (Images get Rotate/1:1; Videos get preview only; NO duplicate send button) */}
@@ -444,7 +444,7 @@ export function AttachmentTray({
 								onChangeStaged([])
 								setActiveEditId(null)
 							}}
-							className="text-[13px] font-semibold text-[#9e998c] hover:text-[#edf3d2] cursor-pointer"
+							className="text-[13px] font-semibold text-[var(--c-ink-muted)] hover:text-[var(--c-ink)] cursor-pointer"
 						>
 							Clear ({stagedAttachments.length})
 						</button>
@@ -457,7 +457,7 @@ export function AttachmentTray({
 										hapticTap()
 										updateActiveImage((it) => ({ ...it, rotation: (it.rotation + 90) % 360 }))
 									}}
-									className="px-2.5 py-1 rounded-xl bg-[#0f1f19] hover:bg-[#152a22] text-[12px] font-semibold text-[#edf3d2] cursor-pointer transition"
+									className="px-2.5 py-1 rounded-xl bg-[var(--c-surface-2)] hover:bg-[var(--c-surface-3)] text-[12px] font-semibold text-[var(--c-ink)] cursor-pointer transition"
 								>
 									Rotate
 								</button>
@@ -472,8 +472,8 @@ export function AttachmentTray({
 									}}
 									className={`px-2.5 py-1 rounded-xl text-[12px] font-semibold cursor-pointer transition ${
 										activeStaged.cropMode === 'square'
-											? 'bg-[#cedb9c] text-[#050a08]'
-											: 'bg-[#0f1f19] text-[#edf3d2] hover:bg-[#152a22]'
+											? 'bg-[var(--c-accent)] text-[var(--c-bg)]'
+											: 'bg-[var(--c-surface-2)] text-[var(--c-ink)] hover:bg-[var(--c-surface-3)]'
 									}`}
 								>
 									1:1
@@ -483,7 +483,7 @@ export function AttachmentTray({
 					</div>
 
 					{activeStaged.kind === 'image' && (
-						<div className="rounded-2xl overflow-hidden bg-[#050a08] flex items-center justify-center max-h-40">
+						<div className="rounded-2xl overflow-hidden bg-[var(--c-bg)] flex items-center justify-center max-h-40">
 							<img
 								src={activeStaged.previewUrl}
 								alt={activeStaged.file.name}
@@ -509,12 +509,12 @@ export function AttachmentTray({
 					{activeStaged.kind === 'doc' && (
 						<div className="rounded-2xl bg-[#221d19] px-3.5 py-2.5 flex items-center justify-between gap-3">
 							<div className="min-w-0">
-								<div className="text-[14px] font-semibold text-[#edf3d2] truncate">
+								<div className="text-[14px] font-semibold text-[var(--c-ink)] truncate">
 									{activeStaged.file.name}
 								</div>
-								<div className="text-[12px] text-[#9e998c]">{formatBytes(activeStaged.file.size)}</div>
+								<div className="text-[12px] text-[var(--c-ink-muted)]">{formatBytes(activeStaged.file.size)}</div>
 							</div>
-							<span className="text-[12px] font-semibold text-[#cedb9c] shrink-0">
+							<span className="text-[12px] font-semibold text-[var(--c-accent)] shrink-0">
 								{activeStaged.isPdf ? 'PDF' : 'File'}
 							</span>
 						</div>
@@ -532,8 +532,8 @@ export function AttachmentTray({
 				{isNative ? (
 					<div className="h-full flex flex-col">
 						{nativePerm === 'denied' ? (
-							<div className="flex-1 min-h-[140px] w-full rounded-2xl bg-[#050a08] flex flex-col items-center justify-center gap-3 p-6 text-center">
-								<span className="w-12 h-12 rounded-2xl bg-[#0f1f19] text-[#cedb9c] flex items-center justify-center">
+							<div className="flex-1 min-h-[140px] w-full rounded-2xl bg-[var(--c-bg)] flex flex-col items-center justify-center gap-3 p-6 text-center">
+								<span className="w-12 h-12 rounded-2xl bg-[var(--c-surface-2)] text-[var(--c-accent)] flex items-center justify-center">
 									<svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
 										<rect x="3" y="3" width="18" height="18" rx="3" />
 										<circle cx="8.5" cy="8.5" r="1.5" />
@@ -541,15 +541,15 @@ export function AttachmentTray({
 									</svg>
 								</span>
 								<div className="space-y-1 max-w-xs">
-									<div className="text-[15px] font-semibold text-[#edf3d2]">Photo &amp; Video Access</div>
-									<div className="text-[13px] text-[#9e998c]">
+									<div className="text-[15px] font-semibold text-[var(--c-ink)]">Photo &amp; Video Access</div>
+									<div className="text-[13px] text-[var(--c-ink-muted)]">
 										Allow Concord to show your recent photos and videos right here.
 									</div>
 								</div>
 								<button
 									type="button"
 									onClick={() => void triggerNativePermission()}
-									className="mt-1 px-4 py-2.5 rounded-xl bg-[#cedb9c] text-[#050a08] hover:bg-[#dce7b0] text-[14px] font-semibold cursor-pointer transition"
+									className="mt-1 px-4 py-2.5 rounded-xl bg-[var(--c-accent)] text-[var(--c-bg)] hover:bg-[var(--c-accent-hover)] text-[14px] font-semibold cursor-pointer transition"
 								>
 									Allow Photo &amp; Video Access
 								</button>
@@ -557,7 +557,7 @@ export function AttachmentTray({
 						) : nativePerm === 'checking' || (loadingNative && nativeItems.length === 0) ? (
 							<div className="grid grid-cols-3 gap-1.5 pb-2">
 								{Array.from({ length: 9 }).map((_, idx) => (
-									<div key={idx} className="aspect-square rounded-xl bg-[#0f1f19] animate-pulse" />
+									<div key={idx} className="aspect-square rounded-xl bg-[var(--c-surface-2)] animate-pulse" />
 								))}
 							</div>
 						) : nativeItems.length > 0 ? (
@@ -573,7 +573,7 @@ export function AttachmentTray({
 												type="button"
 												disabled={Boolean(openingNativeId) && !isSelected}
 												onClick={() => void toggleNativeItem(item)}
-												className="aspect-square rounded-xl overflow-hidden bg-[#050a08] relative group cursor-pointer disabled:opacity-60"
+												className="aspect-square rounded-xl overflow-hidden bg-[var(--c-bg)] relative group cursor-pointer disabled:opacity-60"
 											>
 												{item.thumbnailDataUrl ? (
 													<img
@@ -585,7 +585,7 @@ export function AttachmentTray({
 														}`}
 													/>
 												) : (
-													<div className="w-full h-full flex items-center justify-center text-[#9e998c]">
+													<div className="w-full h-full flex items-center justify-center text-[var(--c-ink-muted)]">
 														<svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
 															<rect x="3" y="3" width="18" height="18" rx="3" />
 															<circle cx="8.5" cy="8.5" r="1.5" />
@@ -594,12 +594,12 @@ export function AttachmentTray({
 													</div>
 												)}
 												{isSelected && (
-													<span className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-[#cedb9c] text-[#050a08] text-[12px] font-bold flex items-center justify-center shadow">
+													<span className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-[var(--c-accent)] text-[var(--c-bg)] text-[12px] font-bold flex items-center justify-center shadow">
 														{selIdx + 1}
 													</span>
 												)}
 												{item.kind === 'video' && (
-													<span className="absolute bottom-1.5 right-1.5 w-6 h-6 rounded-lg bg-black/70 text-[#edf3d2] flex items-center justify-center">
+													<span className="absolute bottom-1.5 right-1.5 w-6 h-6 rounded-lg bg-black/70 text-[var(--c-ink)] flex items-center justify-center">
 														<svg className="w-3 h-3 ml-0.5" viewBox="0 0 24 24" fill="currentColor">
 															<path d="M6 4l15 8-15 8V4z" />
 														</svg>
@@ -607,7 +607,7 @@ export function AttachmentTray({
 												)}
 												{isOpening && (
 													<div className="absolute inset-0 bg-black/60 flex items-center justify-center">
-														<span className="w-5 h-5 border-2 border-[#cedb9c] border-t-transparent rounded-full animate-spin" />
+														<span className="w-5 h-5 border-2 border-[var(--c-accent)] border-t-transparent rounded-full animate-spin" />
 													</div>
 												)}
 											</button>
@@ -619,7 +619,7 @@ export function AttachmentTray({
 										type="button"
 										disabled={loadingNative}
 										onClick={() => void fetchNativePage(nativeItems.length, true)}
-										className="w-full py-2.5 rounded-xl bg-[#0f1f19] hover:bg-[#152a22] text-[13px] font-semibold text-[#edf3d2] disabled:opacity-50 cursor-pointer transition"
+										className="w-full py-2.5 rounded-xl bg-[var(--c-surface-2)] hover:bg-[var(--c-surface-3)] text-[13px] font-semibold text-[var(--c-ink)] disabled:opacity-50 cursor-pointer transition"
 									>
 										{loadingNative ? 'Loading…' : 'Load more'}
 									</button>
@@ -629,9 +629,9 @@ export function AttachmentTray({
 							<button
 								type="button"
 								onClick={() => galleryInputRef.current?.click()}
-								className="flex-1 min-h-[140px] w-full rounded-2xl bg-[#050a08] hover:bg-[#0f1f19] flex flex-col items-center justify-center gap-2.5 p-6 text-center transition cursor-pointer"
+								className="flex-1 min-h-[140px] w-full rounded-2xl bg-[var(--c-bg)] hover:bg-[var(--c-surface-2)] flex flex-col items-center justify-center gap-2.5 p-6 text-center transition cursor-pointer"
 							>
-								<span className="w-12 h-12 rounded-2xl bg-[#0f1f19] text-[#cedb9c] flex items-center justify-center">
+								<span className="w-12 h-12 rounded-2xl bg-[var(--c-surface-2)] text-[var(--c-accent)] flex items-center justify-center">
 									<svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
 										<rect x="3" y="3" width="18" height="18" rx="3" />
 										<circle cx="8.5" cy="8.5" r="1.5" />
@@ -639,8 +639,8 @@ export function AttachmentTray({
 									</svg>
 								</span>
 								<div className="space-y-0.5">
-									<div className="text-[15px] font-semibold text-[#edf3d2]">Browse Device Media</div>
-									<div className="text-[13px] text-[#9e998c]">Select one or multiple photos &amp; videos</div>
+									<div className="text-[15px] font-semibold text-[var(--c-ink)]">Browse Device Media</div>
+									<div className="text-[13px] text-[var(--c-ink-muted)]">Select one or multiple photos &amp; videos</div>
 								</div>
 							</button>
 						)}
@@ -657,12 +657,12 @@ export function AttachmentTray({
 											key={item.id}
 											type="button"
 											onClick={() => toggleGalleryItem(item)}
-											className="aspect-square rounded-xl overflow-hidden bg-[#050a08] relative group cursor-pointer"
+											className="aspect-square rounded-xl overflow-hidden bg-[var(--c-bg)] relative group cursor-pointer"
 										>
 											{item.kind === 'video' ? (
 												<>
 													<video src={item.previewUrl} muted playsInline className="w-full h-full object-cover" />
-													<span className="absolute bottom-1.5 right-1.5 w-6 h-6 rounded-lg bg-black/70 text-[#edf3d2] flex items-center justify-center">
+													<span className="absolute bottom-1.5 right-1.5 w-6 h-6 rounded-lg bg-black/70 text-[var(--c-ink)] flex items-center justify-center">
 														<svg className="w-3 h-3 ml-0.5" viewBox="0 0 24 24" fill="currentColor">
 															<path d="M6 4l15 8-15 8V4z" />
 														</svg>
@@ -678,7 +678,7 @@ export function AttachmentTray({
 												/>
 											)}
 											{isSelected && (
-												<span className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-[#cedb9c] text-[#050a08] text-[12px] font-bold flex items-center justify-center shadow">
+												<span className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-[var(--c-accent)] text-[var(--c-bg)] text-[12px] font-bold flex items-center justify-center shadow">
 													{selIdx + 1}
 												</span>
 											)}
@@ -688,9 +688,9 @@ export function AttachmentTray({
 								<button
 									type="button"
 									onClick={() => galleryInputRef.current?.click()}
-									className="aspect-square rounded-xl bg-[#0f1f19] hover:bg-[#152a22] flex flex-col items-center justify-center gap-1.5 text-[#edf3d2] cursor-pointer transition"
+									className="aspect-square rounded-xl bg-[var(--c-surface-2)] hover:bg-[var(--c-surface-3)] flex flex-col items-center justify-center gap-1.5 text-[var(--c-ink)] cursor-pointer transition"
 								>
-									<svg className="w-6 h-6 text-[#cedb9c]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+									<svg className="w-6 h-6 text-[var(--c-accent)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
 										<line x1="12" y1="5" x2="12" y2="19" />
 										<line x1="5" y1="12" x2="19" y2="12" />
 									</svg>
@@ -701,9 +701,9 @@ export function AttachmentTray({
 							<button
 								type="button"
 								onClick={() => galleryInputRef.current?.click()}
-								className="flex-1 min-h-[140px] w-full rounded-2xl bg-[#050a08] hover:bg-[#0f1f19] flex flex-col items-center justify-center gap-2.5 p-6 text-center transition cursor-pointer"
+								className="flex-1 min-h-[140px] w-full rounded-2xl bg-[var(--c-bg)] hover:bg-[var(--c-surface-2)] flex flex-col items-center justify-center gap-2.5 p-6 text-center transition cursor-pointer"
 							>
-								<span className="w-12 h-12 rounded-2xl bg-[#0f1f19] text-[#cedb9c] flex items-center justify-center">
+								<span className="w-12 h-12 rounded-2xl bg-[var(--c-surface-2)] text-[var(--c-accent)] flex items-center justify-center">
 									<svg className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
 										<rect x="3" y="3" width="18" height="18" rx="3" />
 										<circle cx="8.5" cy="8.5" r="1.5" />
@@ -711,8 +711,8 @@ export function AttachmentTray({
 									</svg>
 								</span>
 								<div className="space-y-0.5">
-									<div className="text-[15px] font-semibold text-[#edf3d2]">Open Device Gallery</div>
-									<div className="text-[13px] text-[#9e998c]">
+									<div className="text-[15px] font-semibold text-[var(--c-ink)]">Open Device Gallery</div>
+									<div className="text-[13px] text-[var(--c-ink-muted)]">
 										Pick one or multiple photos &amp; videos
 									</div>
 								</div>
@@ -729,20 +729,20 @@ export function AttachmentTray({
 			</div>
 
 			{/* Bottom Action Row (Gallery | File | Camera) */}
-			<div className="px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-[#050a08] grid grid-cols-3 gap-3 shrink-0">
+			<div className="px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-[var(--c-bg)] grid grid-cols-3 gap-3 shrink-0">
 				<button
 					type="button"
 					onClick={() => galleryInputRef.current?.click()}
 					className="flex flex-col items-center gap-1.5 cursor-pointer group"
 				>
-					<span className="w-11 h-11 rounded-2xl bg-[#0f1f19] group-hover:bg-[#152a22] text-[#edf3d2] flex items-center justify-center transition">
-						<svg className="w-5 h-5 text-[#cedb9c]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+					<span className="w-11 h-11 rounded-2xl bg-[var(--c-surface-2)] group-hover:bg-[var(--c-surface-3)] text-[var(--c-ink)] flex items-center justify-center transition">
+						<svg className="w-5 h-5 text-[var(--c-accent)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
 							<rect x="3" y="3" width="18" height="18" rx="3" />
 							<circle cx="8.5" cy="8.5" r="1.5" />
 							<path d="M21 15l-5-5L5 21" />
 						</svg>
 					</span>
-					<span className="text-[12px] font-medium text-[#e5ebcd]/85">Gallery</span>
+					<span className="text-[12px] font-medium text-[var(--c-ink-body)]/85">Gallery</span>
 				</button>
 
 				<button
@@ -750,13 +750,13 @@ export function AttachmentTray({
 					onClick={() => docInputRef.current?.click()}
 					className="flex flex-col items-center gap-1.5 cursor-pointer group"
 				>
-					<span className="w-11 h-11 rounded-2xl bg-[#0f1f19] group-hover:bg-[#152a22] text-[#edf3d2] flex items-center justify-center transition">
-						<svg className="w-5 h-5 text-[#cedb9c]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+					<span className="w-11 h-11 rounded-2xl bg-[var(--c-surface-2)] group-hover:bg-[var(--c-surface-3)] text-[var(--c-ink)] flex items-center justify-center transition">
+						<svg className="w-5 h-5 text-[var(--c-accent)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
 							<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
 							<polyline points="14 2 14 8 20 8" />
 						</svg>
 					</span>
-					<span className="text-[12px] font-medium text-[#e5ebcd]/85">File</span>
+					<span className="text-[12px] font-medium text-[var(--c-ink-body)]/85">File</span>
 				</button>
 
 				<button
@@ -764,13 +764,13 @@ export function AttachmentTray({
 					onClick={() => cameraInputRef.current?.click()}
 					className="flex flex-col items-center gap-1.5 cursor-pointer group"
 				>
-					<span className="w-11 h-11 rounded-2xl bg-[#0f1f19] group-hover:bg-[#152a22] text-[#edf3d2] flex items-center justify-center transition">
-						<svg className="w-5 h-5 text-[#cedb9c]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+					<span className="w-11 h-11 rounded-2xl bg-[var(--c-surface-2)] group-hover:bg-[var(--c-surface-3)] text-[var(--c-ink)] flex items-center justify-center transition">
+						<svg className="w-5 h-5 text-[var(--c-accent)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
 							<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
 							<circle cx="12" cy="13" r="4" />
 						</svg>
 					</span>
-					<span className="text-[12px] font-medium text-[#e5ebcd]/85">Camera</span>
+					<span className="text-[12px] font-medium text-[var(--c-ink-body)]/85">Camera</span>
 				</button>
 			</div>
 		</div>

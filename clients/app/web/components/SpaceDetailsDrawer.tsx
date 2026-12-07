@@ -143,7 +143,7 @@ export function SpaceDetailsDrawer({
 				style={{
 					transform: dragOffsetY > 0 ? `translateY(${dragOffsetY}px)` : undefined,
 				}}
-				className={`relative w-full max-w-lg h-[84dvh] rounded-t-3xl bg-[#08100d] shadow-[0_-18px_48px_rgba(0,0,0,0.75)] flex flex-col overflow-hidden ${
+				className={`relative w-full max-w-lg h-[84dvh] rounded-t-3xl bg-[var(--c-chrome)] shadow-[0_-18px_48px_rgba(0,0,0,0.75)] flex flex-col overflow-hidden ${
 					dragOffsetY > 0 ? '' : 'transition-transform duration-200 ease-out'
 				}`}
 			>
@@ -154,7 +154,7 @@ export function SpaceDetailsDrawer({
 					onTouchEnd={handleTouchEnd}
 					className="pt-3 pb-2 flex justify-center shrink-0 cursor-grab active:cursor-grabbing"
 				>
-					<span className="w-11 h-1.5 rounded-full bg-[#e5ebcd]/20" />
+					<span className="w-11 h-1.5 rounded-full bg-[var(--c-ink-body)]/20" />
 				</div>
 
 				{/* Scrollable Content */}
@@ -174,74 +174,74 @@ export function SpaceDetailsDrawer({
 									alt={realm.name}
 									className="w-full h-full object-cover opacity-65"
 								/>
-								<div className="absolute inset-0 bg-gradient-to-t from-[#08100d] via-[#08100d]/55 to-transparent" />
+								<div className="absolute inset-0 bg-gradient-to-t from-[var(--c-chrome)] via-[var(--c-chrome)]/55 to-transparent" />
 
-								<span className="absolute top-3 left-5 text-[12px] font-medium text-[#9e998c]">
+								<span className="absolute top-3 left-5 text-[12px] font-medium text-[var(--c-ink-muted)]">
 									{role === 'curator' ? 'Curator' : 'Member'}
 								</span>
 
 								{/* Centered Space Orb + Name */}
 								<div className="absolute bottom-3 inset-x-5 flex flex-col items-center text-center">
 									<div
-										className={`w-16 h-16 rounded-full bg-gradient-to-br ${space.orbGradient} ring-4 ring-[#08100d] flex items-center justify-center text-[20px] font-bold text-[#edf3d2] shadow-xl`}
+										className={`w-16 h-16 rounded-full bg-gradient-to-br ${space.orbGradient} ring-4 ring-[var(--c-chrome)] flex items-center justify-center text-[20px] font-bold text-[var(--c-ink)] shadow-xl`}
 									>
 										{space.name[0]}
 									</div>
-									<h2 className="mt-2 text-[22px] font-bold text-[#edf3d2] tracking-tight">{space.name}</h2>
-									<p className="text-[13px] text-[#9e998c]">{realm.name}</p>
+									<h2 className="mt-2 text-[22px] font-bold text-[var(--c-ink)] tracking-tight">{space.name}</h2>
+									<p className="text-[13px] text-[var(--c-ink-muted)]">{realm.name}</p>
 								</div>
 							</div>
 
 							<div className="px-5 pt-4 space-y-5">
 								{/* Space Description / Role-Based Edit */}
 								{editingSpace && canEditSpace ? (
-									<form onSubmit={handleSaveSpaceDetails} className="rounded-2xl bg-[#0f1f19] p-4 space-y-3">
+									<form onSubmit={handleSaveSpaceDetails} className="rounded-2xl bg-[var(--c-surface-2)] p-4 space-y-3">
 										<div className="space-y-1.5">
-											<label className="text-[13px] font-semibold text-[#e5ebcd]">Space Name</label>
+											<label className="text-[13px] font-semibold text-[var(--c-ink-body)]">Space Name</label>
 											<input
 												type="text"
 												value={spaceName}
 												onChange={(e) => setSpaceName(e.target.value)}
 												maxLength={48}
-												className="w-full rounded-xl bg-[#050a08] px-3.5 py-2.5 text-[15px] text-[#edf3d2] focus:outline-none"
+												className="w-full rounded-xl bg-[var(--c-bg)] px-3.5 py-2.5 text-[15px] text-[var(--c-ink)] focus:outline-none"
 											/>
 										</div>
 										<div className="space-y-1.5">
-											<label className="text-[13px] font-semibold text-[#e5ebcd]">Description</label>
+											<label className="text-[13px] font-semibold text-[var(--c-ink-body)]">Description</label>
 											<textarea
 												value={spaceDesc}
 												onChange={(e) => setSpaceDesc(e.target.value)}
 												rows={2}
 												maxLength={180}
-												className="w-full rounded-xl bg-[#050a08] px-3.5 py-2.5 text-[15px] text-[#edf3d2] resize-none focus:outline-none"
+												className="w-full rounded-xl bg-[var(--c-bg)] px-3.5 py-2.5 text-[15px] text-[var(--c-ink)] resize-none focus:outline-none"
 											/>
 										</div>
 										<div className="flex justify-end gap-2">
 											<button
 												type="button"
 												onClick={() => setEditingSpace(false)}
-												className="px-4 py-2 rounded-xl bg-[#152a22] text-[13px] font-semibold text-[#e5ebcd] cursor-pointer"
+												className="px-4 py-2 rounded-xl bg-[var(--c-surface-3)] text-[13px] font-semibold text-[var(--c-ink-body)] cursor-pointer"
 											>
 												Cancel
 											</button>
 											<button
 												type="submit"
-												className="px-4 py-2 rounded-xl bg-[#cedb9c] text-[#050a08] text-[13px] font-bold cursor-pointer"
+												className="px-4 py-2 rounded-xl bg-[var(--c-accent)] text-[var(--c-bg)] text-[13px] font-bold cursor-pointer"
 											>
 												Save
 											</button>
 										</div>
 									</form>
 								) : (
-									<div className="rounded-2xl bg-[#0f1f19] p-4 flex items-start justify-between gap-3">
-										<p className="text-[14px] text-[#e5ebcd]/90 leading-relaxed">
+									<div className="rounded-2xl bg-[var(--c-surface-2)] p-4 flex items-start justify-between gap-3">
+										<p className="text-[14px] text-[var(--c-ink-body)]/90 leading-relaxed">
 											{space.description || realm.description || 'A quiet Space for conversation and shared files.'}
 										</p>
 										{canEditSpace && (
 											<button
 												type="button"
 												onClick={() => setEditingSpace(true)}
-												className="px-3 py-1.5 rounded-xl bg-[#152a22] hover:bg-[#1c382d] text-[13px] font-semibold text-[#edf3d2] shrink-0 cursor-pointer transition"
+												className="px-3 py-1.5 rounded-xl bg-[var(--c-surface-3)] hover:bg-[#1c382d] text-[13px] font-semibold text-[var(--c-ink)] shrink-0 cursor-pointer transition"
 											>
 												Edit
 											</button>
@@ -251,39 +251,39 @@ export function SpaceDetailsDrawer({
 
 								{/* Core Stats */}
 								<div className="grid grid-cols-3 gap-2.5">
-									<div className="rounded-2xl bg-[#0f1f19] p-3.5 text-center">
-										<div className="text-[20px] font-bold text-[#edf3d2]">
+									<div className="rounded-2xl bg-[var(--c-surface-2)] p-3.5 text-center">
+										<div className="text-[20px] font-bold text-[var(--c-ink)]">
 											{realm.spaces.length}
-											<span className="text-[13px] font-normal text-[#9e998c]">/{MAX_FREE_SPACES_PER_REALM}</span>
+											<span className="text-[13px] font-normal text-[var(--c-ink-muted)]">/{MAX_FREE_SPACES_PER_REALM}</span>
 										</div>
-										<div className="text-[12px] text-[#9e998c] mt-0.5">Spaces</div>
+										<div className="text-[12px] text-[var(--c-ink-muted)] mt-0.5">Spaces</div>
 									</div>
-									<div className="rounded-2xl bg-[#0f1f19] p-3.5 text-center">
-										<div className="text-[20px] font-bold text-[#edf3d2]">{memberCount}</div>
-										<div className="text-[12px] text-[#9e998c] mt-0.5">People</div>
+									<div className="rounded-2xl bg-[var(--c-surface-2)] p-3.5 text-center">
+										<div className="text-[20px] font-bold text-[var(--c-ink)]">{memberCount}</div>
+										<div className="text-[12px] text-[var(--c-ink-muted)] mt-0.5">People</div>
 									</div>
-									<div className="rounded-2xl bg-[#0f1f19] p-3.5 text-center">
-										<div className="text-[20px] font-bold text-[#cedb9c] flex items-center justify-center gap-1.5">
-											<span className="w-2 h-2 rounded-full bg-[#cedb9c]" />
+									<div className="rounded-2xl bg-[var(--c-surface-2)] p-3.5 text-center">
+										<div className="text-[20px] font-bold text-[var(--c-accent)] flex items-center justify-center gap-1.5">
+											<span className="w-2 h-2 rounded-full bg-[var(--c-accent)]" />
 											{onlineCount}
 										</div>
-										<div className="text-[12px] text-[#9e998c] mt-0.5">Online</div>
+										<div className="text-[12px] text-[var(--c-ink-muted)] mt-0.5">Online</div>
 									</div>
 								</div>
 
 								{/* Activity Pulse */}
-								<div className="rounded-2xl bg-[#0f1f19] p-4 space-y-3">
-									<div className="text-[14px] font-semibold text-[#e5ebcd]">Space Pulse</div>
+								<div className="rounded-2xl bg-[var(--c-surface-2)] p-4 space-y-3">
+									<div className="text-[14px] font-semibold text-[var(--c-ink-body)]">Space Pulse</div>
 									<div className="grid grid-cols-2 gap-3 text-[14px]">
 										<div>
-											<div className="text-[12px] text-[#9e998c]">Words this week</div>
-											<div className="font-semibold text-[#edf3d2] mt-0.5">
+											<div className="text-[12px] text-[var(--c-ink-muted)]">Words this week</div>
+											<div className="font-semibold text-[var(--c-ink)] mt-0.5">
 												{wordsThisWeek.toLocaleString()} words
 											</div>
 										</div>
 										<div>
-											<div className="text-[12px] text-[#9e998c]">Peak hour</div>
-											<div className="font-semibold text-[#edf3d2] mt-0.5">11:00 PM</div>
+											<div className="text-[12px] text-[var(--c-ink-muted)]">Peak hour</div>
+											<div className="font-semibold text-[var(--c-ink)] mt-0.5">11:00 PM</div>
 										</div>
 									</div>
 								</div>
@@ -299,7 +299,7 @@ export function SpaceDetailsDrawer({
 													onClose()
 													onInviteSpaceMembers()
 												}}
-												className="flex-1 min-w-[140px] py-2.5 px-3.5 rounded-2xl bg-[#cedb9c] text-[#050a08] hover:bg-[#dce8b0] text-[13px] font-bold transition cursor-pointer"
+												className="flex-1 min-w-[140px] py-2.5 px-3.5 rounded-2xl bg-[var(--c-accent)] text-[var(--c-bg)] hover:bg-[var(--c-accent-hover)] text-[13px] font-bold transition cursor-pointer"
 											>
 												Add Space Members
 											</button>
@@ -312,7 +312,7 @@ export function SpaceDetailsDrawer({
 													onClose()
 													onInviteRealmMembers()
 												}}
-												className="flex-1 min-w-[140px] py-2.5 px-3.5 rounded-2xl bg-[#0f1f19] text-[#cedb9c] hover:bg-[#162d24] text-[13px] font-semibold transition cursor-pointer"
+												className="flex-1 min-w-[140px] py-2.5 px-3.5 rounded-2xl bg-[var(--c-surface-2)] text-[var(--c-accent)] hover:bg-[var(--c-surface-3)] text-[13px] font-semibold transition cursor-pointer"
 											>
 												Realm Members &amp; Ghosts
 											</button>
@@ -323,7 +323,7 @@ export function SpaceDetailsDrawer({
 								{/* All Spaces in Realm */}
 								<div className="space-y-2.5">
 									<div className="flex items-center justify-between">
-										<div className="text-[14px] font-semibold text-[#e5ebcd]">
+										<div className="text-[14px] font-semibold text-[var(--c-ink-body)]">
 											Spaces in {realm.name}
 										</div>
 										{onCreateSpace && (
@@ -333,7 +333,7 @@ export function SpaceDetailsDrawer({
 													onClose()
 													onCreateSpace()
 												}}
-												className="px-3 py-1.5 rounded-xl bg-[#0f1f19] hover:bg-[#152a22] text-[13px] font-semibold text-[#cedb9c] cursor-pointer transition"
+												className="px-3 py-1.5 rounded-xl bg-[var(--c-surface-2)] hover:bg-[var(--c-surface-3)] text-[13px] font-semibold text-[var(--c-accent)] cursor-pointer transition"
 											>
 												+ New Space
 											</button>
@@ -353,12 +353,12 @@ export function SpaceDetailsDrawer({
 													}}
 													className={`flex items-center gap-2.5 p-3 rounded-2xl text-left transition cursor-pointer ${
 														active
-															? 'bg-[#152a22] text-[#edf3d2]'
-															: 'bg-[#0f1f19] hover:bg-[#152a22] text-[#e5ebcd]/85'
+															? 'bg-[var(--c-surface-3)] text-[var(--c-ink)]'
+															: 'bg-[var(--c-surface-2)] hover:bg-[var(--c-surface-3)] text-[var(--c-ink-body)]/85'
 													}`}
 												>
 													<div
-														className={`w-8 h-8 rounded-full bg-gradient-to-br ${sp.orbGradient} shrink-0 flex items-center justify-center text-[12px] font-bold text-[#edf3d2]`}
+														className={`w-8 h-8 rounded-full bg-gradient-to-br ${sp.orbGradient} shrink-0 flex items-center justify-center text-[12px] font-bold text-[var(--c-ink)]`}
 													>
 														{sp.name[0]}
 													</div>
@@ -376,27 +376,27 @@ export function SpaceDetailsDrawer({
 						/* Tab 2: Realm/Space Persona (Title + Mood + Tag + Anonymous) */
 						<form onSubmit={handlePersonaSubmit} className="px-5 pt-2 pb-5 space-y-5">
 							<div>
-								<h2 className="text-[20px] font-bold text-[#edf3d2]">Your Persona</h2>
-								<p className="text-[13px] text-[#9e998c]">
+								<h2 className="text-[20px] font-bold text-[var(--c-ink)]">Your Persona</h2>
+								<p className="text-[13px] text-[var(--c-ink-muted)]">
 									How you appear in {realm.name} / {space.name}
 								</p>
 							</div>
 
 							{/* Live Preview Card */}
-							<div className="rounded-2xl bg-[#0f1f19] p-4 flex items-center gap-3.5">
-								<div className="w-12 h-12 rounded-full bg-[#cedb9c] flex items-center justify-center text-[17px] font-bold text-[#050a08] shrink-0">
+							<div className="rounded-2xl bg-[var(--c-surface-2)] p-4 flex items-center gap-3.5">
+								<div className="w-12 h-12 rounded-full bg-[var(--c-accent)] flex items-center justify-center text-[17px] font-bold text-[var(--c-bg)] shrink-0">
 									{isAnonymous ? '?' : (title || defaultTitle)[0]?.toUpperCase()}
 								</div>
 								<div className="min-w-0 flex-1">
 									<div className="flex items-center gap-2">
-										<span className="text-[16px] font-bold text-[#edf3d2] truncate">
+										<span className="text-[16px] font-bold text-[var(--c-ink)] truncate">
 											{isAnonymous ? 'Anonymous' : title || defaultTitle}
 										</span>
 										{tag && !isAnonymous && (
-											<span className="text-[13px] text-[#cedb9c] truncate">@{tag.replace(/^@+/, '')}</span>
+											<span className="text-[13px] text-[var(--c-accent)] truncate">@{tag.replace(/^@+/, '')}</span>
 										)}
 									</div>
-									<p className="text-[13px] text-[#9e998c] truncate mt-0.5">
+									<p className="text-[13px] text-[var(--c-ink-muted)] truncate mt-0.5">
 										{mood || 'Set a mood for this Realm…'}
 									</p>
 								</div>
@@ -404,7 +404,7 @@ export function SpaceDetailsDrawer({
 
 							{/* Title */}
 							<div className="space-y-1.5">
-								<label htmlFor="persona-title" className="block text-[14px] font-semibold text-[#e5ebcd]">
+								<label htmlFor="persona-title" className="block text-[14px] font-semibold text-[var(--c-ink-body)]">
 									Title
 								</label>
 								<input
@@ -415,13 +415,13 @@ export function SpaceDetailsDrawer({
 									placeholder="Your Realm or Space name"
 									maxLength={40}
 									disabled={isAnonymous}
-									className="w-full rounded-2xl bg-[#0f1f19] px-4 py-3 text-[15px] text-[#edf3d2] placeholder:text-[#7a7569] focus:outline-none disabled:opacity-45"
+									className="w-full rounded-2xl bg-[var(--c-surface-2)] px-4 py-3 text-[15px] text-[var(--c-ink)] placeholder:text-[var(--c-ink-dim)] focus:outline-none disabled:opacity-45"
 								/>
 							</div>
 
 							{/* Mood */}
 							<div className="space-y-2">
-								<label htmlFor="persona-mood" className="block text-[14px] font-semibold text-[#e5ebcd]">
+								<label htmlFor="persona-mood" className="block text-[14px] font-semibold text-[var(--c-ink-body)]">
 									Mood
 								</label>
 								<input
@@ -431,7 +431,7 @@ export function SpaceDetailsDrawer({
 									onChange={(e) => setMood(e.target.value)}
 									placeholder="What's your current mood or vibe?"
 									maxLength={90}
-									className="w-full rounded-2xl bg-[#0f1f19] px-4 py-3 text-[15px] text-[#edf3d2] placeholder:text-[#7a7569] focus:outline-none"
+									className="w-full rounded-2xl bg-[var(--c-surface-2)] px-4 py-3 text-[15px] text-[var(--c-ink)] placeholder:text-[var(--c-ink-dim)] focus:outline-none"
 								/>
 								<div className="flex flex-wrap gap-1.5">
 									{MOOD_PRESETS.map((preset) => (
@@ -442,7 +442,7 @@ export function SpaceDetailsDrawer({
 												hapticTap()
 												setMood(preset)
 											}}
-											className="px-3 py-1.5 rounded-xl bg-[#0f1f19] hover:bg-[#152a22] text-[12px] font-medium text-[#e5ebcd] cursor-pointer transition"
+											className="px-3 py-1.5 rounded-xl bg-[var(--c-surface-2)] hover:bg-[var(--c-surface-3)] text-[12px] font-medium text-[var(--c-ink-body)] cursor-pointer transition"
 										>
 											{preset}
 										</button>
@@ -452,7 +452,7 @@ export function SpaceDetailsDrawer({
 
 							{/* Tag */}
 							<div className="space-y-1.5">
-								<label htmlFor="persona-handle" className="block text-[14px] font-semibold text-[#e5ebcd]">
+								<label htmlFor="persona-handle" className="block text-[14px] font-semibold text-[var(--c-ink-body)]">
 									Tag
 								</label>
 								<input
@@ -463,21 +463,21 @@ export function SpaceDetailsDrawer({
 									placeholder="e.g. nightowl"
 									maxLength={28}
 									disabled={isAnonymous}
-									className="w-full rounded-2xl bg-[#0f1f19] px-4 py-3 text-[15px] text-[#edf3d2] placeholder:text-[#7a7569] focus:outline-none disabled:opacity-45"
+									className="w-full rounded-2xl bg-[var(--c-surface-2)] px-4 py-3 text-[15px] text-[var(--c-ink)] placeholder:text-[var(--c-ink-dim)] focus:outline-none disabled:opacity-45"
 								/>
 							</div>
 
 							{/* Anonymous Toggle */}
-							<label className="flex items-center justify-between rounded-2xl bg-[#0f1f19] px-4 py-3.5 cursor-pointer">
+							<label className="flex items-center justify-between rounded-2xl bg-[var(--c-surface-2)] px-4 py-3.5 cursor-pointer">
 								<div>
-									<div className="text-[15px] font-semibold text-[#edf3d2]">Appear Anonymous</div>
-									<div className="text-[13px] text-[#9e998c]">Hide your title &amp; tag in this Space</div>
+									<div className="text-[15px] font-semibold text-[var(--c-ink)]">Appear Anonymous</div>
+									<div className="text-[13px] text-[var(--c-ink-muted)]">Hide your title &amp; tag in this Space</div>
 								</div>
 								<input
 									type="checkbox"
 									checked={isAnonymous}
 									onChange={(e) => setIsAnonymous(e.target.checked)}
-									className="w-5 h-5 accent-[#cedb9c]"
+									className="w-5 h-5 accent-[var(--c-accent)]"
 								/>
 							</label>
 
@@ -490,7 +490,7 @@ export function SpaceDetailsDrawer({
 							<button
 								type="submit"
 								disabled={savingPersona}
-								className="w-full py-3.5 rounded-2xl bg-[#cedb9c] text-[#050a08] hover:bg-[#dce7b0] disabled:opacity-45 text-[15px] font-bold transition cursor-pointer"
+								className="w-full py-3.5 rounded-2xl bg-[var(--c-accent)] text-[var(--c-bg)] hover:bg-[var(--c-accent-hover)] disabled:opacity-45 text-[15px] font-bold transition cursor-pointer"
 							>
 								{savingPersona ? 'Saving…' : savedFeedback ? 'Persona Saved' : 'Save Persona'}
 							</button>
@@ -499,8 +499,8 @@ export function SpaceDetailsDrawer({
 				</div>
 
 				{/* Floating Bottom Toggle Bar (Space <-> Persona) */}
-				<div className="pointer-events-none absolute inset-x-0 bottom-0 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 px-5 bg-gradient-to-t from-[#08100d] via-[#08100d]/95 to-transparent flex justify-center">
-					<div className="pointer-events-auto flex items-center gap-1 p-1.5 rounded-full bg-[#0f1f19] shadow-2xl shadow-black/80">
+				<div className="pointer-events-none absolute inset-x-0 bottom-0 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 px-5 bg-gradient-to-t from-[var(--c-chrome)] via-[var(--c-chrome)]/95 to-transparent flex justify-center">
+					<div className="pointer-events-auto flex items-center gap-1 p-1.5 rounded-full bg-[var(--c-surface-2)] shadow-2xl shadow-black/80">
 						<button
 							type="button"
 							onClick={() => {
@@ -508,7 +508,7 @@ export function SpaceDetailsDrawer({
 								setTab('space')
 							}}
 							className={`px-5 py-2 rounded-full text-[14px] font-semibold transition cursor-pointer ${
-								tab === 'space' ? 'bg-[#cedb9c] text-[#050a08]' : 'text-[#e5ebcd]/80 hover:text-[#edf3d2]'
+								tab === 'space' ? 'bg-[var(--c-accent)] text-[var(--c-bg)]' : 'text-[var(--c-ink-body)]/80 hover:text-[var(--c-ink)]'
 							}`}
 						>
 							Space Details
@@ -520,7 +520,7 @@ export function SpaceDetailsDrawer({
 								setTab('persona')
 							}}
 							className={`px-5 py-2 rounded-full text-[14px] font-semibold transition cursor-pointer ${
-								tab === 'persona' ? 'bg-[#cedb9c] text-[#050a08]' : 'text-[#e5ebcd]/80 hover:text-[#edf3d2]'
+								tab === 'persona' ? 'bg-[var(--c-accent)] text-[var(--c-bg)]' : 'text-[var(--c-ink-body)]/80 hover:text-[var(--c-ink)]'
 							}`}
 						>
 							My Persona

@@ -96,17 +96,17 @@ export function ChatStream({
 			<div className="max-w-2xl mx-auto flex flex-col">
 				{messages.length === 0 ? (
 					<div className="text-center py-20 space-y-2">
-						<div className="text-[18px] font-editorial italic text-[#9e998c]">
+						<div className="text-[18px] font-editorial italic text-[var(--c-ink-muted)]">
 							“{spaceName}” is quiet.
 						</div>
-						<p className="text-[14px] text-[#7a7569]">Write the first line below.</p>
+						<p className="text-[14px] text-[var(--c-ink-dim)]">Write the first line below.</p>
 						{(onAddMembers || (showRealmEmptyActions && onAddSpace)) && (
 							<div className="pt-3 flex flex-wrap items-center justify-center gap-2.5">
 								{onAddMembers && (
 									<button
 										type="button"
 										onClick={onAddMembers}
-										className="px-4 py-2 rounded-full bg-[#cedb9c] text-[#050a08] hover:bg-[#dce8b0] text-[13px] font-bold transition cursor-pointer"
+										className="px-4 py-2 rounded-full bg-[var(--c-accent)] text-[var(--c-bg)] hover:bg-[var(--c-accent-hover)] text-[13px] font-bold transition cursor-pointer"
 									>
 										Add Members
 									</button>
@@ -115,7 +115,7 @@ export function ChatStream({
 									<button
 										type="button"
 										onClick={onAddSpace}
-										className="px-4 py-2 rounded-full bg-[#2a241f] text-[#edf3d2] hover:bg-[#352d27] text-[13px] font-semibold transition cursor-pointer"
+										className="px-4 py-2 rounded-full bg-[var(--c-coffee)] text-[var(--c-ink)] hover:bg-[var(--c-coffee-hover)] text-[13px] font-semibold transition cursor-pointer"
 									>
 										Add Space
 									</button>
@@ -194,7 +194,7 @@ export function ChatStream({
 															className="w-7 h-7 rounded-full object-cover"
 														/>
 													) : (
-														<div className="w-7 h-7 rounded-full bg-[#2f2923] text-[#e5ebcd] flex items-center justify-center text-[12px] font-bold">
+														<div className="w-7 h-7 rounded-full bg-[var(--c-coffee)] text-[var(--c-ink-body)] flex items-center justify-center text-[12px] font-bold">
 															{lastMsg.authorName?.[0]?.toUpperCase() || '?'}
 														</div>
 													)}
@@ -212,9 +212,9 @@ export function ChatStream({
 											}`}
 										>
 											{!lastMsg.isSelf && (
-												<span className="text-[12px] font-semibold text-[#b8b3a5]">{lastMsg.authorName}</span>
+												<span className="text-[12px] font-semibold text-[var(--c-ink-muted)]">{lastMsg.authorName}</span>
 											)}
-											<span className="text-[11px] text-[#8a8478]">{lastMsg.createdAt}</span>
+											<span className="text-[11px] text-[var(--c-ink-dim)]">{lastMsg.createdAt}</span>
 										</div>
 									</div>
 								)
@@ -256,7 +256,7 @@ export function ChatStream({
 								onTouchEnd={(e) => onTouchEnd(msg, e)}
 								onTouchCancel={onTouchCancel}
 								className={`group relative flex flex-col rounded-2xl transition-colors duration-300 ${
-									isSelected || highlightedMsgId === msg.id ? 'bg-[#cedb9c]/14 px-1.5 py-1' : ''
+									isSelected || highlightedMsgId === msg.id ? 'bg-[var(--c-accent)]/14 px-1.5 py-1' : ''
 								} ${msg.isSelf ? 'items-end' : 'items-start'} ${
 									idx === 0 ? '' : sameAuthorAsPrev ? 'mt-2.5' : 'mt-4'
 								}`}
@@ -270,8 +270,8 @@ export function ChatStream({
 										<span
 											className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 mb-2 ${
 												isSelected
-													? 'bg-[#cedb9c] border-[#cedb9c] text-[#1d1916]'
-													: 'border-[#7a7569]'
+													? 'bg-[var(--c-accent)] border-[var(--c-accent)] text-[var(--c-coffee-deep)]'
+													: 'border-[var(--c-ink-dim)]'
 											}`}
 										>
 											{isSelected && (
@@ -292,7 +292,7 @@ export function ChatStream({
 														className="w-7 h-7 rounded-full object-cover"
 													/>
 												) : (
-													<div className="w-7 h-7 rounded-full bg-[#2f2923] text-[#e5ebcd] flex items-center justify-center text-[12px] font-bold">
+													<div className="w-7 h-7 rounded-full bg-[var(--c-coffee)] text-[var(--c-ink-body)] flex items-center justify-center text-[12px] font-bold">
 														{msg.authorName?.[0]?.toUpperCase() || '?'}
 													</div>
 												)
@@ -304,13 +304,13 @@ export function ChatStream({
 										<div
 											className={`relative max-w-[82%] md:max-w-[66%] rounded-[14px] ${
 												msg.isSelf
-													? 'bg-[#0d1c16] text-[#f2fbd0] rounded-br-[3px]'
-													: 'bg-[#2d2722] text-[#e5ebcd] rounded-bl-[3px]'
+													? 'bg-[var(--c-bubble-self)] text-[var(--c-ink)] rounded-br-[3px]'
+													: 'bg-[var(--c-coffee)] text-[var(--c-ink-body)] rounded-bl-[3px]'
 											}`}
 										>
 											<SpeechBubbleTail
 												side={msg.isSelf ? 'right' : 'left'}
-												color={msg.isSelf ? '#0d1c16' : '#2d2722'}
+												color={msg.isSelf ? 'var(--c-bubble-self)' : 'var(--c-coffee)'}
 											/>
 											<div
 												className={`overflow-hidden ${
@@ -360,13 +360,13 @@ export function ChatStream({
 										<div
 											className={`relative max-w-[88%] md:max-w-[78%] rounded-[14px] px-3.5 py-2.5 text-[16px] font-medium tracking-[-0.01em] leading-[1.46] ${
 												msg.isSelf
-													? 'bg-[#0d1c16] text-[#f2fbd0] rounded-br-[3px]'
-													: 'bg-[#2d2722] text-[#e5ebcd] rounded-bl-[3px]'
+													? 'bg-[var(--c-bubble-self)] text-[var(--c-ink)] rounded-br-[3px]'
+													: 'bg-[var(--c-coffee)] text-[var(--c-ink-body)] rounded-bl-[3px]'
 											}`}
 										>
 											<SpeechBubbleTail
 												side={msg.isSelf ? 'right' : 'left'}
-												color={msg.isSelf ? '#0d1c16' : '#2d2722'}
+												color={msg.isSelf ? 'var(--c-bubble-self)' : 'var(--c-coffee)'}
 											/>
 
 											{msg.replyTo && (
@@ -376,12 +376,12 @@ export function ChatStream({
 														e.stopPropagation()
 														if (msg.replyTo?.id) onScrollToMessage(msg.replyTo.id)
 													}}
-													className="mb-2 w-full text-left rounded-[10px] bg-black/25 hover:bg-black/35 px-3 py-2 border-l-[3px] border-[#cedb9c] flex flex-col gap-0.5 transition cursor-pointer"
+													className="mb-2 w-full text-left rounded-[10px] bg-black/25 hover:bg-black/35 px-3 py-2 border-l-[3px] border-[var(--c-accent)] flex flex-col gap-0.5 transition cursor-pointer"
 												>
-													<span className="text-[12px] font-bold text-[#cedb9c] leading-tight">
+													<span className="text-[12px] font-bold text-[var(--c-accent)] leading-tight">
 														{msg.replyTo.authorName}
 													</span>
-													<span className="text-[13px] font-normal text-[#e5ebcd]/80 line-clamp-2 leading-snug">
+													<span className="text-[13px] font-normal text-[var(--c-ink-body)]/80 line-clamp-2 leading-snug">
 														{msg.replyTo.excerpt}
 													</span>
 												</button>
@@ -425,13 +425,13 @@ export function ChatStream({
 										}`}
 									>
 										{!msg.isSelf && isLastInGroup && (
-											<span className="text-[12px] font-semibold text-[#b8b3a5]">{msg.authorName}</span>
+											<span className="text-[12px] font-semibold text-[var(--c-ink-muted)]">{msg.authorName}</span>
 										)}
 										{isLastInGroup && (
-											<span className="text-[11px] text-[#8a8478]">{msg.createdAt}</span>
+											<span className="text-[11px] text-[var(--c-ink-dim)]">{msg.createdAt}</span>
 										)}
 										{isKept && (
-											<span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#cedb9c]">
+											<span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--c-accent)]">
 												<svg className="w-3 h-3" viewBox="0 0 24 24" fill="currentColor">
 													<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
 												</svg>

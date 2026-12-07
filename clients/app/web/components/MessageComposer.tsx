@@ -117,14 +117,14 @@ export function MessageComposer({
 		<>
 			{/* Scheduled Messages Bar */}
 			{scheduledMessages.length > 0 && (
-				<div className="pointer-events-auto mx-2.5 mb-1.5 rounded-2xl bg-[#08100d]/95 backdrop-blur-md px-3.5 py-2 shadow-lg space-y-2">
+				<div className="pointer-events-auto mx-2.5 mb-1.5 rounded-2xl bg-[var(--c-chrome)]/95 backdrop-blur-md px-3.5 py-2 shadow-lg space-y-2">
 					<button
 						type="button"
 						onClick={() => {
 							hapticTap()
 							setShowScheduledList((v) => !v)
 						}}
-						className="w-full flex items-center justify-between text-[13px] font-semibold text-[#cedb9c] cursor-pointer"
+						className="w-full flex items-center justify-between text-[13px] font-semibold text-[var(--c-accent)] cursor-pointer"
 					>
 						<span className="inline-flex items-center gap-2">
 							<svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -133,7 +133,7 @@ export function MessageComposer({
 							</svg>
 							{scheduledMessages.length} scheduled {scheduledMessages.length === 1 ? 'message' : 'messages'}
 						</span>
-						<span className="text-[12px] text-[#9e998c]">{showScheduledList ? 'Hide' : 'View'}</span>
+						<span className="text-[12px] text-[var(--c-ink-muted)]">{showScheduledList ? 'Hide' : 'View'}</span>
 					</button>
 
 					{showScheduledList && (
@@ -141,11 +141,11 @@ export function MessageComposer({
 							{scheduledMessages.map((item) => (
 								<div
 									key={item.id}
-									className="rounded-xl bg-[#0f1f19] px-3 py-2 flex items-center justify-between gap-2"
+									className="rounded-xl bg-[var(--c-surface-2)] px-3 py-2 flex items-center justify-between gap-2"
 								>
 									<div className="min-w-0">
-										<div className="text-[13px] font-medium text-[#edf3d2] truncate">{item.content}</div>
-										<div className="text-[11px] text-[#9e998c]">
+										<div className="text-[13px] font-medium text-[var(--c-ink)] truncate">{item.content}</div>
+										<div className="text-[11px] text-[var(--c-ink-muted)]">
 											{new Date(item.sendAt).toLocaleString([], {
 												month: 'short',
 												day: 'numeric',
@@ -158,14 +158,14 @@ export function MessageComposer({
 										<button
 											type="button"
 											onClick={() => onSendScheduledNow(item)}
-											className="px-2.5 py-1 rounded-lg bg-[#cedb9c] text-[#050a08] text-[11px] font-bold cursor-pointer"
+											className="px-2.5 py-1 rounded-lg bg-[var(--c-accent)] text-[var(--c-bg)] text-[11px] font-bold cursor-pointer"
 										>
 											Send now
 										</button>
 										<button
 											type="button"
 											onClick={() => onCancelScheduled(item.id)}
-											className="px-2 py-1 rounded-lg bg-black/30 text-[#9e998c] hover:text-red-300 text-[11px] font-semibold cursor-pointer"
+											className="px-2 py-1 rounded-lg bg-black/30 text-[var(--c-ink-muted)] hover:text-red-300 text-[11px] font-semibold cursor-pointer"
 										>
 											Cancel
 										</button>
@@ -179,16 +179,16 @@ export function MessageComposer({
 
 			{/* Reply Highlight Banner */}
 			{replyTo && (
-				<div className="pointer-events-auto mx-2.5 mb-1.5 rounded-2xl px-4 py-2 bg-[#26211c]/95 backdrop-blur-md border-l-4 border-[#cedb9c] flex items-center justify-between text-[14px] text-[#e5ebcd] shadow-lg">
+				<div className="pointer-events-auto mx-2.5 mb-1.5 rounded-2xl px-4 py-2 bg-[var(--c-coffee)]/95 backdrop-blur-md border-l-4 border-[var(--c-accent)] flex items-center justify-between text-[14px] text-[var(--c-ink-body)] shadow-lg">
 					<div className="truncate">
-						Replying to <span className="text-[#edf3d2] font-semibold">{replyTo.authorName}</span>:{' '}
+						Replying to <span className="text-[var(--c-ink)] font-semibold">{replyTo.authorName}</span>:{' '}
 						{replyTo.content}
 					</div>
 					<button
 						type="button"
 						aria-label="Cancel reply"
 						onClick={onCancelReply}
-						className="text-[#9e998c] hover:text-[#edf3d2] ml-3 p-1.5 rounded-full hover:bg-white/10 cursor-pointer shrink-0"
+						className="text-[var(--c-ink-muted)] hover:text-[var(--c-ink)] ml-3 p-1.5 rounded-full hover:bg-white/10 cursor-pointer shrink-0"
 					>
 						<svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
 							<path d="M18 6L6 18" />
@@ -203,7 +203,7 @@ export function MessageComposer({
 				<div
 					role="listbox"
 					aria-label="Emoji suggestions"
-					className="pointer-events-auto mx-2.5 mb-1.5 rounded-2xl bg-[#08100d]/95 backdrop-blur-md px-2 py-2 shadow-2xl"
+					className="pointer-events-auto mx-2.5 mb-1.5 rounded-2xl bg-[var(--c-chrome)]/95 backdrop-blur-md px-2 py-2 shadow-2xl"
 				>
 					<div className="max-w-2xl mx-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar">
 						{emojiSuggestions.map((entry, idx) => {
@@ -220,8 +220,8 @@ export function MessageComposer({
 									}}
 									className={`shrink-0 flex items-center gap-2 px-3 py-1.5 rounded-xl transition-colors cursor-pointer ${
 										active
-											? 'bg-[#0f1f19] text-[#edf3d2]'
-											: 'bg-transparent text-[#cedb9c]/75 hover:bg-[#0d1c16] hover:text-[#edf3d2]'
+											? 'bg-[var(--c-surface-2)] text-[var(--c-ink)]'
+											: 'bg-transparent text-[var(--c-accent)]/75 hover:bg-[var(--c-surface-1)] hover:text-[var(--c-ink)]'
 									}`}
 								>
 									<NotoEmoji emoji={entry.emoji} size={24} animated={active} />
@@ -245,7 +245,7 @@ export function MessageComposer({
 							disabled={voiceUploading}
 							aria-label="Cancel voice recording"
 							title="Cancel recording"
-							className="w-10 h-10 rounded-full bg-[#2a241f] text-[#e5ebcd] hover:bg-red-500/20 hover:text-red-300 disabled:opacity-50 flex items-center justify-center transition cursor-pointer shrink-0"
+							className="w-10 h-10 rounded-full bg-[var(--c-coffee)] text-[var(--c-ink-body)] hover:bg-red-500/20 hover:text-red-300 disabled:opacity-50 flex items-center justify-center transition cursor-pointer shrink-0"
 						>
 							<svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
 								<path d="M18 6L6 18" />
@@ -253,16 +253,16 @@ export function MessageComposer({
 							</svg>
 						</button>
 
-						<div className="flex-1 min-w-0 h-10 rounded-full bg-[#2a241f] px-3 flex items-center gap-2.5">
+						<div className="flex-1 min-w-0 h-10 rounded-full bg-[var(--c-coffee)] px-3 flex items-center gap-2.5">
 							<span className="w-2.5 h-2.5 rounded-full bg-red-400 animate-pulse shrink-0" />
-							<span className="text-[13px] font-mono font-semibold text-[#eef7c8] tabular-nums shrink-0">
+							<span className="text-[13px] font-mono font-semibold text-[var(--c-ink)] tabular-nums shrink-0">
 								{voiceUploading ? 'Sending…' : formatVoiceSeconds(voiceSeconds)}
 							</span>
 							<div className="flex-1 min-w-0 flex items-center justify-between gap-[2px] h-6 overflow-hidden">
 								{voiceLevelBars.map((height, idx) => (
 									<span
 										key={idx}
-										className="flex-1 rounded-full bg-[#cedb9c]/85 transition-[height] duration-75"
+										className="flex-1 rounded-full bg-[var(--c-accent)]/85 transition-[height] duration-75"
 										style={{ height: `${Math.max(18, height)}%` }}
 									/>
 								))}
@@ -275,7 +275,7 @@ export function MessageComposer({
 							disabled={voiceUploading}
 							aria-label="Stop and send voice note"
 							title="Stop and send voice note"
-							className="w-10 h-10 rounded-full bg-[#0d1c16] text-[#eef7c8] hover:bg-[#0a120f] disabled:opacity-50 flex items-center justify-center transition cursor-pointer shrink-0"
+							className="w-10 h-10 rounded-full bg-[var(--c-surface-1)] text-[var(--c-ink)] hover:bg-[var(--c-surface-1)] disabled:opacity-50 flex items-center justify-center transition cursor-pointer shrink-0"
 						>
 							<svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
 								<path d="M12 19l7-7 3 3-7 7-3-3z" />
@@ -297,8 +297,8 @@ export function MessageComposer({
 							}}
 							className={`w-10 h-10 rounded-full flex items-center justify-center transition cursor-pointer shrink-0 ${
 								openTray === 'media'
-									? 'bg-[#cedb9c] text-[#1d1916]'
-									: 'bg-[#2a241f] text-[#e5ebcd] hover:bg-[#352e27]'
+									? 'bg-[var(--c-accent)] text-[var(--c-coffee-deep)]'
+									: 'bg-[var(--c-coffee)] text-[var(--c-ink-body)] hover:bg-[var(--c-coffee-hover)]'
 							}`}
 						>
 							<svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
@@ -308,8 +308,8 @@ export function MessageComposer({
 						</button>
 
 						<div
-							className={`flex-1 min-w-0 flex items-center rounded-full bg-[#2a241f] pl-3.5 pr-1 py-0.5 transition-shadow ${
-								replyPulse || replyTo ? 'ring-2 ring-[#cedb9c]' : ''
+							className={`flex-1 min-w-0 flex items-center rounded-full bg-[var(--c-coffee)] pl-3.5 pr-1 py-0.5 transition-shadow ${
+								replyPulse || replyTo ? 'ring-2 ring-[var(--c-accent)]' : ''
 							}`}
 						>
 							<input
@@ -350,7 +350,7 @@ export function MessageComposer({
 											? 'Add a caption…'
 											: `Message ${spaceName}…`
 								}
-								className="flex-1 min-w-0 w-full bg-transparent py-2 text-[15px] text-[#edf3d2] placeholder:text-[#8f897c] focus:outline-none disabled:opacity-75"
+								className="flex-1 min-w-0 w-full bg-transparent py-2 text-[15px] text-[var(--c-ink)] placeholder:text-[var(--c-ink-muted)] focus:outline-none disabled:opacity-75"
 							/>
 							<button
 								type="button"
@@ -362,8 +362,8 @@ export function MessageComposer({
 								}}
 								className={`w-8 h-8 rounded-full flex items-center justify-center transition cursor-pointer shrink-0 ${
 									openTray === 'stickers'
-										? 'bg-[#cedb9c] text-[#1d1916]'
-										: 'text-[#9e998c] hover:text-[#edf3d2] hover:bg-white/10'
+										? 'bg-[var(--c-accent)] text-[var(--c-coffee-deep)]'
+										: 'text-[var(--c-ink-muted)] hover:text-[var(--c-ink)] hover:bg-white/10'
 								}`}
 							>
 								<svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -404,7 +404,7 @@ export function MessageComposer({
 								}
 							}}
 							onTouchCancel={clearHold}
-							className="w-10 h-10 rounded-full bg-[#cedb9c] text-[#1d1916] hover:bg-[#dce7b0] disabled:bg-[#2a241f] disabled:text-[#6e695e] flex items-center justify-center transition cursor-pointer shrink-0"
+							className="w-10 h-10 rounded-full bg-[var(--c-accent)] text-[var(--c-coffee-deep)] hover:bg-[var(--c-accent-hover)] disabled:bg-[var(--c-coffee)] disabled:text-[var(--c-ink-dim)] flex items-center justify-center transition cursor-pointer shrink-0"
 						>
 							<svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
 								<path d="M12 19l7-7 3 3-7 7-3-3z" />
@@ -419,7 +419,7 @@ export function MessageComposer({
 							aria-label="Record voice note"
 							title="Record voice note"
 							onClick={onStartVoice}
-							className="w-10 h-10 rounded-full bg-[#2a241f] text-[#e5ebcd] hover:bg-[#0d1c16] hover:text-[#eef7c8] flex items-center justify-center transition cursor-pointer shrink-0"
+							className="w-10 h-10 rounded-full bg-[var(--c-coffee)] text-[var(--c-ink-body)] hover:bg-[var(--c-surface-1)] hover:text-[var(--c-ink)] flex items-center justify-center transition cursor-pointer shrink-0"
 						>
 							<svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
 								<rect x="9" y="2.5" width="6" height="11" rx="3" />

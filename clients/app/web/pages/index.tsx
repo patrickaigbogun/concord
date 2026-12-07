@@ -1021,20 +1021,20 @@ export default function ConcordAppPage() {
 	// Production blank welcome screen when signed out and not in Demo mode
 	if (!session && !demoMode) {
 		return (
-			<div className="h-[100dvh] w-full bg-[#050a08] text-[#e5ebcd] flex flex-col items-center justify-center px-6 text-center select-none">
+			<div className="h-[100dvh] w-full bg-[var(--c-bg)] text-[var(--c-ink-body)] flex flex-col items-center justify-center px-6 text-center select-none">
 				<div className="max-w-sm w-full space-y-7">
 					<div className="flex flex-col items-center gap-4">
-						<svg className="w-16 h-16 text-[#f2fbd0]" viewBox="0 0 100 100" fill="none" aria-label="Concord">
+						<svg className="w-16 h-16 text-[var(--c-ink)]" viewBox="0 0 100 100" fill="none" aria-label="Concord">
 							<g transform="translate(10 0)">
 								<path d="M 68 22 A 38 38 0 1 0 68 78" stroke="currentColor" strokeWidth="12" strokeLinecap="round" />
 								<circle cx="50" cy="50" r="16" stroke="currentColor" strokeWidth="10" />
 							</g>
 						</svg>
 						<div className="space-y-2">
-							<h1 className="text-[30px] font-bold tracking-tight text-[#edf3d2] font-heading">
+							<h1 className="text-[30px] font-bold tracking-tight text-[var(--c-ink)] font-heading">
 								Concord
 							</h1>
-							<p className="text-[15px] text-[#9e998c] leading-relaxed">
+							<p className="text-[15px] text-[var(--c-ink-muted)] leading-relaxed">
 								Sign in to open your Realms and Spaces.
 							</p>
 						</div>
@@ -1047,7 +1047,7 @@ export default function ConcordAppPage() {
 								hapticTap()
 								startSignIn()
 							}}
-							className="w-full py-3.5 px-6 rounded-full bg-[#cedb9c] text-[#050a08] hover:bg-[#dce7b0] text-[15px] font-bold transition cursor-pointer"
+							className="w-full py-3.5 px-6 rounded-full bg-[var(--c-accent)] text-[var(--c-bg)] hover:bg-[var(--c-accent-hover)] text-[15px] font-bold transition cursor-pointer"
 						>
 							Sign in with Concord ID
 						</button>
@@ -1058,7 +1058,7 @@ export default function ConcordAppPage() {
 								hapticTap()
 								enterDemoMode()
 							}}
-							className="w-full py-3 px-6 rounded-full bg-[#0f1f19] hover:bg-[#152a22] text-[#e5ebcd] text-[14px] font-semibold transition cursor-pointer"
+							className="w-full py-3 px-6 rounded-full bg-[var(--c-surface-2)] hover:bg-[var(--c-surface-3)] text-[var(--c-ink-body)] text-[14px] font-semibold transition cursor-pointer"
 						>
 							Try Demo Workspace
 						</button>
@@ -1079,7 +1079,7 @@ export default function ConcordAppPage() {
 					e.preventDefault()
 				}
 			}}
-			className="h-[100dvh] w-full overflow-hidden bg-[#050a08] text-[#e5ebcd] flex relative select-none"
+			className="h-[100dvh] w-full overflow-hidden bg-[var(--c-bg)] text-[var(--c-ink-body)] flex relative select-none"
 		>
 			{/* LEFT PANEL: Visual Realms Grid (Sits underneath main stage on mobile for Claude-style push-slide reveal) */}
 			<div
@@ -1111,7 +1111,7 @@ export default function ConcordAppPage() {
 				onClick={() => {
 					if (mobilePane !== 'center') setMobilePane('center')
 				}}
-				className={`flex-1 min-w-0 h-full flex flex-col bg-[#050a08] relative z-20 transition-[transform,border-radius] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:translate-x-0 lg:rounded-none ${
+				className={`flex-1 min-w-0 h-full flex flex-col bg-[var(--c-bg)] relative z-20 transition-[transform,border-radius] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:translate-x-0 lg:rounded-none ${
 					mobilePane === 'left'
 						? 'translate-x-[82vw] sm:translate-x-[320px] rounded-l-3xl shadow-[-18px_0_48px_rgba(0,0,0,0.75)] overflow-hidden'
 						: mobilePane === 'right'
@@ -1121,17 +1121,17 @@ export default function ConcordAppPage() {
 			>
 				{!activeRealm || !activeSpace ? (
 					<div className="flex-1 flex flex-col items-center justify-center px-6 text-center space-y-5">
-						<svg className="w-12 h-12 text-[#cedb9c]" viewBox="0 0 100 100" fill="none" aria-label="Concord">
+						<svg className="w-12 h-12 text-[var(--c-accent)]" viewBox="0 0 100 100" fill="none" aria-label="Concord">
 							<g transform="translate(10 0)">
 								<path d="M 68 22 A 38 38 0 1 0 68 78" stroke="currentColor" strokeWidth="12" strokeLinecap="round" />
 								<circle cx="50" cy="50" r="16" stroke="currentColor" strokeWidth="10" />
 							</g>
 						</svg>
 						<div className="space-y-1.5 max-w-xs">
-							<h2 className="text-[22px] font-bold text-[#edf3d2] font-heading">
+							<h2 className="text-[22px] font-bold text-[var(--c-ink)] font-heading">
 								{loadingRealms ? 'Loading your Realms…' : 'No Realms yet'}
 							</h2>
-							<p className="text-[14px] text-[#9e998c]">
+							<p className="text-[14px] text-[var(--c-ink-muted)]">
 								{loadingRealms
 									? 'Syncing your spaces from Concord.'
 									: 'Create your first Realm to start writing and sharing.'}
@@ -1145,7 +1145,7 @@ export default function ConcordAppPage() {
 										hapticTap()
 										setCreateRealmOpen(true)
 									}}
-									className="px-6 py-3 rounded-full bg-[#cedb9c] text-[#050a08] hover:bg-[#dce7b0] text-[14px] font-bold transition cursor-pointer"
+									className="px-6 py-3 rounded-full bg-[var(--c-accent)] text-[var(--c-bg)] hover:bg-[var(--c-accent-hover)] text-[14px] font-bold transition cursor-pointer"
 								>
 									Create your first Realm
 								</button>
@@ -1155,7 +1155,7 @@ export default function ConcordAppPage() {
 										hapticTap()
 										setMobilePane('left')
 									}}
-									className="px-5 py-3 rounded-full bg-[#0f1f19] hover:bg-[#152a22] text-[#e5ebcd] text-[14px] font-semibold transition cursor-pointer lg:hidden"
+									className="px-5 py-3 rounded-full bg-[var(--c-surface-2)] hover:bg-[var(--c-surface-3)] text-[var(--c-ink-body)] text-[14px] font-semibold transition cursor-pointer lg:hidden"
 								>
 									Open Realms
 								</button>
@@ -1173,11 +1173,11 @@ export default function ConcordAppPage() {
 								setSelectionMode(false)
 								setSelectedMsgIds(new Set())
 							}}
-							className="text-[14px] font-semibold text-[#9e998c] hover:text-[#edf3d2] cursor-pointer"
+							className="text-[14px] font-semibold text-[var(--c-ink-muted)] hover:text-[var(--c-ink)] cursor-pointer"
 						>
 							Cancel
 						</button>
-						<span className="text-[15px] font-bold text-[#edf3d2]">
+						<span className="text-[15px] font-bold text-[var(--c-ink)]">
 							{selectedMsgIds.size} selected
 						</span>
 						<button
@@ -1201,16 +1201,16 @@ export default function ConcordAppPage() {
 						>
 							<div className="relative">
 								<div
-									className={`w-11 h-11 rounded-full bg-gradient-to-br ${activeSpace.orbGradient} flex items-center justify-center text-[15px] font-bold text-[#edf3d2] shadow-lg shadow-black/45 group-hover:scale-105 transition`}
+									className={`w-11 h-11 rounded-full bg-gradient-to-br ${activeSpace.orbGradient} flex items-center justify-center text-[15px] font-bold text-[var(--c-ink)] shadow-lg shadow-black/45 group-hover:scale-105 transition`}
 								>
 									{activeSpace.name[0]}
 								</div>
 								{socketState === 'connected' && (
-									<span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-[#cedb9c] ring-2 ring-[#050a08]" />
+									<span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-[var(--c-accent)] ring-2 ring-[var(--c-bg)]" />
 								)}
 							</div>
-							<div className="inline-flex items-center gap-1 px-3.5 py-0.5 rounded-full bg-[#2a241f]/90 backdrop-blur-md shadow-md shadow-black/35 group-hover:bg-[#352e27] transition max-w-[200px]">
-								<span className="text-[13px] font-semibold text-[#edf3d2] truncate">
+							<div className="inline-flex items-center gap-1 px-3.5 py-0.5 rounded-full bg-[var(--c-coffee)]/90 backdrop-blur-md shadow-md shadow-black/35 group-hover:bg-[var(--c-coffee-hover)] transition max-w-[200px]">
+								<span className="text-[13px] font-semibold text-[var(--c-ink)] truncate">
 									{activeSpace.name}
 								</span>
 							</div>
@@ -1290,12 +1290,12 @@ export default function ConcordAppPage() {
 
 					{/* Compact Lightweight Web Media Preview/Editor Strip when files are picked via system drawer */}
 					{!hasNativeGallery() && stagedAttachments.length > 0 && openTray === 'none' && (
-						<div className="pointer-events-auto mx-2.5 mb-1.5 rounded-2xl bg-[#08100d]/95 backdrop-blur-md p-3 shadow-xl space-y-2">
+						<div className="pointer-events-auto mx-2.5 mb-1.5 rounded-2xl bg-[var(--c-chrome)]/95 backdrop-blur-md p-3 shadow-xl space-y-2">
 							<div className="flex items-center justify-between gap-2">
 								<button
 									type="button"
 									onClick={() => setStagedAttachments([])}
-									className="text-[12px] font-semibold text-[#9e998c] hover:text-[#edf3d2] cursor-pointer"
+									className="text-[12px] font-semibold text-[var(--c-ink-muted)] hover:text-[var(--c-ink)] cursor-pointer"
 								>
 									Clear ({stagedAttachments.length})
 								</button>
@@ -1309,7 +1309,7 @@ export default function ConcordAppPage() {
 													prev.map((s) => (s.id === lastId ? { ...s, rotation: (s.rotation + 90) % 360 } : s))
 												)
 											}}
-											className="px-2.5 py-1 rounded-xl bg-[#0f1f19] hover:bg-[#152a22] text-[12px] font-semibold text-[#edf3d2] cursor-pointer"
+											className="px-2.5 py-1 rounded-xl bg-[var(--c-surface-2)] hover:bg-[var(--c-surface-3)] text-[12px] font-semibold text-[var(--c-ink)] cursor-pointer"
 										>
 											Rotate
 										</button>
@@ -1327,8 +1327,8 @@ export default function ConcordAppPage() {
 											}}
 											className={`px-2.5 py-1 rounded-xl text-[12px] font-semibold cursor-pointer ${
 												stagedAttachments[stagedAttachments.length - 1].cropMode === 'square'
-													? 'bg-[#cedb9c] text-[#050a08]'
-													: 'bg-[#0f1f19] text-[#edf3d2]'
+													? 'bg-[var(--c-accent)] text-[var(--c-bg)]'
+													: 'bg-[var(--c-surface-2)] text-[var(--c-ink)]'
 											}`}
 										>
 											1:1
@@ -1338,7 +1338,7 @@ export default function ConcordAppPage() {
 							</div>
 							<div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
 								{stagedAttachments.map((item) => (
-									<div key={item.id} className="relative w-16 h-16 rounded-xl overflow-hidden bg-[#050a08] shrink-0">
+									<div key={item.id} className="relative w-16 h-16 rounded-xl overflow-hidden bg-[var(--c-bg)] shrink-0">
 										{item.kind === 'image' ? (
 											<img
 												src={item.previewUrl}
@@ -1349,7 +1349,7 @@ export default function ConcordAppPage() {
 										) : item.kind === 'video' ? (
 											<video src={item.previewUrl} muted playsInline className="w-full h-full object-cover" />
 										) : (
-											<div className="w-full h-full flex items-center justify-center px-1 text-[10px] font-semibold text-[#cedb9c] text-center">
+											<div className="w-full h-full flex items-center justify-center px-1 text-[10px] font-semibold text-[var(--c-accent)] text-center">
 												{item.file.name.slice(0, 14)}
 											</div>
 										)}

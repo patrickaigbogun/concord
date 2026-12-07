@@ -22,11 +22,11 @@ function getDocTypeLabel(filename: string, contentType?: string): { ext: string;
 	if (lower.endsWith('.doc') || lower.endsWith('.docx')) return { ext: 'DOC', accent: '#7fb3d5' }
 	if (lower.endsWith('.xls') || lower.endsWith('.xlsx') || lower.endsWith('.csv')) return { ext: 'XLS', accent: '#82c09a' }
 	if (lower.endsWith('.ppt') || lower.endsWith('.pptx')) return { ext: 'PPT', accent: '#e8a87c' }
-	if (lower.endsWith('.epub')) return { ext: 'EPUB', accent: '#cedb9c' }
-	if (lower.endsWith('.md') || lower.endsWith('.txt')) return { ext: 'TXT', accent: '#cedb9c' }
+	if (lower.endsWith('.epub')) return { ext: 'EPUB', accent: 'var(--c-accent)' }
+	if (lower.endsWith('.md') || lower.endsWith('.txt')) return { ext: 'TXT', accent: 'var(--c-accent)' }
 	const parts = lower.split('.')
 	const ext = parts.length > 1 ? parts[parts.length - 1].slice(0, 4).toUpperCase() : 'FILE'
-	return { ext, accent: '#cedb9c' }
+	return { ext, accent: 'var(--c-accent)' }
 }
 
 /** Deterministic organic waveform heights (0.18..1.0) seeded by string */
@@ -159,7 +159,7 @@ export function VoiceNotePlayer({
 		<div
 			data-no-pane-swipe="true"
 			className={`min-w-[245px] sm:min-w-[280px] max-w-full flex flex-col gap-2 py-1 ${
-				isSelf ? 'text-[#f2fbd0]' : 'text-[#e5ebcd]'
+				isSelf ? 'text-[var(--c-ink)]' : 'text-[var(--c-ink-body)]'
 			}`}
 		>
 			<audio ref={audioRef} src={url} preload="metadata" className="hidden" />
@@ -169,7 +169,7 @@ export function VoiceNotePlayer({
 					type="button"
 					onClick={togglePlay}
 					aria-label={playing ? 'Pause' : 'Play'}
-					className="w-10 h-10 rounded-full bg-[#cedb9c] text-[#050a08] hover:bg-[#dce7b0] flex items-center justify-center shrink-0 transition cursor-pointer shadow-md shadow-black/30"
+					className="w-10 h-10 rounded-full bg-[var(--c-accent)] text-[var(--c-bg)] hover:bg-[var(--c-accent-hover)] flex items-center justify-center shrink-0 transition cursor-pointer shadow-md shadow-black/30"
 				>
 					{playing ? (
 						<svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
@@ -206,14 +206,14 @@ export function VoiceNotePlayer({
 									key={idx}
 									style={{ height: `${Math.round(amp * 100)}%` }}
 									className={`flex-1 rounded-full transition-colors duration-75 ${
-										filled ? 'bg-[#cedb9c]' : 'bg-[#cedb9c]/28'
+										filled ? 'bg-[var(--c-accent)]' : 'bg-[var(--c-accent)]/28'
 									}`}
 								/>
 							)
 						})}
 					</div>
 
-					<div className="flex items-center justify-between text-[11px] text-[#b8b3a5] tabular-nums leading-none">
+					<div className="flex items-center justify-between text-[11px] text-[var(--c-ink-muted)] tabular-nums leading-none">
 						<span>{formatDuration(currentTime)}</span>
 						<span>{formatDuration(duration)}</span>
 					</div>
@@ -231,8 +231,8 @@ export function VoiceNotePlayer({
 							onClick={(e) => selectRate(step, e)}
 							className={`py-1 rounded-lg text-[11px] font-bold tabular-nums transition cursor-pointer ${
 								active
-									? 'bg-[#cedb9c] text-[#050a08]'
-									: 'text-[#b8b3a5] hover:text-[#edf3d2]'
+									? 'bg-[var(--c-accent)] text-[var(--c-bg)]'
+									: 'text-[var(--c-ink-muted)] hover:text-[var(--c-ink)]'
 							}`}
 						>
 							{step}x
@@ -299,7 +299,7 @@ export function MediaStackCard({
 					aria-label={`Open ${items.length} media items`}
 				>
 					{/* Floating translucent count circle at the left edge above the stack */}
-					<span className="pointer-events-none absolute -left-5 -top-3 z-20 w-9 h-9 rounded-full bg-black/55 backdrop-blur-md text-[#f2fbd0] text-[13px] font-bold tabular-nums flex items-center justify-center shadow-lg">
+					<span className="pointer-events-none absolute -left-5 -top-3 z-20 w-9 h-9 rounded-full bg-black/55 backdrop-blur-md text-[var(--c-ink)] text-[13px] font-bold tabular-nums flex items-center justify-center shadow-lg">
 						{items.length}
 					</span>
 					{renderOrder.map((item, idx) => {
@@ -326,7 +326,7 @@ export function MediaStackCard({
 										/>
 										{isFront && (
 											<div className="absolute inset-0 bg-black/25 flex items-center justify-center">
-												<span className="w-12 h-12 rounded-full bg-black/60 text-[#f2fbd0] flex items-center justify-center">
+												<span className="w-12 h-12 rounded-full bg-black/60 text-[var(--c-ink)] flex items-center justify-center">
 													<svg className="w-5 h-5 ml-0.5" viewBox="0 0 24 24" fill="currentColor">
 														<path d="M7 5.14v13.72a1 1 0 0 0 1.52.85l11.02-6.86a1 1 0 0 0 0-1.7L8.52 4.29A1 1 0 0 0 7 5.14z" />
 													</svg>
@@ -359,13 +359,13 @@ export function MediaStackCard({
 						onClick={(e) => e.stopPropagation()}
 						className="w-full max-w-2xl flex items-center justify-between mb-3 px-1"
 					>
-						<span className="text-[13px] font-semibold text-[#e5ebcd] tabular-nums">
+						<span className="text-[13px] font-semibold text-[var(--c-ink-body)] tabular-nums">
 							{viewerIndex + 1} / {items.length}
 						</span>
 						<button
 							type="button"
 							onClick={() => setViewerIndex(null)}
-							className="text-[13px] font-semibold text-[#9e998c] hover:text-white cursor-pointer"
+							className="text-[13px] font-semibold text-[var(--c-ink-muted)] hover:text-white cursor-pointer"
 						>
 							Done
 						</button>
@@ -540,7 +540,7 @@ export function ImageGroupCard({
 						className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
 					/>
 					{i === 3 && extra > 0 && (
-						<div className="absolute inset-0 bg-black/55 flex items-center justify-center text-[22px] font-bold text-[#f2fbd0]">
+						<div className="absolute inset-0 bg-black/55 flex items-center justify-center text-[22px] font-bold text-[var(--c-ink)]">
 							+{extra}
 						</div>
 					)}
@@ -611,7 +611,7 @@ export function VideoMessageCard({ url }: { url: string; filename?: string }) {
 			{/* Centered Play Button Overlay */}
 			{!playing && (
 				<div className="absolute inset-0 bg-black/25 flex items-center justify-center transition group-hover:bg-black/35">
-					<div className="w-14 h-14 rounded-full bg-black/60 backdrop-blur-sm text-[#f2fbd0] flex items-center justify-center shadow-xl transition-transform group-hover:scale-105">
+					<div className="w-14 h-14 rounded-full bg-black/60 backdrop-blur-sm text-[var(--c-ink)] flex items-center justify-center shadow-xl transition-transform group-hover:scale-105">
 						<svg className="w-6 h-6 ml-0.5" viewBox="0 0 24 24" fill="currentColor">
 							<path d="M7 5.14v13.72a1 1 0 0 0 1.52.85l11.02-6.86a1 1 0 0 0 0-1.7L8.52 4.29A1 1 0 0 0 7 5.14z" />
 						</svg>
@@ -621,7 +621,7 @@ export function VideoMessageCard({ url }: { url: string; filename?: string }) {
 
 			{/* Bottom Controls Overlay */}
 			<div className="absolute inset-x-0 bottom-0 p-2.5 bg-gradient-to-t from-black/75 via-black/25 to-transparent flex items-center justify-between gap-2">
-				<span className="text-[11px] font-semibold text-[#f2fbd0]/90 tabular-nums px-2 py-0.5 rounded-full bg-black/45">
+				<span className="text-[11px] font-semibold text-[var(--c-ink)]/90 tabular-nums px-2 py-0.5 rounded-full bg-black/45">
 					{playing ? formatDuration(currentTime) : duration > 0 ? formatDuration(duration) : 'Video'}
 				</span>
 				{playing && (
@@ -629,7 +629,7 @@ export function VideoMessageCard({ url }: { url: string; filename?: string }) {
 						type="button"
 						onClick={toggleMute}
 						aria-label={muted ? 'Unmute video' : 'Mute video'}
-						className="w-7 h-7 rounded-full bg-black/55 text-[#f2fbd0] flex items-center justify-center cursor-pointer"
+						className="w-7 h-7 rounded-full bg-black/55 text-[var(--c-ink)] flex items-center justify-center cursor-pointer"
 					>
 						{muted ? (
 							<svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
@@ -650,7 +650,7 @@ export function VideoMessageCard({ url }: { url: string; filename?: string }) {
 			{/* Subtle bottom progress bar */}
 			{duration > 0 && (
 				<div className="absolute inset-x-0 bottom-0 h-[3px] bg-white/15">
-					<div className="h-full bg-[#cedb9c] transition-[width] duration-150" style={{ width: `${progress}%` }} />
+					<div className="h-full bg-[var(--c-accent)] transition-[width] duration-150" style={{ width: `${progress}%` }} />
 				</div>
 			)}
 		</div>
@@ -733,7 +733,7 @@ export function DocumentMessageCard({
 			{/* Book Cover / First Page Area */}
 			<div
 				style={{ aspectRatio: String(pageAspect) }}
-				className="relative w-full bg-[#2a241f] overflow-hidden flex items-center justify-center"
+				className="relative w-full bg-[var(--c-coffee)] overflow-hidden flex items-center justify-center"
 			>
 				{isPdf && (
 					<canvas
@@ -745,19 +745,19 @@ export function DocumentMessageCard({
 				)}
 
 				{!renderedCover && (
-					<div className="w-full h-full p-5 flex flex-col justify-between bg-gradient-to-br from-[#2d2722] to-[#1d1916]">
+					<div className="w-full h-full p-5 flex flex-col justify-between bg-gradient-to-br from-[var(--c-coffee)] to-[var(--c-coffee-deep)]">
 						<div className="space-y-2 opacity-40">
-							<div className="h-2 w-2/3 rounded-full bg-[#e5ebcd]" />
-							<div className="h-1.5 w-full rounded-full bg-[#e5ebcd]/70" />
-							<div className="h-1.5 w-5/6 rounded-full bg-[#e5ebcd]/70" />
-							<div className="h-1.5 w-4/5 rounded-full bg-[#e5ebcd]/50" />
+							<div className="h-2 w-2/3 rounded-full bg-[var(--c-ink-body)]" />
+							<div className="h-1.5 w-full rounded-full bg-[var(--c-ink-body)]/70" />
+							<div className="h-1.5 w-5/6 rounded-full bg-[var(--c-ink-body)]/70" />
+							<div className="h-1.5 w-4/5 rounded-full bg-[var(--c-ink-body)]/50" />
 						</div>
 						<div className="space-y-1.5">
-							<div className="text-[14px] font-semibold text-[#edf3d2] line-clamp-3 leading-snug">
+							<div className="text-[14px] font-semibold text-[var(--c-ink)] line-clamp-3 leading-snug">
 								{asset.filename.replace(/\.[^.]+$/, '')}
 							</div>
 							{asset.previewText && (
-								<div className="text-[11px] text-[#9e998c] line-clamp-2 leading-relaxed">
+								<div className="text-[11px] text-[var(--c-ink-muted)] line-clamp-2 leading-relaxed">
 									{asset.previewText}
 								</div>
 							)}
@@ -770,7 +770,7 @@ export function DocumentMessageCard({
 			<div className="px-3 py-2.5 bg-[#1b1714] flex items-center gap-2.5">
 				<div
 					style={{ color: accent }}
-					className="w-8 h-8 rounded-xl bg-[#2a241f] flex items-center justify-center shrink-0"
+					className="w-8 h-8 rounded-xl bg-[var(--c-coffee)] flex items-center justify-center shrink-0"
 				>
 					<svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
 						<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -780,10 +780,10 @@ export function DocumentMessageCard({
 					</svg>
 				</div>
 				<div className="min-w-0 flex-1">
-					<div className="text-[13px] font-semibold text-[#edf3d2] truncate">
+					<div className="text-[13px] font-semibold text-[var(--c-ink)] truncate">
 						{asset.filename}
 					</div>
-					<div className="text-[11px] text-[#9e998c] truncate">
+					<div className="text-[11px] text-[var(--c-ink-muted)] truncate">
 						{ext}{sizeLabel ? ` · ${sizeLabel}` : ''}
 					</div>
 				</div>
@@ -821,18 +821,18 @@ export function LinkPreviewCard({ url }: { url: string }) {
 			onClick={(e) => e.stopPropagation()}
 			className="mt-2 flex items-center gap-3 rounded-[14px] bg-black/25 hover:bg-black/35 px-3 py-2.5 transition group"
 		>
-			<div className="w-9 h-9 rounded-xl bg-[#2a241f] text-[#cedb9c] flex items-center justify-center shrink-0">
+			<div className="w-9 h-9 rounded-xl bg-[var(--c-coffee)] text-[var(--c-accent)] flex items-center justify-center shrink-0">
 				<svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
 					<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
 					<path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
 				</svg>
 			</div>
 			<div className="min-w-0 flex-1">
-				<div className="text-[13px] font-semibold text-[#edf3d2] truncate">{host}</div>
-				<div className="text-[12px] text-[#9e998c] truncate">{pathLabel}</div>
+				<div className="text-[13px] font-semibold text-[var(--c-ink)] truncate">{host}</div>
+				<div className="text-[12px] text-[var(--c-ink-muted)] truncate">{pathLabel}</div>
 			</div>
 			<svg
-				className="w-4 h-4 text-[#9e998c] group-hover:text-[#cedb9c] shrink-0 transition"
+				className="w-4 h-4 text-[var(--c-ink-muted)] group-hover:text-[var(--c-accent)] shrink-0 transition"
 				viewBox="0 0 24 24"
 				fill="none"
 				stroke="currentColor"

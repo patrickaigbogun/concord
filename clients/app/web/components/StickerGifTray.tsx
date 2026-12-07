@@ -213,7 +213,7 @@ export function StickerGifTray({ spaceId, onClose, onSendGif }: StickerGifTrayPr
 	return (
 		<div
 			data-no-pane-swipe="true"
-			className="bg-[#08100d] rounded-t-3xl px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] select-none space-y-3"
+			className="bg-[var(--c-chrome)] rounded-t-3xl px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] select-none space-y-3"
 		>
 			<input
 				ref={customInputRef}
@@ -225,7 +225,7 @@ export function StickerGifTray({ spaceId, onClose, onSendGif }: StickerGifTrayPr
 
 			{/* Mode Switcher: Stickers (GIFs) | GIFs | My Stickers */}
 			<div className="flex items-center justify-between gap-2">
-				<div className="flex items-center gap-1 bg-[#050a08] p-1 rounded-2xl">
+				<div className="flex items-center gap-1 bg-[var(--c-bg)] p-1 rounded-2xl">
 					{(['stickers', 'gifs', 'custom'] as TrayMode[]).map((m) => (
 						<button
 							key={m}
@@ -236,8 +236,8 @@ export function StickerGifTray({ spaceId, onClose, onSendGif }: StickerGifTrayPr
 							}}
 							className={`px-3.5 py-1.5 rounded-xl text-[13px] font-semibold transition cursor-pointer ${
 								mode === m
-									? 'bg-[#cedb9c] text-[#050a08]'
-									: 'text-[#9e998c] hover:text-[#edf3d2]'
+									? 'bg-[var(--c-accent)] text-[var(--c-bg)]'
+									: 'text-[var(--c-ink-muted)] hover:text-[var(--c-ink)]'
 							}`}
 						>
 							{m === 'stickers' ? 'Stickers' : m === 'gifs' ? 'GIFs' : 'Custom'}
@@ -250,7 +250,7 @@ export function StickerGifTray({ spaceId, onClose, onSendGif }: StickerGifTrayPr
 						type="button"
 						disabled={uploadingCustom}
 						onClick={() => customInputRef.current?.click()}
-						className="px-3.5 py-1.5 rounded-xl bg-[#0f1f19] hover:bg-[#152a22] text-[13px] font-semibold text-[#cedb9c] cursor-pointer transition disabled:opacity-50"
+						className="px-3.5 py-1.5 rounded-xl bg-[var(--c-surface-2)] hover:bg-[var(--c-surface-3)] text-[13px] font-semibold text-[var(--c-accent)] cursor-pointer transition disabled:opacity-50"
 					>
 						{uploadingCustom ? 'Saving…' : '+ New Sticker'}
 					</button>
@@ -263,7 +263,7 @@ export function StickerGifTray({ spaceId, onClose, onSendGif }: StickerGifTrayPr
 					value={query}
 					onChange={(e) => setQuery(e.target.value)}
 					placeholder={mode === 'stickers' ? 'Search stickers…' : 'Search GIFs…'}
-					className="w-full rounded-2xl bg-[#0f1f19] px-4 py-2.5 text-[14px] text-[#edf3d2] placeholder:text-[#7a7569] focus:outline-none"
+					className="w-full rounded-2xl bg-[var(--c-surface-2)] px-4 py-2.5 text-[14px] text-[var(--c-ink)] placeholder:text-[var(--c-ink-dim)] focus:outline-none"
 				/>
 			)}
 
@@ -275,19 +275,19 @@ export function StickerGifTray({ spaceId, onClose, onSendGif }: StickerGifTrayPr
 				<button
 					type="button"
 					onClick={() => customInputRef.current?.click()}
-					className="w-full py-10 rounded-2xl bg-[#050a08] hover:bg-[#0f1f19] flex flex-col items-center justify-center gap-2 text-center transition cursor-pointer"
+					className="w-full py-10 rounded-2xl bg-[var(--c-bg)] hover:bg-[var(--c-surface-2)] flex flex-col items-center justify-center gap-2 text-center transition cursor-pointer"
 				>
-					<svg className="w-7 h-7 text-[#cedb9c]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+					<svg className="w-7 h-7 text-[var(--c-accent)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
 						<line x1="12" y1="5" x2="12" y2="19" />
 						<line x1="5" y1="12" x2="19" y2="12" />
 					</svg>
-					<div className="text-[14px] font-semibold text-[#edf3d2]">Create a custom sticker</div>
-					<div className="text-[12px] text-[#9e998c]">Pick any GIF or image to save as a reusable sticker</div>
+					<div className="text-[14px] font-semibold text-[var(--c-ink)]">Create a custom sticker</div>
+					<div className="text-[12px] text-[var(--c-ink-muted)]">Pick any GIF or image to save as a reusable sticker</div>
 				</button>
 			) : loading && displayItems.length === 0 ? (
 				<div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
 					{Array.from({ length: 8 }).map((_, i) => (
-						<div key={i} className="aspect-square rounded-2xl bg-[#0f1f19] animate-pulse" />
+						<div key={i} className="aspect-square rounded-2xl bg-[var(--c-surface-2)] animate-pulse" />
 					))}
 				</div>
 			) : (
@@ -303,7 +303,7 @@ export function StickerGifTray({ spaceId, onClose, onSendGif }: StickerGifTrayPr
 								void navigator.clipboard?.writeText(gif.url).catch(() => {})
 							}}
 							title="Tap to send, hold or right-click to copy link"
-							className="relative aspect-square rounded-2xl overflow-hidden bg-[#050a08] group cursor-pointer"
+							className="relative aspect-square rounded-2xl overflow-hidden bg-[var(--c-bg)] group cursor-pointer"
 						>
 							<img
 								src={gif.previewUrl}

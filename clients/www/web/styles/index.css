@@ -1,16 +1,35 @@
 @import "tailwindcss";
 
 :root {
-	--bg: #000000;
-	--bg-card: #0a0a0a;
-	--bg-card-hover: #121212;
-	--border: #1f1f1f;
-	--border-light: #2e2e2e;
-	--text: #ffffff;
-	--text-muted: #888888;
-	--text-subtle: #555555;
-	--primary: #ffffff;
-	--primary-hover: #e5e5e5;
+	/* Concord 4-Color OKLCH System */
+	--c-bg: oklch(0.145 0.014 158);
+	--c-coffee: oklch(0.265 0.016 58);
+	--c-coffee-deep: oklch(0.215 0.014 58);
+	--c-coffee-hover: oklch(0.305 0.017 58);
+	--c-sage: oklch(0.58 0.014 152);
+	--c-surface-1: oklch(0.58 0.014 152 / 0.10);
+	--c-surface-2: oklch(0.58 0.014 152 / 0.17);
+	--c-surface-3: oklch(0.58 0.014 152 / 0.26);
+	--c-chrome: oklch(0.195 0.012 154);
+	--c-bubble-self: oklch(0.245 0.013 154);
+	--c-accent: oklch(0.90 0.018 82);
+	--c-accent-hover: oklch(0.935 0.016 82);
+	--c-accent-soft: oklch(0.90 0.018 82 / 0.14);
+	--c-ink: oklch(0.94 0.010 85);
+	--c-ink-body: oklch(0.89 0.011 84);
+	--c-ink-muted: oklch(0.69 0.010 92);
+	--c-ink-dim: oklch(0.56 0.009 92);
+
+	--bg: var(--c-bg);
+	--bg-card: var(--c-surface-1);
+	--bg-card-hover: var(--c-surface-2);
+	--border: oklch(0.58 0.014 152 / 0.18);
+	--border-light: oklch(0.58 0.014 152 / 0.28);
+	--text: var(--c-ink);
+	--text-muted: var(--c-ink-muted);
+	--text-subtle: var(--c-ink-dim);
+	--primary: var(--c-accent);
+	--primary-hover: var(--c-accent-hover);
 	--font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 	--font-heading: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
@@ -164,17 +183,17 @@ body {
 	isolation: isolate;
 	background: linear-gradient(
 		135deg,
-		rgba(15, 31, 25, 0.72) 0%,
-		rgba(13, 24, 19, 0.58) 50%,
-		rgba(42, 36, 31, 0.56) 100%
+		oklch(0.58 0.014 152 / 0.16) 0%,
+		oklch(0.20 0.012 154 / 0.72) 50%,
+		oklch(0.265 0.016 58 / 0.56) 100%
 	);
-	backdrop-filter: blur(10px) saturate(130%);
-	border: 1px solid rgba(206, 219, 156, 0.14);
+	backdrop-filter: blur(10px) saturate(125%);
+	border: 1px solid oklch(0.58 0.014 152 / 0.24);
 	box-shadow:
-		inset 0 1.5px 2px 0 rgba(237, 243, 210, 0.24),
-		inset 0 -2px 3px 0 rgba(5, 10, 8, 0.55),
-		0 20px 48px -12px rgba(0, 0, 0, 0.72),
-		0 0 0 1px rgba(206, 219, 156, 0.04);
+		inset 0 1.5px 2px 0 oklch(0.90 0.018 82 / 0.22),
+		inset 0 -2px 3px 0 oklch(0.145 0.014 158 / 0.65),
+		0 20px 48px -12px oklch(0 0 0 / 0.72),
+		0 0 0 1px oklch(0.90 0.018 82 / 0.04);
 	overflow: hidden;
 	transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
 	            border-color 0.28s ease,
@@ -191,15 +210,15 @@ body {
 	border-radius: inherit;
 	background: radial-gradient(
 		ellipse at var(--lens-x, 50%) var(--lens-y, 0%),
-		rgba(206, 219, 156, 0.18) 0%,
-		rgba(154, 126, 98, 0.06) 44%,
+		oklch(0.90 0.018 82 / 0.16) 0%,
+		oklch(0.58 0.014 152 / 0.08) 44%,
 		transparent 72%
 	);
 	z-index: 1;
 	transition: opacity 0.3s ease;
 }
 
-/* Organic obsidian-green & warm-espresso edge sheen */
+/* Organic sage-slate & coffee-brown edge sheen */
 .liquid-lens::after {
 	content: '';
 	position: absolute;
@@ -209,10 +228,10 @@ body {
 	padding: 1px;
 	background: linear-gradient(
 		135deg,
-		rgba(206, 219, 156, 0.38) 0%,
-		rgba(134, 158, 110, 0.24) 32%,
-		rgba(154, 118, 88, 0.28) 72%,
-		rgba(237, 243, 210, 0.12) 100%
+		oklch(0.90 0.018 82 / 0.34) 0%,
+		oklch(0.58 0.014 152 / 0.26) 36%,
+		oklch(0.45 0.024 58 / 0.28) 72%,
+		oklch(0.90 0.018 82 / 0.10) 100%
 	);
 	-webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
 	-webkit-mask-composite: xor;
@@ -222,12 +241,12 @@ body {
 
 .liquid-lens:hover {
 	transform: translateY(-2px);
-	border-color: rgba(206, 219, 156, 0.28);
+	border-color: oklch(0.90 0.018 82 / 0.30);
 	box-shadow:
-		inset 0 2px 2px 0 rgba(237, 243, 210, 0.35),
-		inset 0 -2px 3px 0 rgba(5, 10, 8, 0.6),
-		0 28px 64px -14px rgba(0, 0, 0, 0.78),
-		0 0 28px -4px rgba(206, 219, 156, 0.18);
+		inset 0 2px 2px 0 oklch(0.90 0.018 82 / 0.32),
+		inset 0 -2px 3px 0 oklch(0.145 0.014 158 / 0.65),
+		0 28px 64px -14px oklch(0 0 0 / 0.78),
+		0 0 28px -4px oklch(0.90 0.018 82 / 0.16);
 }
 
 .liquid-lens-content {

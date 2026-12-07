@@ -159,14 +159,14 @@ export function RealmNoteBar({ note, onEditNote }: RealmNoteBarProps) {
 	const canPlayAudio = Boolean(audioUrl)
 
 	return (
-		<div className="relative px-4 py-2 bg-[#26211c] flex items-center justify-between gap-3">
+		<div className="relative px-4 py-2 bg-[var(--c-coffee)] flex items-center justify-between gap-3">
 			{audioUrl && <audio ref={audioRef} src={audioUrl} preload="metadata" />}
 
 			<div className="flex items-center gap-2.5 min-w-0">
-				<span className="shrink-0 text-[11px] font-bold text-[#cedb9c] bg-[#243e34] px-2.5 py-0.5 rounded-full">
+				<span className="shrink-0 text-[11px] font-bold text-[var(--c-accent)] bg-[#243e34] px-2.5 py-0.5 rounded-full">
 					Note
 				</span>
-				<p className="text-[14px] text-[#e5ebcd] truncate font-editorial italic">
+				<p className="text-[14px] text-[var(--c-ink-body)] truncate font-editorial italic">
 					“{note.text}”
 				</p>
 			</div>
@@ -187,7 +187,7 @@ export function RealmNoteBar({ note, onEditNote }: RealmNoteBarProps) {
 							!canPlayAudio
 								? 'bg-white/[0.03] border-white/[0.06] text-zinc-500 cursor-default'
 								: playing
-									? 'bg-[#0f1f19] text-[#cedb9c] cursor-pointer'
+									? 'bg-[var(--c-surface-2)] text-[var(--c-accent)] cursor-pointer'
 									: 'bg-white/[0.04] border-white/[0.08] text-zinc-400 hover:text-zinc-200 hover:border-white/15 cursor-pointer'
 						}`}
 					>
@@ -232,7 +232,7 @@ export function RealmNoteBar({ note, onEditNote }: RealmNoteBarProps) {
 					aria-hidden="true"
 				>
 					<div
-						className="h-full bg-[#cedb9c] transition-[width] duration-150 ease-linear"
+						className="h-full bg-[var(--c-accent)] transition-[width] duration-150 ease-linear"
 						style={{ width: `${Math.round(progress * 100)}%` }}
 					/>
 				</div>

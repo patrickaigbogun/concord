@@ -411,11 +411,11 @@ export function RealmNoteModal({
 		>
 			<audio ref={previewAudioRef} preload="none" />
 
-			<div className="w-full sm:max-w-lg max-h-[90vh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-[#08100d] border  shadow-2xl overflow-hidden">
+			<div className="w-full sm:max-w-lg max-h-[90vh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-[var(--c-chrome)] border  shadow-2xl overflow-hidden">
 				{/* Header */}
 				<div className="px-5 py-4 border-b  flex items-center justify-between gap-3 shrink-0">
 					<div>
-						<div className="text-[10px] text-[#cedb9c] font-semibold">
+						<div className="text-[10px] text-[var(--c-accent)] font-semibold">
 							Curator Note
 						</div>
 						<h2 className="text-base font-bold text-white tracking-tight mt-0.5">
@@ -429,7 +429,7 @@ export function RealmNoteModal({
 							onClose()
 						}}
 						aria-label="Close modal"
-						className="p-2 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border  text-[#e5ebcd] hover:text-white transition cursor-pointer"
+						className="p-2 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border  text-[var(--c-ink-body)] hover:text-white transition cursor-pointer"
 					>
 						<CloseIcon className="w-4 h-4" />
 					</button>
@@ -442,11 +442,11 @@ export function RealmNoteModal({
 						<div className="flex items-center justify-between">
 							<label
 								htmlFor="realm-note-text"
-								className="text-[11px] font-semibold text-[#9e998c]"
+								className="text-[11px] font-semibold text-[var(--c-ink-muted)]"
 							>
 								Realm Note
 							</label>
-							<span className="text-[10px] text-[#7a7569]">
+							<span className="text-[10px] text-[var(--c-ink-dim)]">
 								{text.length}/{MAX_NOTE_LENGTH}
 							</span>
 						</div>
@@ -457,13 +457,13 @@ export function RealmNoteModal({
 							value={text}
 							onChange={(e) => setText(e.target.value)}
 							placeholder="Leave a quiet editorial note for everyone in this Realm..."
-							className="w-full rounded-2xl bg-[#0f1f19] border  focus: focus:outline-none px-3.5 py-2.5 text-sm font-editorial italic text-[#edf3d2] placeholder:text-[#7a7569] resize-none transition"
+							className="w-full rounded-2xl bg-[var(--c-surface-2)] border  focus: focus:outline-none px-3.5 py-2.5 text-sm font-editorial italic text-[var(--c-ink)] placeholder:text-[var(--c-ink-dim)] resize-none transition"
 						/>
 					</div>
 
 					{/* Attached audio summary */}
 					{selectedAudio && (
-						<div className="rounded-2xl bg-[#0f1f19] border  px-3.5 py-2.5 flex items-center justify-between gap-3">
+						<div className="rounded-2xl bg-[var(--c-surface-2)] border  px-3.5 py-2.5 flex items-center justify-between gap-3">
 							<div className="flex items-center gap-3 min-w-0">
 								{selectedAudio.artworkUrl ? (
 									<img
@@ -472,7 +472,7 @@ export function RealmNoteModal({
 										className="w-9 h-9 rounded-lg object-cover shrink-0 border "
 									/>
 								) : (
-									<div className="w-9 h-9 rounded-lg bg-[#0f1f19] border  flex items-center justify-center shrink-0 text-[#cedb9c]">
+									<div className="w-9 h-9 rounded-lg bg-[var(--c-surface-2)] border  flex items-center justify-center shrink-0 text-[var(--c-accent)]">
 										<MusicNoteIcon className="w-4 h-4" />
 									</div>
 								)}
@@ -480,7 +480,7 @@ export function RealmNoteModal({
 									<div className="text-xs font-semibold text-white truncate">
 										{selectedAudio.title}
 									</div>
-									<div className="text-[11px] text-[#9e998c] truncate">
+									<div className="text-[11px] text-[var(--c-ink-muted)] truncate">
 										{selectedAudio.artist || 'Attached audio'}
 										{selectedAudio.source === 'local' ? ' · Local preview' : ''}
 									</div>
@@ -511,7 +511,7 @@ export function RealmNoteModal({
 									onClick={handleClearAudio}
 									title="Remove audio"
 									aria-label="Remove audio"
-									className="p-2 rounded-full bg-white/[0.05] hover:bg-red-500/20 text-[#9e998c] hover:text-red-300 transition cursor-pointer"
+									className="p-2 rounded-full bg-white/[0.05] hover:bg-red-500/20 text-[var(--c-ink-muted)] hover:text-red-300 transition cursor-pointer"
 								>
 									<TrashIcon className="w-3.5 h-3.5" />
 								</button>
@@ -521,14 +521,14 @@ export function RealmNoteModal({
 
 					{/* Tabs */}
 					<div className="space-y-3">
-						<div className="grid grid-cols-2 p-1 rounded-xl bg-[#0f1f19] border ">
+						<div className="grid grid-cols-2 p-1 rounded-xl bg-[var(--c-surface-2)] border ">
 							<button
 								type="button"
 								onClick={() => setActiveTab('search')}
 								className={`py-1.5 text-xs font-semibold rounded-lg transition cursor-pointer ${
 									activeTab === 'search'
-										? 'bg-[#152a22] text-white border '
-										: 'text-[#9e998c] hover:text-[#edf3d2] border border-transparent'
+										? 'bg-[var(--c-surface-3)] text-white border '
+										: 'text-[var(--c-ink-muted)] hover:text-[var(--c-ink)] border border-transparent'
 								}`}
 							>
 								Search Song
@@ -538,8 +538,8 @@ export function RealmNoteModal({
 								onClick={() => setActiveTab('upload')}
 								className={`py-1.5 text-xs font-semibold rounded-lg transition cursor-pointer ${
 									activeTab === 'upload'
-										? 'bg-[#152a22] text-white border '
-										: 'text-[#9e998c] hover:text-[#edf3d2] border border-transparent'
+										? 'bg-[var(--c-surface-3)] text-white border '
+										: 'text-[var(--c-ink-muted)] hover:text-[var(--c-ink)] border border-transparent'
 								}`}
 							>
 								Upload Audio
@@ -550,7 +550,7 @@ export function RealmNoteModal({
 							<div className="space-y-3">
 								{/* Search input */}
 								<div className="relative">
-									<span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#7a7569]">
+									<span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--c-ink-dim)]">
 										<SearchIcon className="w-4 h-4" />
 									</span>
 									<input
@@ -558,14 +558,14 @@ export function RealmNoteModal({
 										value={query}
 										onChange={(e) => setQuery(e.target.value)}
 										placeholder="Search songs, artists, or albums..."
-										className="w-full rounded-xl bg-[#0f1f19] border  focus: focus:outline-none pl-10 pr-9 py-2 text-xs text-[#edf3d2] placeholder:text-[#7a7569] transition"
+										className="w-full rounded-xl bg-[var(--c-surface-2)] border  focus: focus:outline-none pl-10 pr-9 py-2 text-xs text-[var(--c-ink)] placeholder:text-[var(--c-ink-dim)] transition"
 									/>
 									{query && (
 										<button
 											type="button"
 											onClick={() => setQuery('')}
 											aria-label="Clear search"
-											className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-[#7a7569] hover:text-[#edf3d2] transition cursor-pointer"
+											className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-[var(--c-ink-dim)] hover:text-[var(--c-ink)] transition cursor-pointer"
 										>
 											<CloseIcon className="w-3.5 h-3.5" />
 										</button>
@@ -575,19 +575,19 @@ export function RealmNoteModal({
 								{/* Results list */}
 								<div className="max-h-60 overflow-y-auto no-scrollbar space-y-1.5">
 									{searching && (
-										<div className="py-8 text-center text-xs text-[#9e998c]">
+										<div className="py-8 text-center text-xs text-[var(--c-ink-muted)]">
 											Searching tracks...
 										</div>
 									)}
 
 									{!searching && !query.trim() && (
-										<div className="py-8 text-center text-xs text-[#7a7569]">
+										<div className="py-8 text-center text-xs text-[var(--c-ink-dim)]">
 											Type a song or artist to attach a 30-second soundtrack preview.
 										</div>
 									)}
 
 									{!searching && hasSearched && results.length === 0 && (
-										<div className="py-8 text-center text-xs text-[#7a7569]">
+										<div className="py-8 text-center text-xs text-[var(--c-ink-dim)]">
 											No playable previews found for “{query.trim()}”.
 										</div>
 									)}
@@ -602,7 +602,7 @@ export function RealmNoteModal({
 													key={track.id}
 													className={`flex items-center justify-between gap-2.5 p-2 rounded-xl border transition ${
 														isSelected
-															? 'bg-[#0f1f19] '
+															? 'bg-[var(--c-surface-2)] '
 															: 'bg-white/[0.02] border-white/[0.06] hover:border-white/[0.14]'
 													}`}
 												>
@@ -620,7 +620,7 @@ export function RealmNoteModal({
 																	className="w-full h-full object-cover"
 																/>
 															) : (
-																<span className="w-full h-full flex items-center justify-center text-[#9e998c]">
+																<span className="w-full h-full flex items-center justify-center text-[var(--c-ink-muted)]">
 																	<MusicNoteIcon className="w-4 h-4" />
 																</span>
 															)}
@@ -638,10 +638,10 @@ export function RealmNoteModal({
 														</button>
 
 														<div className="min-w-0">
-															<div className="text-xs font-semibold text-[#edf3d2] truncate">
+															<div className="text-xs font-semibold text-[var(--c-ink)] truncate">
 																{track.title}
 															</div>
-															<div className="text-[11px] text-[#9e998c] truncate">
+															<div className="text-[11px] text-[var(--c-ink-muted)] truncate">
 																{track.artist}
 																{track.durationSec ? ` · ${formatDuration(track.durationSec)}` : ''}
 															</div>
@@ -655,8 +655,8 @@ export function RealmNoteModal({
 															aria-label={isPlaying ? 'Pause preview' : 'Play 30s preview'}
 															className={`p-1.5 rounded-full border transition cursor-pointer ${
 																isPlaying
-																	? 'bg-[#152a22]  text-[#cedb9c]'
-																	: 'bg-white/[0.04]  text-[#9e998c] hover:text-white'
+																	? 'bg-[var(--c-surface-3)]  text-[var(--c-accent)]'
+																	: 'bg-white/[0.04]  text-[var(--c-ink-muted)] hover:text-white'
 															}`}
 														>
 															{isPlaying ? (
@@ -670,8 +670,8 @@ export function RealmNoteModal({
 															onClick={() => handleSelectTrack(track)}
 															className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition flex items-center gap-1 cursor-pointer ${
 																isSelected
-																	? 'bg-[#cedb9c] text-[#050a08] text-white'
-																	: 'bg-white/[0.06] hover:bg-white/[0.14] text-[#edf3d2]'
+																	? 'bg-[var(--c-accent)] text-[var(--c-bg)] text-white'
+																	: 'bg-white/[0.06] hover:bg-white/[0.14] text-[var(--c-ink)]'
 															}`}
 														>
 															{isSelected && <CheckIcon className="w-3 h-3" />}
@@ -711,17 +711,17 @@ export function RealmNoteModal({
 									}}
 									className={`rounded-2xl border border-dashed p-6 text-center transition cursor-pointer ${
 										dragOver
-											? ' bg-[#0f1f19]'
-											: ' bg-[#0f1f19]/70 hover:border-white/25 hover:bg-[#0f1f19]'
+											? ' bg-[var(--c-surface-2)]'
+											: ' bg-[var(--c-surface-2)]/70 hover:border-white/25 hover:bg-[var(--c-surface-2)]'
 									}`}
 								>
-									<div className="w-10 h-10 mx-auto rounded-full bg-white/[0.06] border  flex items-center justify-center text-[#cedb9c] mb-2.5">
+									<div className="w-10 h-10 mx-auto rounded-full bg-white/[0.06] border  flex items-center justify-center text-[var(--c-accent)] mb-2.5">
 										<UploadIcon className="w-5 h-5" />
 									</div>
-									<div className="text-xs font-semibold text-[#edf3d2]">
+									<div className="text-xs font-semibold text-[var(--c-ink)]">
 										{uploading ? 'Uploading audio...' : 'Click or drop an audio file'}
 									</div>
-									<div className="text-[11px] text-[#7a7569] mt-1">
+									<div className="text-[11px] text-[var(--c-ink-dim)] mt-1">
 										MP3, M4A, WAV, OGG, or WEBM
 									</div>
 								</div>
@@ -729,7 +729,7 @@ export function RealmNoteModal({
 								{selectedAudio && (selectedAudio.source === 'upload' || selectedAudio.source === 'local') && (
 									<div className="grid grid-cols-2 gap-2.5">
 										<div>
-											<label className="block text-[10px] text-[#7a7569] mb-1">
+											<label className="block text-[10px] text-[var(--c-ink-dim)] mb-1">
 												Track Title
 											</label>
 											<input
@@ -740,11 +740,11 @@ export function RealmNoteModal({
 														prev ? { ...prev, title: e.target.value } : prev
 													)
 												}
-												className="w-full rounded-xl bg-[#0f1f19] border  focus: focus:outline-none px-3 py-1.5 text-xs text-[#edf3d2]"
+												className="w-full rounded-xl bg-[var(--c-surface-2)] border  focus: focus:outline-none px-3 py-1.5 text-xs text-[var(--c-ink)]"
 											/>
 										</div>
 										<div>
-											<label className="block text-[10px] text-[#7a7569] mb-1">
+											<label className="block text-[10px] text-[var(--c-ink-dim)] mb-1">
 												Artist / Credit
 											</label>
 											<input
@@ -755,14 +755,14 @@ export function RealmNoteModal({
 														prev ? { ...prev, artist: e.target.value } : prev
 													)
 												}
-												className="w-full rounded-xl bg-[#0f1f19] border  focus: focus:outline-none px-3 py-1.5 text-xs text-[#edf3d2]"
+												className="w-full rounded-xl bg-[var(--c-surface-2)] border  focus: focus:outline-none px-3 py-1.5 text-xs text-[var(--c-ink)]"
 											/>
 										</div>
 									</div>
 								)}
 
 								{uploadNotice && (
-									<p className="text-[11px] text-[#cedb9c] bg-[#0f1f19] border  rounded-xl px-3 py-2">
+									<p className="text-[11px] text-[var(--c-accent)] bg-[var(--c-surface-2)] border  rounded-xl px-3 py-2">
 										{uploadNotice}
 									</p>
 								)}
@@ -784,12 +784,12 @@ export function RealmNoteModal({
 							<button
 								type="button"
 								onClick={handleClearAudio}
-								className="text-xs font-medium text-[#9e998c] hover:text-[#edf3d2] transition cursor-pointer"
+								className="text-xs font-medium text-[var(--c-ink-muted)] hover:text-[var(--c-ink)] transition cursor-pointer"
 							>
 								Clear Audio
 							</button>
 						) : (
-							<span className="text-[11px] text-[#7a7569]">By {curatorName}</span>
+							<span className="text-[11px] text-[var(--c-ink-dim)]">By {curatorName}</span>
 						)}
 					</div>
 
@@ -800,7 +800,7 @@ export function RealmNoteModal({
 								stopPreview()
 								onClose()
 							}}
-							className="px-3.5 py-1.5 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border  text-xs font-semibold text-[#e5ebcd] transition cursor-pointer"
+							className="px-3.5 py-1.5 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border  text-xs font-semibold text-[var(--c-ink-body)] transition cursor-pointer"
 						>
 							Cancel
 						</button>
@@ -808,7 +808,7 @@ export function RealmNoteModal({
 							type="button"
 							disabled={!text.trim() || uploading}
 							onClick={handleSave}
-							className="px-4 py-1.5 rounded-full bg-[#cedb9c] text-[#050a08] hover:bg-[#dce7b0] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold transition cursor-pointer"
+							className="px-4 py-1.5 rounded-full bg-[var(--c-accent)] text-[var(--c-bg)] hover:bg-[var(--c-accent-hover)] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold transition cursor-pointer"
 						>
 							Save Note
 						</button>

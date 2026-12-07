@@ -82,7 +82,7 @@ export function MobileBottomBar({ className = '' }: MobileBottomBarProps) {
 					<button
 						type="button"
 						onClick={handleBack}
-						className="size-8.5 rounded-full flex items-center justify-center text-[#cedb9c]/80 hover:text-[#edf3d2] hover:bg-[#cedb9c]/12 active:scale-90 transition-all cursor-pointer"
+						className="size-8.5 rounded-full flex items-center justify-center text-[var(--c-accent)]/80 hover:text-[var(--c-ink)] hover:bg-[var(--c-accent)]/12 active:scale-90 transition-all cursor-pointer"
 						aria-label="Back"
 						title="Back"
 					>
@@ -95,7 +95,7 @@ export function MobileBottomBar({ className = '' }: MobileBottomBarProps) {
 					<button
 						type="button"
 						onClick={handleReload}
-						className="size-8.5 rounded-full flex items-center justify-center text-[#cedb9c]/80 hover:text-[#edf3d2] hover:bg-[#cedb9c]/12 active:scale-90 transition-all cursor-pointer"
+						className="size-8.5 rounded-full flex items-center justify-center text-[var(--c-accent)]/80 hover:text-[var(--c-ink)] hover:bg-[var(--c-accent)]/12 active:scale-90 transition-all cursor-pointer"
 						aria-label="Reload page"
 						title="Reload"
 					>
@@ -122,11 +122,11 @@ export function MobileBottomBar({ className = '' }: MobileBottomBarProps) {
 					<button
 						type="button"
 						onClick={handleHome}
-						className="size-full rounded-full flex items-center justify-center bg-[#0f1f19]/65 hover:bg-[#172e25]/85 active:scale-95 transition-all cursor-pointer group"
+						className="size-full rounded-full flex items-center justify-center bg-[var(--c-surface-2)]/65 hover:bg-[var(--c-surface-3)]/85 active:scale-95 transition-all cursor-pointer group"
 						aria-label="Concord Home"
 						title="Home"
 					>
-						<svg className="size-6 text-[#cedb9c] group-hover:scale-110 transition-transform" viewBox="0 0 100 100" fill="none">
+						<svg className="size-6 text-[var(--c-accent)] group-hover:scale-110 transition-transform" viewBox="0 0 100 100" fill="none">
 							<g transform="translate(10 0)">
 								<path d="M 68 22 A 38 38 0 1 0 68 78" stroke="currentColor" strokeWidth="12" strokeLinecap="round" />
 								<circle cx="50" cy="50" r="16" stroke="currentColor" strokeWidth="10" />
@@ -144,7 +144,7 @@ export function MobileBottomBar({ className = '' }: MobileBottomBarProps) {
 					<a
 						href="/download"
 						onClick={handleDownload}
-						className="size-8.5 rounded-full flex items-center justify-center text-[#cedb9c]/80 hover:text-[#edf3d2] hover:bg-[#cedb9c]/12 active:scale-90 transition-all cursor-pointer"
+						className="size-8.5 rounded-full flex items-center justify-center text-[var(--c-accent)]/80 hover:text-[var(--c-ink)] hover:bg-[var(--c-accent)]/12 active:scale-90 transition-all cursor-pointer"
 						aria-label="Download Concord"
 						title="Download"
 					>
@@ -159,7 +159,7 @@ export function MobileBottomBar({ className = '' }: MobileBottomBarProps) {
 					<a
 						href="#contact"
 						onClick={handleContact}
-						className="size-8.5 rounded-full flex items-center justify-center text-[#cedb9c]/80 hover:text-[#edf3d2] hover:bg-[#cedb9c]/12 active:scale-90 transition-all cursor-pointer"
+						className="size-8.5 rounded-full flex items-center justify-center text-[var(--c-accent)]/80 hover:text-[var(--c-ink)] hover:bg-[var(--c-accent)]/12 active:scale-90 transition-all cursor-pointer"
 						aria-label="Contact Us"
 						title="Contact Us"
 					>

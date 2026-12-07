@@ -314,34 +314,34 @@ export default function DownloadPage() {
 	}
 
 	return (
-		<div className="min-h-screen w-full bg-[#050a08] text-[#edf3d2] selection:bg-[#cedb9c] selection:text-[#050a08]">
+		<div className="min-h-screen w-full bg-[var(--c-bg)] text-[var(--c-ink)] selection:bg-[var(--c-accent)] selection:text-[var(--c-bg)]">
 			{/* Desktop Navigation */}
 			<header className="hidden md:block fixed top-4 sm:top-6 left-0 right-0 z-50 pointer-events-none px-4 sm:px-8 lg:px-12">
 				<div className="max-w-[1400px] mx-auto flex items-center justify-between gap-4">
 					<LiquidLens className="rounded-full px-5 py-2.5 sm:px-6 sm:py-3 pointer-events-auto">
 						<a href="/" className="flex items-center gap-3 hover:opacity-90 transition-opacity">
-							<svg className="w-7 h-7 text-[#cedb9c]" viewBox="0 0 100 100" fill="none">
+							<svg className="w-7 h-7 text-[var(--c-accent)]" viewBox="0 0 100 100" fill="none">
 								<g transform="translate(10 0)">
 									<path d="M 68 22 A 38 38 0 1 0 68 78" stroke="currentColor" strokeWidth="12" strokeLinecap="round" />
 									<circle cx="50" cy="50" r="16" stroke="currentColor" strokeWidth="10" />
 								</g>
 							</svg>
-							<span className="font-bold tracking-tight text-lg sm:text-xl text-[#edf3d2] font-heading">Concord</span>
+							<span className="font-bold tracking-tight text-lg sm:text-xl text-[var(--c-ink)] font-heading">Concord</span>
 						</a>
 					</LiquidLens>
 
 					<LiquidLens className="hidden md:flex rounded-full px-8 py-3 pointer-events-auto">
-						<nav className="flex items-center gap-8 text-sm sm:text-base text-[#cedb9c]/75 font-semibold">
-							<a href="/#features" className="hover:text-[#edf3d2] transition-colors">Chat &amp; Posts</a>
-							<a href="/#spaces" className="hover:text-[#edf3d2] transition-colors">Spaces &amp; Realms</a>
-							<a href="/download" className="text-[#edf3d2] transition-colors">Download</a>
+						<nav className="flex items-center gap-8 text-sm sm:text-base text-[var(--c-accent)]/75 font-semibold">
+							<a href="/#features" className="hover:text-[var(--c-ink)] transition-colors">Chat &amp; Posts</a>
+							<a href="/#spaces" className="hover:text-[var(--c-ink)] transition-colors">Spaces &amp; Realms</a>
+							<a href="/download" className="text-[var(--c-ink)] transition-colors">Download</a>
 						</nav>
 					</LiquidLens>
 
 					<LiquidLens className="hidden md:flex rounded-full p-1.5 sm:p-2 items-center gap-2 pointer-events-auto">
 						<a
 							href="/app"
-							className="px-5 sm:px-6 py-2 sm:py-2.5 text-sm font-bold rounded-full bg-[#cedb9c] text-[#050a08] hover:bg-[#dce8b0] transition-colors"
+							className="px-5 sm:px-6 py-2 sm:py-2.5 text-sm font-bold rounded-full bg-[var(--c-accent)] text-[var(--c-bg)] hover:bg-[var(--c-accent-hover)] transition-colors"
 						>
 							Open Web App
 						</a>
@@ -353,23 +353,23 @@ export default function DownloadPage() {
 			<section className="w-full px-5 sm:px-10 lg:px-16 pt-12 md:pt-40 pb-16">
 				<div className="max-w-3xl mx-auto">
 					<div className="space-y-6 text-center sm:text-left">
-						<h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-[#edf3d2] leading-[1.08] font-heading">
+						<h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-[var(--c-ink)] leading-[1.08] font-heading">
 							{detectedPlatform.isWebHomeScreen
 								? 'Add Concord to your iPhone.'
 								: `Download Concord for ${detectedPlatform.devicePhrase}.`}
 						</h1>
 
-						<p className="text-lg sm:text-xl text-[#cedb9c]/70 leading-relaxed max-w-2xl mx-auto sm:mx-0">
+						<p className="text-lg sm:text-xl text-[var(--c-accent)]/70 leading-relaxed max-w-2xl mx-auto sm:mx-0">
 							Keep your conversations, voice notes, and shared reading together in one calm place.
 						</p>
-						<p className="text-sm font-medium text-[#cedb9c]/45">Version {releaseVersion}</p>
+						<p className="text-sm font-medium text-[var(--c-accent)]/45">Version {releaseVersion}</p>
 
 						<div className="flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-3 pt-2">
 							{detectedPlatform.isWebHomeScreen ? (
 								<button
 									type="button"
 									onClick={() => void handleAddToHomeScreen()}
-									className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-full bg-[#cedb9c] text-[#050a08] font-bold text-base hover:bg-[#dce8b0] transition-colors cursor-pointer"
+									className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-full bg-[var(--c-accent)] text-[var(--c-bg)] font-bold text-base hover:bg-[var(--c-accent-hover)] transition-colors cursor-pointer"
 								>
 									<ShareHomeIcon className="w-4 h-4 shrink-0" />
 									<span>Add to Home Screen</span>
@@ -378,7 +378,7 @@ export default function DownloadPage() {
 								<a
 									href={detectedDownloadUrl}
 									download
-									className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-full bg-[#cedb9c] text-[#050a08] font-bold text-base hover:bg-[#dce8b0] transition-colors"
+									className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-full bg-[var(--c-accent)] text-[var(--c-bg)] font-bold text-base hover:bg-[var(--c-accent-hover)] transition-colors"
 								>
 									<DownloadIcon className="w-4 h-4 shrink-0" />
 									<span>Download for {detectedPlatform.name}</span>
@@ -386,7 +386,7 @@ export default function DownloadPage() {
 							) : (
 								<a
 									href="/app"
-									className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-full bg-[#cedb9c] text-[#050a08] font-bold text-base hover:bg-[#dce8b0] transition-colors"
+									className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-full bg-[var(--c-accent)] text-[var(--c-bg)] font-bold text-base hover:bg-[var(--c-accent-hover)] transition-colors"
 								>
 									<span>Use Concord on the Web</span>
 								</a>
@@ -394,17 +394,17 @@ export default function DownloadPage() {
 
 							<a
 								href="/app"
-								className="w-full sm:w-auto inline-flex items-center justify-center px-8 py-4 rounded-full bg-[#2a241f] hover:bg-[#352d27] text-[#edf3d2] font-semibold text-base transition-colors"
+								className="w-full sm:w-auto inline-flex items-center justify-center px-8 py-4 rounded-full bg-[var(--c-coffee)] hover:bg-[var(--c-coffee-hover)] text-[var(--c-ink)] font-semibold text-base transition-colors"
 							>
 								Open Web App
 							</a>
 						</div>
 
 						{showIosGuide && detectedPlatform.isWebHomeScreen && (
-							<div className="mt-4 rounded-2xl bg-[#0d1c16] p-5 space-y-2 text-sm text-[#cedb9c]/80 text-left">
-								<div className="font-semibold text-[#edf3d2]">How to add Concord to your Home Screen</div>
+							<div className="mt-4 rounded-2xl bg-[var(--c-surface-1)] p-5 space-y-2 text-sm text-[var(--c-accent)]/80 text-left">
+								<div className="font-semibold text-[var(--c-ink)]">How to add Concord to your Home Screen</div>
 								<p>Open Concord in Safari, tap the Share button, then choose Add to Home Screen.</p>
-								<a href="/app" className="inline-block pt-1 font-semibold text-[#cedb9c] hover:underline">
+								<a href="/app" className="inline-block pt-1 font-semibold text-[var(--c-accent)] hover:underline">
 									Open Concord in Safari
 								</a>
 							</div>
@@ -417,10 +417,10 @@ export default function DownloadPage() {
 			<section className="w-full px-5 sm:px-10 lg:px-16 py-12 sm:py-16">
 				<div className="max-w-3xl mx-auto space-y-8">
 					<div className="space-y-2 text-center sm:text-left">
-						<h2 className="text-2xl sm:text-3xl font-bold text-[#edf3d2] font-heading tracking-tight">
+						<h2 className="text-2xl sm:text-3xl font-bold text-[var(--c-ink)] font-heading tracking-tight">
 							Not downloading for this device?
 						</h2>
-						<p className="text-base text-[#cedb9c]/65">
+						<p className="text-base text-[var(--c-accent)]/65">
 							Choose the device you are downloading for below.
 						</p>
 					</div>
@@ -437,23 +437,23 @@ export default function DownloadPage() {
 									aria-checked={checked}
 									onClick={() => handleSelectPlatform(platform.id)}
 									className={`text-left rounded-2xl p-5 flex items-start gap-4 transition-colors cursor-pointer ${
-										checked ? 'bg-[#0f1f19] text-[#edf3d2]' : 'bg-[#08100d] hover:bg-[#0d1814] text-[#cedb9c]/75'
+										checked ? 'bg-[var(--c-surface-2)] text-[var(--c-ink)]' : 'bg-[var(--c-chrome)] hover:bg-[var(--c-surface-1)] text-[var(--c-accent)]/75'
 									}`}
 								>
 									<span
 										className={`mt-0.5 w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition-colors ${
-											checked ? 'bg-[#cedb9c]' : 'bg-[#1a2b24]'
+											checked ? 'bg-[var(--c-accent)]' : 'bg-[var(--c-surface-3)]'
 										}`}
 									>
-										{checked && <span className="w-2 h-2 rounded-full bg-[#050a08]" />}
+										{checked && <span className="w-2 h-2 rounded-full bg-[var(--c-bg)]" />}
 									</span>
 
 									<div className="min-w-0 flex-1 space-y-1">
 										<div className="flex items-center gap-2">
-											<PlatformIcon id={platform.id} className="w-4 h-4 text-[#cedb9c]/70" />
-											<span className="text-base font-bold text-[#edf3d2]">{platform.name}</span>
+											<PlatformIcon id={platform.id} className="w-4 h-4 text-[var(--c-accent)]/70" />
+											<span className="text-base font-bold text-[var(--c-ink)]">{platform.name}</span>
 										</div>
-										<p className="text-sm text-[#cedb9c]/60 leading-snug">{platform.summary}</p>
+										<p className="text-sm text-[var(--c-accent)]/60 leading-snug">{platform.summary}</p>
 									</div>
 								</button>
 							)
@@ -461,8 +461,8 @@ export default function DownloadPage() {
 					</div>
 
 					{/* Architecture Radio Options for Chosen Device */}
-					<div className="rounded-2xl bg-[#08100d] p-5 sm:p-6 space-y-5">
-						<div className="text-sm font-semibold text-[#cedb9c]/80 text-center sm:text-left">
+					<div className="rounded-2xl bg-[var(--c-chrome)] p-5 sm:p-6 space-y-5">
+						<div className="text-sm font-semibold text-[var(--c-accent)]/80 text-center sm:text-left">
 							{chosenPlatform.isWebHomeScreen
 								? 'Concord on iPhone'
 								: `Choose your ${chosenPlatform.name} version`}
@@ -480,22 +480,22 @@ export default function DownloadPage() {
 											aria-checked={checked}
 											onClick={() => setSelectedArchId(arch.id)}
 											className={`w-full text-left rounded-xl px-4 py-3.5 flex items-center gap-3.5 transition-colors cursor-pointer ${
-												checked ? 'bg-[#0f1f19]' : 'bg-[#0b1511] hover:bg-[#0d1a15]'
+												checked ? 'bg-[var(--c-surface-2)]' : 'bg-[var(--c-surface-1)] hover:bg-[var(--c-surface-2)]'
 											}`}
 										>
 											<span
 												className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 ${
-													checked ? 'bg-[#cedb9c]' : 'bg-[#1a2b24]'
+													checked ? 'bg-[var(--c-accent)]' : 'bg-[var(--c-surface-3)]'
 												}`}
 											>
-												{checked && <span className="w-1.5 h-1.5 rounded-full bg-[#050a08]" />}
+												{checked && <span className="w-1.5 h-1.5 rounded-full bg-[var(--c-bg)]" />}
 											</span>
 											<div className="min-w-0 flex-1">
-												<div className="text-sm font-semibold text-[#edf3d2]">{arch.label}</div>
-												<div className="text-xs text-[#cedb9c]/60">{arch.detail}</div>
+												<div className="text-sm font-semibold text-[var(--c-ink)]">{arch.label}</div>
+												<div className="text-xs text-[var(--c-accent)]/60">{arch.detail}</div>
 											</div>
 											{!arch.available && (
-												<span className="text-xs font-medium text-[#cedb9c]/45 shrink-0">Coming soon</span>
+												<span className="text-xs font-medium text-[var(--c-accent)]/45 shrink-0">Coming soon</span>
 											)}
 										</button>
 									)
@@ -509,14 +509,14 @@ export default function DownloadPage() {
 									<button
 										type="button"
 										onClick={() => void handleAddToHomeScreen()}
-										className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-[#cedb9c] text-[#050a08] hover:bg-[#dce8b0] text-sm font-bold transition-colors cursor-pointer"
+										className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-[var(--c-accent)] text-[var(--c-bg)] hover:bg-[var(--c-accent-hover)] text-sm font-bold transition-colors cursor-pointer"
 									>
 										<ShareHomeIcon className="w-4 h-4 shrink-0" />
 										<span>Add to Home Screen</span>
 									</button>
 									<a
 										href="/app"
-										className="w-full sm:w-auto inline-flex items-center justify-center px-7 py-3.5 rounded-full bg-[#2a241f] hover:bg-[#352d27] text-[#edf3d2] text-sm font-semibold transition-colors"
+										className="w-full sm:w-auto inline-flex items-center justify-center px-7 py-3.5 rounded-full bg-[var(--c-coffee)] hover:bg-[var(--c-coffee-hover)] text-[var(--c-ink)] text-sm font-semibold transition-colors"
 									>
 										Open Web App
 									</a>
@@ -525,19 +525,19 @@ export default function DownloadPage() {
 								<a
 									href={chosenDownloadUrl}
 									download
-									className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-[#cedb9c] text-[#050a08] hover:bg-[#dce8b0] text-sm font-bold transition-colors"
+									className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-[var(--c-accent)] text-[var(--c-bg)] hover:bg-[var(--c-accent-hover)] text-sm font-bold transition-colors"
 								>
 									<DownloadIcon className="w-4 h-4 shrink-0" />
 									<span>Download {chosenArch.label}</span>
 								</a>
 							) : (
 								<div className="w-full flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-3 text-center sm:text-left">
-									<span className="text-sm text-[#cedb9c]/65">
+									<span className="text-sm text-[var(--c-accent)]/65">
 										{chosenArch.label} is not available yet. You can use Concord right away in your browser.
 									</span>
 									<a
 										href="/app"
-										className="w-full sm:w-auto inline-flex items-center justify-center px-7 py-3 rounded-full bg-[#cedb9c] text-[#050a08] hover:bg-[#dce8b0] text-sm font-bold transition-colors shrink-0"
+										className="w-full sm:w-auto inline-flex items-center justify-center px-7 py-3 rounded-full bg-[var(--c-accent)] text-[var(--c-bg)] hover:bg-[var(--c-accent-hover)] text-sm font-bold transition-colors shrink-0"
 									>
 										Open Web App
 									</a>
@@ -546,8 +546,8 @@ export default function DownloadPage() {
 						</div>
 
 						{showIosGuide && chosenPlatform.isWebHomeScreen && (
-							<div className="rounded-xl bg-[#0d1c16] p-4 space-y-1.5 text-sm text-[#cedb9c]/80">
-								<div className="font-semibold text-[#edf3d2]">On your iPhone</div>
+							<div className="rounded-xl bg-[var(--c-surface-1)] p-4 space-y-1.5 text-sm text-[var(--c-accent)]/80">
+								<div className="font-semibold text-[var(--c-ink)]">On your iPhone</div>
 								<p>Open Concord in Safari, tap the Share button at the bottom, and choose Add to Home Screen.</p>
 							</div>
 						)}
@@ -556,10 +556,10 @@ export default function DownloadPage() {
 			</section>
 
 			{/* Footer */}
-			<footer className="w-full px-5 sm:px-10 lg:px-16 pt-12 pb-28 md:pb-8 bg-[#050a08] text-[#edf3d2]">
-				<div className="max-w-3xl mx-auto text-sm text-[#cedb9c]/50 flex flex-col sm:flex-row items-center justify-between gap-4">
+			<footer className="w-full px-5 sm:px-10 lg:px-16 pt-12 pb-28 md:pb-8 bg-[var(--c-bg)] text-[var(--c-ink)]">
+				<div className="max-w-3xl mx-auto text-sm text-[var(--c-accent)]/50 flex flex-col sm:flex-row items-center justify-between gap-4">
 					<div>Concord by Dexx Systems</div>
-					<a href="/app" className="text-[#cedb9c]/80 hover:text-[#edf3d2] transition-colors">
+					<a href="/app" className="text-[var(--c-accent)]/80 hover:text-[var(--c-ink)] transition-colors">
 						Open Web App
 					</a>
 				</div>

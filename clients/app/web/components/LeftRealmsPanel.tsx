@@ -42,16 +42,16 @@ export function LeftRealmsPanel({
 	}, [realms, query])
 
 	return (
-		<aside className="h-full flex flex-col bg-[#050a08] select-none pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+		<aside className="h-full flex flex-col bg-[var(--c-bg)] select-none pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
 			{/* Centered Brand Header: Concord Logo + "Realms" Wordmark */}
 			<div className="px-5 pt-6 pb-4 flex flex-col items-center text-center gap-2 shrink-0">
-				<svg className="w-12 h-12 text-[#cedb9c] overflow-visible" viewBox="0 0 100 100" fill="none" aria-label="Concord">
+				<svg className="w-12 h-12 text-[var(--c-accent)] overflow-visible" viewBox="0 0 100 100" fill="none" aria-label="Concord">
 					<g transform="translate(10 0)">
 						<path d="M 68 22 A 38 38 0 1 0 68 78" stroke="currentColor" strokeWidth="12" strokeLinecap="round" />
 						<circle cx="50" cy="50" r="16" stroke="currentColor" strokeWidth="10" />
 					</g>
 				</svg>
-				<h1 className="text-[26px] font-bold tracking-tight text-[#edf3d2] font-heading leading-none">
+				<h1 className="text-[26px] font-bold tracking-tight text-[var(--c-ink)] font-heading leading-none">
 					Realms
 				</h1>
 			</div>
@@ -60,7 +60,7 @@ export function LeftRealmsPanel({
 			<div className="px-4 pb-3.5 shrink-0">
 				<div className="relative">
 					<svg
-						className="w-5 h-5 text-[#9e998c] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"
+						className="w-5 h-5 text-[var(--c-ink-muted)] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"
 						viewBox="0 0 24 24"
 						fill="none"
 						stroke="currentColor"
@@ -74,14 +74,14 @@ export function LeftRealmsPanel({
 						value={query}
 						onChange={(e) => setQuery(e.target.value)}
 						placeholder="Search realms…"
-						className="w-full rounded-full bg-[#2c2621] pl-12 pr-4 py-3 text-[16px] text-[#edf3d2] placeholder:text-[#9e998c] focus:outline-none focus:ring-2 focus:ring-[#cedb9c]/60 transition"
+						className="w-full rounded-full bg-[#2c2621] pl-12 pr-4 py-3 text-[16px] text-[var(--c-ink)] placeholder:text-[var(--c-ink-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--c-accent)]/60 transition"
 					/>
 				</div>
 			</div>
 
 			{/* Large, Prominent Grid View Toggles + Create Realm Button */}
 			<div className="px-4 pb-4 flex items-center gap-2.5 shrink-0">
-				<div className="flex-1 grid grid-cols-3 gap-1.5 rounded-2xl bg-[#050a08] p-1.5">
+				<div className="flex-1 grid grid-cols-3 gap-1.5 rounded-2xl bg-[var(--c-bg)] p-1.5">
 					<button
 						type="button"
 						title="Orbs Grid"
@@ -92,8 +92,8 @@ export function LeftRealmsPanel({
 						}}
 						className={`py-2.5 rounded-xl flex items-center justify-center transition cursor-pointer ${
 							viewMode === 'grid-visual'
-								? 'bg-[#2f2923] text-[#edf3d2] shadow-sm'
-								: 'text-[#9e998c] hover:text-[#e5ebcd]'
+								? 'bg-[var(--c-coffee)] text-[var(--c-ink)] shadow-sm'
+								: 'text-[var(--c-ink-muted)] hover:text-[var(--c-ink-body)]'
 						}`}
 					>
 						<svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -119,8 +119,8 @@ export function LeftRealmsPanel({
 						}}
 						className={`py-2.5 rounded-xl flex items-center justify-center transition cursor-pointer ${
 							viewMode === 'grid-titled'
-								? 'bg-[#2f2923] text-[#edf3d2] shadow-sm'
-								: 'text-[#9e998c] hover:text-[#e5ebcd]'
+								? 'bg-[var(--c-coffee)] text-[var(--c-ink)] shadow-sm'
+								: 'text-[var(--c-ink-muted)] hover:text-[var(--c-ink-body)]'
 						}`}
 					>
 						<svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -141,8 +141,8 @@ export function LeftRealmsPanel({
 						}}
 						className={`py-2.5 rounded-xl flex items-center justify-center transition cursor-pointer ${
 							viewMode === 'list'
-								? 'bg-[#2f2923] text-[#edf3d2] shadow-sm'
-								: 'text-[#9e998c] hover:text-[#e5ebcd]'
+								? 'bg-[var(--c-coffee)] text-[var(--c-ink)] shadow-sm'
+								: 'text-[var(--c-ink-muted)] hover:text-[var(--c-ink-body)]'
 						}`}
 					>
 						<svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
@@ -162,7 +162,7 @@ export function LeftRealmsPanel({
 							hapticTap()
 							onCreateRealm()
 						}}
-						className="w-12 h-12 rounded-2xl bg-[#0f1f19] hover:bg-[#152a22] text-[#f2fbd0] flex items-center justify-center transition cursor-pointer shrink-0"
+						className="w-12 h-12 rounded-2xl bg-[var(--c-surface-2)] hover:bg-[var(--c-surface-3)] text-[var(--c-ink)] flex items-center justify-center transition cursor-pointer shrink-0"
 					>
 						<svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
 							<line x1="12" y1="5" x2="12" y2="19" />
@@ -189,8 +189,8 @@ export function LeftRealmsPanel({
 									}}
 									className={`relative aspect-square rounded-2xl p-2 flex items-center justify-center transition-all cursor-pointer ${
 										active
-											? 'bg-[#0f1f19] hover:bg-[#152a22]'
-											: 'bg-[#2a241f] hover:bg-[#332c26]'
+											? 'bg-[var(--c-surface-2)] hover:bg-[var(--c-surface-3)]'
+											: 'bg-[var(--c-coffee)] hover:bg-[#332c26]'
 									}`}
 								>
 									<img
@@ -199,7 +199,7 @@ export function LeftRealmsPanel({
 										className="w-12 h-12 rounded-full object-cover"
 									/>
 									{realm.unreadCount ? (
-										<span className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-[#cedb9c]" />
+										<span className="absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-[var(--c-accent)]" />
 									) : null}
 								</button>
 							)
@@ -221,14 +221,14 @@ export function LeftRealmsPanel({
 									}}
 									className={`group relative rounded-2xl p-4 flex flex-col items-center justify-center gap-3 text-center transition-all duration-200 cursor-pointer focus:outline-none ${
 										active
-											? 'bg-[#0f1f19] hover:bg-[#152a22]'
-											: 'bg-[#2a241f] hover:bg-[#332c26]'
+											? 'bg-[var(--c-surface-2)] hover:bg-[var(--c-surface-3)]'
+											: 'bg-[var(--c-coffee)] hover:bg-[#332c26]'
 									}`}
 								>
 									{realm.unreadCount ? (
 										<span
 											aria-label={`${realm.unreadCount} unread`}
-											className="absolute top-3 right-3 w-2 h-2 rounded-full bg-[#cedb9c]"
+											className="absolute top-3 right-3 w-2 h-2 rounded-full bg-[var(--c-accent)]"
 										/>
 									) : null}
 
@@ -241,7 +241,7 @@ export function LeftRealmsPanel({
 										{realm.note ? (
 											<span
 												title={`Note: ${realm.note.text}`}
-												className="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-[#cedb9c] ring-2 ring-[#2a241f]"
+												className="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-[var(--c-accent)] ring-2 ring-[var(--c-coffee)]"
 											/>
 										) : null}
 									</div>
@@ -249,12 +249,12 @@ export function LeftRealmsPanel({
 									<div className="w-full space-y-0.5">
 										<div
 											className={`text-[14px] font-semibold truncate transition ${
-												active ? 'text-[#edf3d2]' : 'text-[#e5ebcd]'
+												active ? 'text-[var(--c-ink)]' : 'text-[var(--c-ink-body)]'
 											}`}
 										>
 											{realm.name}
 										</div>
-										<div className="text-[12px] text-[#9e998c] truncate">
+										<div className="text-[12px] text-[var(--c-ink-muted)] truncate">
 											{realm.isDirect ? 'Direct' : `${realm.spaces.length} spaces`}
 										</div>
 									</div>
@@ -278,8 +278,8 @@ export function LeftRealmsPanel({
 									}}
 									className={`w-full flex items-center gap-3.5 px-3 py-2.5 rounded-2xl transition cursor-pointer text-left ${
 										active
-											? 'bg-[#0f1f19] hover:bg-[#152a22] text-[#edf3d2]'
-											: 'bg-transparent hover:bg-[#2a241f] text-[#e5ebcd]'
+											? 'bg-[var(--c-surface-2)] hover:bg-[var(--c-surface-3)] text-[var(--c-ink)]'
+											: 'bg-transparent hover:bg-[var(--c-coffee)] text-[var(--c-ink-body)]'
 									}`}
 								>
 									<img
@@ -288,13 +288,13 @@ export function LeftRealmsPanel({
 										className="w-11 h-11 rounded-full object-cover shrink-0"
 									/>
 									<div className="min-w-0 flex-1">
-										<div className="text-[15px] font-semibold truncate text-[#edf3d2]">{realm.name}</div>
-										<div className="text-[13px] text-[#9e998c] truncate">
+										<div className="text-[15px] font-semibold truncate text-[var(--c-ink)]">{realm.name}</div>
+										<div className="text-[13px] text-[var(--c-ink-muted)] truncate">
 											{realm.isDirect ? 'Direct' : `${realm.spaces.length} spaces`}
 										</div>
 									</div>
 									{realm.unreadCount ? (
-										<span className="text-[12px] font-semibold text-[#cedb9c] shrink-0">
+										<span className="text-[12px] font-semibold text-[var(--c-accent)] shrink-0">
 											{realm.unreadCount}
 										</span>
 									) : null}
@@ -308,7 +308,7 @@ export function LeftRealmsPanel({
 			{/* Bottom Row: Sign In + Settings Button */}
 			<div className="px-4 py-3.5 flex items-center gap-2.5 shrink-0">
 				{session ? (
-					<div className="flex-1 min-w-0 flex items-center justify-between gap-2 rounded-full bg-[#2a241f] pl-2 pr-3 py-1.5">
+					<div className="flex-1 min-w-0 flex items-center justify-between gap-2 rounded-full bg-[var(--c-coffee)] pl-2 pr-3 py-1.5">
 						<a
 							href={`${CONCORD_CONFIG.idUrl}/profile`}
 							target="_blank"
@@ -322,21 +322,21 @@ export function LeftRealmsPanel({
 									className="w-9 h-9 rounded-full object-cover shrink-0"
 								/>
 							) : (
-								<div className="w-9 h-9 rounded-full bg-[#0f1f19] flex items-center justify-center text-[14px] font-bold text-[#cedb9c] shrink-0">
+								<div className="w-9 h-9 rounded-full bg-[var(--c-surface-2)] flex items-center justify-center text-[14px] font-bold text-[var(--c-accent)] shrink-0">
 									{session.user.display_name?.[0] || session.user.username?.[0]}
 								</div>
 							)}
 							<div className="min-w-0">
-								<div className="text-[14px] font-semibold text-[#edf3d2] truncate">
+								<div className="text-[14px] font-semibold text-[var(--c-ink)] truncate">
 									{session.user.display_name}
 								</div>
-								<div className="text-[12px] text-[#9e998c] truncate">@{session.user.username}</div>
+								<div className="text-[12px] text-[var(--c-ink-muted)] truncate">@{session.user.username}</div>
 							</div>
 						</a>
 						<button
 							type="button"
 							onClick={onSignOut}
-							className="text-[12px] font-semibold text-[#9e998c] hover:text-[#edf3d2] px-2 py-1 transition cursor-pointer shrink-0"
+							className="text-[12px] font-semibold text-[var(--c-ink-muted)] hover:text-[var(--c-ink)] px-2 py-1 transition cursor-pointer shrink-0"
 						>
 							Out
 						</button>
@@ -348,7 +348,7 @@ export function LeftRealmsPanel({
 							hapticTap()
 							onSignIn()
 						}}
-						className="flex-1 py-3.5 px-5 rounded-full bg-[#cedb9c] text-[#1d1916] hover:bg-[#dce7b0] text-[15px] font-bold transition cursor-pointer"
+						className="flex-1 py-3.5 px-5 rounded-full bg-[var(--c-accent)] text-[var(--c-coffee-deep)] hover:bg-[var(--c-accent-hover)] text-[15px] font-bold transition cursor-pointer"
 					>
 						Sign in
 					</button>
@@ -362,7 +362,7 @@ export function LeftRealmsPanel({
 					}}
 					aria-label="Settings"
 					title="Settings"
-					className="w-12 h-12 rounded-full bg-[#2a241f] hover:bg-[#352e28] text-[#e5ebcd] flex items-center justify-center transition cursor-pointer shrink-0"
+					className="w-12 h-12 rounded-full bg-[var(--c-coffee)] hover:bg-[#352e28] text-[var(--c-ink-body)] flex items-center justify-center transition cursor-pointer shrink-0"
 				>
 					<svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
 						<circle cx="12" cy="12" r="3" />

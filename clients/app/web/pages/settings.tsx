@@ -70,28 +70,28 @@ export default function SettingsPage() {
 	}
 
 	return (
-		<div className="min-h-[100dvh] w-full bg-[#050a08] text-[#e5ebcd] flex flex-col pt-[env(safe-area-inset-top)] pb-[max(2rem,env(safe-area-inset-bottom))] select-none">
+		<div className="min-h-[100dvh] w-full bg-[var(--c-bg)] text-[var(--c-ink-body)] flex flex-col pt-[env(safe-area-inset-top)] pb-[max(2rem,env(safe-area-inset-bottom))] select-none">
 			<header className="px-5 pt-4 pb-3 flex items-center justify-between max-w-xl w-full mx-auto">
 				<button
 					type="button"
 					onClick={handleBack}
-					className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[#0f1f19] hover:bg-[#152a22] text-[14px] font-semibold text-[#edf3d2] transition cursor-pointer"
+					className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-[var(--c-surface-2)] hover:bg-[var(--c-surface-3)] text-[14px] font-semibold text-[var(--c-ink)] transition cursor-pointer"
 				>
 					<svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
 						<polyline points="15 18 9 12 15 6" />
 					</svg>
 					<span>Back</span>
 				</button>
-				<h1 className="text-[20px] font-bold text-[#edf3d2] font-heading">Settings</h1>
+				<h1 className="text-[20px] font-bold text-[var(--c-ink)] font-heading">Settings</h1>
 				<div className="w-16" />
 			</header>
 
 			<main className="flex-1 px-5 pt-4 max-w-xl w-full mx-auto space-y-6">
 				{/* Account Section */}
 				<section className="space-y-2.5">
-					<div className="text-[12px] font-semibold text-[#9e998c] px-1">Account</div>
+					<div className="text-[12px] font-semibold text-[var(--c-ink-muted)] px-1">Account</div>
 					{session ? (
-						<div className="rounded-3xl bg-[#08100d] p-4 space-y-3">
+						<div className="rounded-3xl bg-[var(--c-chrome)] p-4 space-y-3">
 							<div className="flex items-center gap-3.5">
 								{session.user.avatar_url ? (
 									<img
@@ -100,15 +100,15 @@ export default function SettingsPage() {
 										className="w-12 h-12 rounded-full object-cover shrink-0"
 									/>
 								) : (
-									<div className="w-12 h-12 rounded-full bg-[#0f1f19] flex items-center justify-center text-[16px] font-bold text-[#cedb9c] shrink-0">
+									<div className="w-12 h-12 rounded-full bg-[var(--c-surface-2)] flex items-center justify-center text-[16px] font-bold text-[var(--c-accent)] shrink-0">
 										{session.user.display_name?.[0] || session.user.username?.[0]}
 									</div>
 								)}
 								<div className="min-w-0 flex-1">
-									<div className="text-[16px] font-bold text-[#edf3d2] truncate">
+									<div className="text-[16px] font-bold text-[var(--c-ink)] truncate">
 										{session.user.display_name}
 									</div>
-									<div className="text-[13px] text-[#9e998c] truncate">@{session.user.username}</div>
+									<div className="text-[13px] text-[var(--c-ink-muted)] truncate">@{session.user.username}</div>
 								</div>
 							</div>
 
@@ -117,7 +117,7 @@ export default function SettingsPage() {
 									href="https://id.dexx.systems/profile"
 									target="_blank"
 									rel="noopener noreferrer"
-									className="flex-1 text-center py-2.5 px-4 rounded-2xl bg-[#0f1f19] hover:bg-[#152a22] text-[14px] font-semibold text-[#edf3d2] transition"
+									className="flex-1 text-center py-2.5 px-4 rounded-2xl bg-[var(--c-surface-2)] hover:bg-[var(--c-surface-3)] text-[14px] font-semibold text-[var(--c-ink)] transition"
 								>
 									Manage Concord ID
 								</a>
@@ -130,7 +130,7 @@ export default function SettingsPage() {
 										appToast.success('Signed out')
 										navigate('/')
 									}}
-									className="py-2.5 px-4 rounded-2xl bg-[#0f1f19] hover:bg-red-500/20 text-[14px] font-semibold text-red-400 transition cursor-pointer"
+									className="py-2.5 px-4 rounded-2xl bg-[var(--c-surface-2)] hover:bg-red-500/20 text-[14px] font-semibold text-red-400 transition cursor-pointer"
 								>
 									Sign out
 								</button>
@@ -143,7 +143,7 @@ export default function SettingsPage() {
 								hapticTap()
 								startSignIn()
 							}}
-							className="w-full py-3.5 px-5 rounded-full bg-[#cedb9c] text-[#050a08] hover:bg-[#dce7b0] text-[15px] font-bold transition cursor-pointer"
+							className="w-full py-3.5 px-5 rounded-full bg-[var(--c-accent)] text-[var(--c-bg)] hover:bg-[var(--c-accent-hover)] text-[15px] font-bold transition cursor-pointer"
 						>
 							Sign in with Concord ID
 						</button>
@@ -152,8 +152,8 @@ export default function SettingsPage() {
 
 				{/* Realms View Mode */}
 				<section className="space-y-2.5">
-					<div className="text-[12px] font-semibold text-[#9e998c] px-1">Default Realms Layout</div>
-					<div className="grid grid-cols-3 gap-2 rounded-2xl bg-[#08100d] p-1.5">
+					<div className="text-[12px] font-semibold text-[var(--c-ink-muted)] px-1">Default Realms Layout</div>
+					<div className="grid grid-cols-3 gap-2 rounded-2xl bg-[var(--c-chrome)] p-1.5">
 						{(
 							[
 								{ id: 'grid-visual', label: 'Orbs' },
@@ -167,8 +167,8 @@ export default function SettingsPage() {
 								onClick={() => handleChangeViewMode(opt.id)}
 								className={`py-2.5 rounded-xl text-[14px] font-semibold transition cursor-pointer ${
 									viewMode === opt.id
-										? 'bg-[#cedb9c] text-[#050a08]'
-										: 'text-[#9e998c] hover:text-[#edf3d2]'
+										? 'bg-[var(--c-accent)] text-[var(--c-bg)]'
+										: 'text-[var(--c-ink-muted)] hover:text-[var(--c-ink)]'
 								}`}
 							>
 								{opt.label}
@@ -179,12 +179,12 @@ export default function SettingsPage() {
 
 				{/* System Notifications */}
 				<section className="space-y-2.5">
-					<div className="text-[12px] font-semibold text-[#9e998c] px-1">Notifications</div>
-					<div className="rounded-3xl bg-[#08100d] p-4 space-y-3">
+					<div className="text-[12px] font-semibold text-[var(--c-ink-muted)] px-1">Notifications</div>
+					<div className="rounded-3xl bg-[var(--c-chrome)] p-4 space-y-3">
 						<div className="flex items-center justify-between gap-3">
 							<div>
-								<div className="text-[15px] font-semibold text-[#edf3d2]">System notifications</div>
-								<div className="text-[13px] text-[#9e998c]">
+								<div className="text-[15px] font-semibold text-[var(--c-ink)]">System notifications</div>
+								<div className="text-[13px] text-[var(--c-ink-muted)]">
 									Alert when messages arrive in the background
 								</div>
 							</div>
@@ -193,8 +193,8 @@ export default function SettingsPage() {
 								onClick={() => void handleToggleNotifications()}
 								className={`px-4 py-2 rounded-full text-[13px] font-bold transition cursor-pointer shrink-0 ${
 									notifEnabled && notifGranted
-										? 'bg-[#cedb9c] text-[#050a08]'
-										: 'bg-[#0f1f19] text-[#edf3d2] hover:bg-[#152a22]'
+										? 'bg-[var(--c-accent)] text-[var(--c-bg)]'
+										: 'bg-[var(--c-surface-2)] text-[var(--c-ink)] hover:bg-[var(--c-surface-3)]'
 								}`}
 							>
 								{notifEnabled && notifGranted ? 'On' : 'Enable'}
@@ -213,7 +213,7 @@ export default function SettingsPage() {
 									})
 									if (ok) appToast.success('Test notification sent')
 								}}
-								className="w-full py-2.5 rounded-2xl bg-[#0f1f19] hover:bg-[#152a22] text-[13px] font-semibold text-[#e5ebcd] transition cursor-pointer"
+								className="w-full py-2.5 rounded-2xl bg-[var(--c-surface-2)] hover:bg-[var(--c-surface-3)] text-[13px] font-semibold text-[var(--c-ink-body)] transition cursor-pointer"
 							>
 								Send test notification
 							</button>
@@ -223,10 +223,10 @@ export default function SettingsPage() {
 
 				{/* App Version */}
 				<section className="space-y-2.5">
-					<div className="text-[12px] font-semibold text-[#9e998c] px-1">About</div>
-					<div className="rounded-3xl bg-[#08100d] px-4 py-3.5 flex items-center justify-between text-[15px]">
-						<span className="font-semibold text-[#edf3d2]">Version</span>
-						<span className="text-[14px] text-[#9e998c]">Concord {tauriConfig.version}</span>
+					<div className="text-[12px] font-semibold text-[var(--c-ink-muted)] px-1">About</div>
+					<div className="rounded-3xl bg-[var(--c-chrome)] px-4 py-3.5 flex items-center justify-between text-[15px]">
+						<span className="font-semibold text-[var(--c-ink)]">Version</span>
+						<span className="text-[14px] text-[var(--c-ink-muted)]">Concord {tauriConfig.version}</span>
 					</div>
 				</section>
 			</main>
