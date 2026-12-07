@@ -329,6 +329,42 @@ export interface ApiMemberRecord {
 	user?: ApiUserLookup | null
 }
 
+export interface ApiPendingInvite {
+	realm_id: string
+	is_curator: boolean
+	status: string
+	invited_at?: string | null
+	realm?: {
+		id: string
+		name: string
+		slug: string
+		description?: string | null
+		icon_url?: string | null
+		banner_url?: string | null
+	} | null
+}
+
+export async function fetchPendingInvites(): Promise<ApiPendingInvite[]> {
+	const res = await gatewayRequest<ApiPendingInvite[] | { data?: ApiPendingInvite[] }>('GET', '/api/v1/invites')
+	return unwrapList(res)
+}
+
+export async function acceptRealmInvite(realmId: string): Promise<{ accepted: boolean; realm?: ApiRealm }> {
+	return gatewayRequest<{ accepted: boolean; realm?: ApiRealm }>(
+		'POST',
+		`/api/v1/invites/${encodeURIComponent(realmId)}/accept`,
+		{ body: {} },
+	)
+}
+
+export async function declineRealmInvite(realmId: string): Promise<{ declined: boolean }> {
+	return gatewayRequest<{ declined: boolean }>(
+		'POST',
+		`/api/v1/invites/${encodeURIComponent(realmId)}/decline`,
+		{ body: {} },
+	)
+}
+
 export async function lookupUserByUsername(username: string): Promise<ApiUserLookup | null> {
 	const clean = username.trim().replace(/^@/, '')
 	if (!clean) return null

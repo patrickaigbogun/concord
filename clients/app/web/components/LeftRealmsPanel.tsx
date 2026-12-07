@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react'
+import type { ApiPendingInvite } from '../../lib/api'
 import type { ConcordSession } from '../../lib/auth'
 import { CONCORD_CONFIG } from '../../lib/config'
 import { hapticTap } from '../../lib/haptics'
 import type { Realm, RoomViewMode } from '../../lib/types'
+import { safeMediaUrl } from '../../lib/url'
 
 interface LeftRealmsPanelProps {
 	realms: Realm[]
@@ -12,6 +14,9 @@ interface LeftRealmsPanelProps {
 	onSelectRealm: (realmId: string) => void
 	onCreateRealm?: () => void
 	onOpenSettings?: () => void
+	pendingInvites?: ApiPendingInvite[]
+	onAcceptInvite?: (realmId: string) => void
+	onDeclineInvite?: (realmId: string) => void
 	session: ConcordSession | null
 	onSignIn: () => void
 	onSignOut: () => void
@@ -25,9 +30,11 @@ export function LeftRealmsPanel({
 	onSelectRealm,
 	onCreateRealm,
 	onOpenSettings,
+	pendingInvites = [],
+	onAcceptInvite,
+	onDeclineInvite,
 	session,
 	onSignIn,
-	onSignOut,
 }: LeftRealmsPanelProps) {
 	const [query, setQuery] = useState('')
 
@@ -174,6 +181,69 @@ export function LeftRealmsPanel({
 
 			{/* Realms Grid */}
 			<div className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pt-2 pb-6">
+				{/* Pending Realm Invites Inbox */}
+				{pendingInvites.length > 0 && (
+					<div className="mb-4 space-y-2">
+						<div className="text-[12px] font-semibold text-[var(--c-accent)] px-1">
+							Invites ({pendingInvites.length})
+						</div>
+						{pendingInvites.map((inv) => {
+							const rName = inv.realm?.name || 'Realm'
+							const cover = safeMediaUrl(inv.realm?.banner_url || inv.realm?.icon_url)
+							return (
+								<div
+									key={inv.realm_id}
+									className="rounded-2xl bg-[var(--c-surface-2)] p-3 space-y-2.5"
+								>
+									<div className="flex items-center gap-2.5 min-w-0">
+										{cover ? (
+											<img
+												src={cover}
+												alt={rName}
+												className="w-9 h-9 rounded-full object-cover shrink-0"
+											/>
+										) : (
+											<div className="w-9 h-9 rounded-full bg-[var(--c-coffee)] text-[var(--c-ink)] flex items-center justify-center text-[13px] font-bold shrink-0">
+												{rName[0]?.toUpperCase() || 'R'}
+											</div>
+										)}
+										<div className="min-w-0">
+											<div className="text-[14px] font-semibold text-[var(--c-ink)] truncate">
+												{rName}
+											</div>
+											<div className="text-[11px] text-[var(--c-ink-muted)] truncate">
+												Invited as {inv.is_curator ? 'Curator' : 'Member'}
+											</div>
+										</div>
+									</div>
+									<div className="flex items-center gap-2">
+										<button
+											type="button"
+											onClick={() => {
+												hapticTap()
+												onAcceptInvite?.(inv.realm_id)
+											}}
+											className="flex-1 py-1.5 rounded-xl bg-[var(--c-accent)] text-[var(--c-bg)] hover:bg-[var(--c-accent-hover)] text-[12px] font-bold transition cursor-pointer"
+										>
+											Accept
+										</button>
+										<button
+											type="button"
+											onClick={() => {
+												hapticTap()
+												onDeclineInvite?.(inv.realm_id)
+											}}
+											className="flex-1 py-1.5 rounded-xl bg-[var(--c-coffee)] hover:bg-[var(--c-coffee-hover)] text-[var(--c-ink-body)] text-[12px] font-semibold transition cursor-pointer"
+										>
+											Decline
+										</button>
+									</div>
+								</div>
+							)
+						})}
+					</div>
+				)}
+
 				{viewMode === 'grid-visual' && (
 					<div className="grid grid-cols-3 gap-3 p-0.5">
 						{filtered.map((realm) => {

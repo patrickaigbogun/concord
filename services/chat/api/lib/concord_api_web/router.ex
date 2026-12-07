@@ -25,6 +25,11 @@ defmodule ConcordApiWeb.Router do
     resources "/users", UserController, only: [:create, :show]
     get "/users/by-username/:username", UserController, :by_username
 
+    # Invites
+    get "/invites", RealmController, :my_invites
+    post "/invites/:id/accept", RealmController, :accept_invite
+    post "/invites/:id/decline", RealmController, :decline_invite
+
     # Realms
     resources "/realms", RealmController, only: [:index, :create, :show, :update]
     post "/realms/:id/join", RealmController, :join

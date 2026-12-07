@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from '@dex/router/client'
 import { clearSession, getSession, startSignIn, type ConcordSession } from '../../lib/auth'
+import { clearWorkspaceSnapshot } from '../../lib/stateSnapshot'
 import { hapticTap } from '../../lib/haptics'
 import {
 	getNotificationsEnabledPref,
@@ -237,6 +238,7 @@ export default function SettingsPage() {
 							type="button"
 							onClick={() => {
 								hapticTap()
+								clearWorkspaceSnapshot(session.user.id)
 								clearSession()
 								setSession(null)
 								appToast.success('Logged out')

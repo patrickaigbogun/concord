@@ -3,12 +3,15 @@ import { useNavigate, useQuery } from '@dex/router/client'
 import { replaceEmojiShortcodes } from '../../lib/emoji'
 import {
 	ApiError,
+	acceptRealmInvite,
 	addReaction,
 	createRealm,
 	createSpace,
+	declineRealmInvite,
 	fetchFiles,
 	fetchMedia,
 	fetchMessages,
+	fetchPendingInvites,
 	fetchRealms,
 	fetchSpaces,
 	joinSpace,
@@ -17,9 +20,15 @@ import {
 	updateSpaceIdentity,
 	type ApiFileAsset,
 	type ApiMessage,
+	type ApiPendingInvite,
 	type ApiRealm,
 	type ApiSpace,
 } from '../../lib/api'
+import {
+	clearWorkspaceSnapshot,
+	loadWorkspaceSnapshot,
+	saveWorkspaceSnapshot,
+} from '../../lib/stateSnapshot'
 import {
 	clearSession,
 	getSession,
@@ -287,7 +296,12 @@ function shouldIgnorePaneSwipe(target: EventTarget | null, boundary: HTMLElement
 export default function ConcordAppPage() {
 	const navigate = useNavigate()
 	const query = useQuery()
-	const [session, setSession] = useState<ConcordSession | null>(null)
+	const [initialBoot] = useState(() => {
+		const s = getSession()
+		const snap = s?.user?.id ? loadWorkspaceSnapshot(s.user.id) : null
+		return { session: s, snap }
+	})
+	const [session, setSession] = useState<ConcordSession | null>(() => initialBoot.session)
 	const [viewMode, setViewMode] = useState<RoomViewMode>(() => {
 		if (typeof window === 'undefined') return 'grid-visual'
 		const saved = localStorage.getItem(VIEW_MODE_KEY)
@@ -297,13 +311,17 @@ export default function ConcordAppPage() {
 	const [settingsOpen, setSettingsOpen] = useState(false)
 	const [demoMode, setDemoMode] = useState(false)
 	const [loadingRealms, setLoadingRealms] = useState(false)
-	const [realms, setRealms] = useState<Realm[]>([])
-	const [activeRealmId, setActiveRealmId] = useState('')
-	const [activeSpaceId, setActiveSpaceId] = useState('')
+	const [realms, setRealms] = useState<Realm[]>(() => initialBoot.snap?.realms || [])
+	const [activeRealmId, setActiveRealmId] = useState(() => initialBoot.snap?.activeRealmId || '')
+	const [activeSpaceId, setActiveSpaceId] = useState(() => initialBoot.snap?.activeSpaceId || '')
 
-	const [messagesBySpace, setMessagesBySpace] = useState<Record<string, ChatMessage[]>>({})
+	const [messagesBySpace, setMessagesBySpace] = useState<Record<string, ChatMessage[]>>(
+		() => initialBoot.snap?.messagesBySpace || {}
+	)
 	const [filesBySpace, setFilesBySpace] = useState<Record<string, FileAsset[]>>({})
 	const [personasBySpace, setPersonasBySpace] = useState<Record<string, SpacePersonaState>>({})
+	const [pendingInvites, setPendingInvites] = useState<ApiPendingInvite[]>([])
+	const [syncTick, setSyncTick] = useState(0)
 
 	const enterDemoMode = () => {
 		setDemoMode(true)
@@ -478,13 +496,23 @@ export default function ConcordAppPage() {
 				if (!cancelled) {
 					const qRealm = query.get('realm')
 					const qSpace = query.get('space')
-					const matchedRealm = (qRealm && hydrated.find((r) => r.id === qRealm || r.slug === qRealm)) || hydrated[0]
-					const matchedSpace =
-						(qSpace && matchedRealm.spaces.find((s) => s.id === qSpace || s.slug === qSpace)) ||
-						matchedRealm.spaces[0]
 					setRealms(hydrated)
-					setActiveRealmId(matchedRealm.id)
-					setActiveSpaceId(matchedSpace?.id || '')
+					setActiveRealmId((prevRealmId) => {
+						const byQuery = qRealm && hydrated.find((r) => r.id === qRealm || r.slug === qRealm)
+						if (byQuery) return byQuery.id
+						const kept = prevRealmId && hydrated.find((r) => r.id === prevRealmId)
+						return kept ? kept.id : hydrated[0].id
+					})
+					setActiveSpaceId((prevSpaceId) => {
+						const targetRealm =
+							(qRealm && hydrated.find((r) => r.id === qRealm || r.slug === qRealm)) ||
+							hydrated.find((r) => r.spaces.some((s) => s.id === prevSpaceId)) ||
+							hydrated[0]
+						const byQuery = qSpace && targetRealm.spaces.find((s) => s.id === qSpace || s.slug === qSpace)
+						if (byQuery) return byQuery.id
+						const kept = prevSpaceId && targetRealm.spaces.find((s) => s.id === prevSpaceId)
+						return kept ? kept.id : targetRealm.spaces[0]?.id || ''
+					})
 				}
 			} catch (err) {
 				if (!cancelled) {
@@ -498,7 +526,70 @@ export default function ConcordAppPage() {
 		return () => {
 			cancelled = true
 		}
-	}, [session?.access_token, session?.user.username])
+	}, [session?.access_token, session?.user.username, syncTick])
+
+	// Fetch pending Realm invites on boot & resume
+	useEffect(() => {
+		if (!session?.access_token || session.user.username.toLowerCase() === 'demo') {
+			setPendingInvites([])
+			return
+		}
+		let cancelled = false
+		fetchPendingInvites()
+			.then((list) => {
+				if (!cancelled) setPendingInvites(list)
+			})
+			.catch(() => {})
+		return () => {
+			cancelled = true
+		}
+	}, [session?.access_token, session?.user.username, syncTick])
+
+	// Silently refresh workspace & invites when returning from background
+	useEffect(() => {
+		if (typeof document === 'undefined' || !session?.access_token) return
+		const onVisible = () => {
+			if (document.visibilityState === 'visible') {
+				setSyncTick((n) => n + 1)
+			}
+		}
+		document.addEventListener('visibilitychange', onVisible)
+		return () => document.removeEventListener('visibilitychange', onVisible)
+	}, [session?.access_token])
+
+	// Persist local workspace snapshot for instant 0ms resume on next launch
+	useEffect(() => {
+		if (!session?.user.id || demoMode || realms.length === 0) return
+		saveWorkspaceSnapshot(session.user.id, {
+			realms,
+			activeRealmId,
+			activeSpaceId,
+			messagesBySpace,
+		})
+	}, [session?.user.id, demoMode, realms, activeRealmId, activeSpaceId, messagesBySpace])
+
+	const handleAcceptInvite = async (realmId: string) => {
+		try {
+			const res = await acceptRealmInvite(realmId)
+			setPendingInvites((prev) => prev.filter((inv) => inv.realm_id !== realmId))
+			showToast(`Joined ${res.realm?.name || 'Realm'}`, 'success')
+			setSyncTick((n) => n + 1)
+			setActiveRealmId(realmId)
+			setMobilePane('center')
+		} catch (err) {
+			showToast(err instanceof Error ? err.message : 'Could not accept invite', 'error')
+		}
+	}
+
+	const handleDeclineInvite = async (realmId: string) => {
+		try {
+			await declineRealmInvite(realmId)
+			setPendingInvites((prev) => prev.filter((inv) => inv.realm_id !== realmId))
+			showToast('Invite declined')
+		} catch (err) {
+			showToast(err instanceof Error ? err.message : 'Could not decline invite', 'error')
+		}
+	}
 
 	// Hydrate active Space messages and files when live
 	useEffect(() => {
@@ -1151,9 +1242,13 @@ export default function ConcordAppPage() {
 					onSelectRealm={handleSelectRealm}
 					onCreateRealm={() => setCreateRealmOpen(true)}
 					onOpenSettings={() => navigate('/settings')}
+					pendingInvites={pendingInvites}
+					onAcceptInvite={(realmId) => void handleAcceptInvite(realmId)}
+					onDeclineInvite={(realmId) => void handleDeclineInvite(realmId)}
 					session={session}
 					onSignIn={() => startSignIn()}
 					onSignOut={() => {
+						clearWorkspaceSnapshot(session?.user.id)
 						clearSession()
 						setSession(null)
 						exitToBlankState()
@@ -1193,6 +1288,45 @@ export default function ConcordAppPage() {
 									: 'Create your first Realm to start writing and sharing.'}
 							</p>
 						</div>
+						{!loadingRealms && pendingInvites.length > 0 && (
+							<div className="w-full max-w-xs space-y-2 text-left">
+								<div className="text-[12px] font-semibold text-[var(--c-accent)] text-center">
+									You have {pendingInvites.length} pending {pendingInvites.length === 1 ? 'invite' : 'invites'}
+								</div>
+								{pendingInvites.map((inv) => (
+									<div
+										key={inv.realm_id}
+										className="rounded-2xl bg-[var(--c-surface-2)] p-3 flex items-center justify-between gap-2.5"
+									>
+										<div className="min-w-0">
+											<div className="text-[14px] font-semibold text-[var(--c-ink)] truncate">
+												{inv.realm?.name || 'Realm'}
+											</div>
+											<div className="text-[11px] text-[var(--c-ink-muted)]">
+												{inv.is_curator ? 'Curator' : 'Member'}
+											</div>
+										</div>
+										<div className="flex items-center gap-1.5 shrink-0">
+											<button
+												type="button"
+												onClick={() => void handleAcceptInvite(inv.realm_id)}
+												className="px-3 py-1.5 rounded-xl bg-[var(--c-accent)] text-[var(--c-bg)] text-[12px] font-bold cursor-pointer"
+											>
+												Accept
+											</button>
+											<button
+												type="button"
+												onClick={() => void handleDeclineInvite(inv.realm_id)}
+												className="px-2.5 py-1.5 rounded-xl bg-[var(--c-coffee)] text-[var(--c-ink-body)] text-[12px] font-semibold cursor-pointer"
+											>
+												Decline
+											</button>
+										</div>
+									</div>
+								))}
+							</div>
+						)}
+
 						{!loadingRealms && (
 							<div className="flex flex-wrap items-center justify-center gap-3">
 								<button

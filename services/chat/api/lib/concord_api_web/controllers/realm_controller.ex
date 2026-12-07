@@ -300,4 +300,64 @@ defmodule ConcordApiWeb.RealmController do
         end
     end
   end
+
+  def my_invites(conn, _params) do
+    user_id = conn.assigns[:current_user_id]
+    if is_nil(user_id) do
+      conn |> put_status(:unauthorized) |> json(%{error: "Authentication required"})
+    else
+      invites =
+        Realms.list_user_invites(user_id)
+        |> Enum.map(fn m ->
+          %{
+            realm_id: m.realm_id,
+            is_curator: m.is_curator,
+            status: m.status,
+            invited_at: m.inserted_at,
+            realm: m.realm && %{
+              id: m.realm.id,
+              name: m.realm.name,
+              slug: m.realm.slug,
+              description: m.realm.description,
+              icon_url: m.realm.icon_url,
+              banner_url: m.realm.banner_url
+            }
+          }
+        end)
+      json(conn, invites)
+    end
+  end
+
+  def accept_invite(conn, %{"id" => realm_id}) do
+    user_id = conn.assigns[:current_user_id]
+    if is_nil(user_id) do
+      conn |> put_status(:unauthorized) |> json(%{error: "Authentication required"})
+    else
+      case Realms.respond_to_invite(realm_id, user_id, :accept) do
+        {:ok, member} ->
+          realm = Realms.get_realm(realm_id)
+          json(conn, %{accepted: true, member: member, realm: realm})
+        {:error, :not_found} ->
+          conn |> put_status(:not_found) |> json(%{error: "Invite not found"})
+        {:error, changeset} ->
+          conn |> put_status(:unprocessable_entity) |> json(%{errors: Ecto.Changeset.traverse_errors(changeset, fn {msg, _} -> msg end)})
+      end
+    end
+  end
+
+  def decline_invite(conn, %{"id" => realm_id}) do
+    user_id = conn.assigns[:current_user_id]
+    if is_nil(user_id) do
+      conn |> put_status(:unauthorized) |> json(%{error: "Authentication required"})
+    else
+      case Realms.respond_to_invite(realm_id, user_id, :decline) do
+        {:ok, _member} ->
+          json(conn, %{declined: true, realm_id: realm_id})
+        {:error, :not_found} ->
+          conn |> put_status(:not_found) |> json(%{error: "Invite not found"})
+        {:error, changeset} ->
+          conn |> put_status(:unprocessable_entity) |> json(%{errors: Ecto.Changeset.traverse_errors(changeset, fn {msg, _} -> msg end)})
+      end
+    end
+  end
 end

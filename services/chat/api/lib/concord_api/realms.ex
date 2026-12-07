@@ -87,7 +87,6 @@ defmodule ConcordApi.Realms do
   end
 
   def invite_member(realm_id, user_id, is_curator \\ false) do
-    now = DateTime.utc_now()
     case get_realm_member(realm_id, user_id) do
       nil ->
         %RealmMember{}
@@ -95,18 +94,48 @@ defmodule ConcordApi.Realms do
           realm_id: realm_id,
           user_id: user_id,
           is_curator: is_curator,
-          status: "admitted",
-          admitted_at: now
+          status: "invited"
         })
         |> Repo.insert()
+      %RealmMember{status: "admitted"} = member ->
+        member
+        |> RealmMember.changeset(%{
+          is_curator: is_curator || member.is_curator
+        })
+        |> Repo.update()
       member ->
         member
         |> RealmMember.changeset(%{
           is_curator: is_curator || member.is_curator,
-          status: "admitted",
-          admitted_at: member.admitted_at || now
+          status: "invited"
         })
         |> Repo.update()
+    end
+  end
+
+  def list_user_invites(user_id) do
+    from(rm in RealmMember,
+      where: rm.user_id == ^user_id and rm.status == "invited",
+      preload: [:realm],
+      order_by: [desc: rm.inserted_at]
+    )
+    |> Repo.all()
+  end
+
+  def respond_to_invite(realm_id, user_id, action) when action in [:accept, :decline] do
+    case get_realm_member(realm_id, user_id) do
+      %RealmMember{status: "invited"} = member ->
+        attrs =
+          if action == :accept do
+            %{status: "admitted", admitted_at: DateTime.utc_now()}
+          else
+            %{status: "declined"}
+          end
+        member |> RealmMember.changeset(attrs) |> Repo.update()
+      %RealmMember{status: "admitted"} = member when action == :accept ->
+        {:ok, member}
+      _ ->
+        {:error, :not_found}
     end
   end
 
