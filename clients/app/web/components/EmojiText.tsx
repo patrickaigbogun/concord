@@ -1,8 +1,7 @@
-import { memo, useEffect, useState } from 'react'
+import { memo } from 'react'
 import {
+	getBundledEmojiSrc,
 	getJumboEmojis,
-	getNotoAnimatedUrl,
-	getNotoStaticUrl,
 	tokenizeEmojiText,
 } from '../../lib/emoji'
 
@@ -14,10 +13,8 @@ interface NotoEmojiProps {
 }
 
 /**
- * Renders a single expressive Google Noto emoji:
- * 1. Animated 60fps WebP (when `animated` is true)
- * 2. Static Google Noto Color 64px PNG (full 3,600+ Unicode coverage)
- * 3. Native system emoji fallback (offline / unmapped)
+ * Renders a locally bundled Google Noto emoji directly from `/emojis/...`.
+ * Zero external network calls, zero caching layers, zero fallbacks.
  */
 export const NotoEmoji = memo(function NotoEmoji({
 	emoji,
@@ -25,13 +22,8 @@ export const NotoEmoji = memo(function NotoEmoji({
 	animated = false,
 	className = '',
 }: NotoEmojiProps) {
-	const [tier, setTier] = useState<'animated' | 'static' | 'native'>(animated ? 'animated' : 'static')
-
-	useEffect(() => {
-		setTier(animated ? 'animated' : 'static')
-	}, [emoji, animated])
-
-	if (tier === 'native') {
+	const src = getBundledEmojiSrc(emoji, animated)
+	if (!src) {
 		return (
 			<span
 				className={`inline-block align-middle leading-none select-text ${className}`}
@@ -42,20 +34,14 @@ export const NotoEmoji = memo(function NotoEmoji({
 		)
 	}
 
-	const src = tier === 'animated' ? getNotoAnimatedUrl(emoji) : getNotoStaticUrl(emoji)
-
 	return (
 		<img
 			src={src}
 			alt={emoji}
 			width={size}
 			height={size}
-			loading="lazy"
 			decoding="async"
 			draggable={false}
-			onError={() => {
-				setTier((prev) => (prev === 'animated' ? 'static' : 'native'))
-			}}
 			className={`inline-block align-[-0.2em] object-contain select-none ${className}`}
 			style={{ width: `${size}px`, height: `${size}px` }}
 		/>
@@ -65,7 +51,7 @@ export const NotoEmoji = memo(function NotoEmoji({
 interface EmojiTextProps {
 	text: string
 	className?: string
-	/** Allow 1–3 solo emojis to render large (48px) and animated like Telegram */
+	/** Allow 1–3 solo emojis to render large (52px / 42px) and animated like Telegram */
 	allowJumbo?: boolean
 }
 
@@ -90,7 +76,6 @@ export const EmojiText = memo(function EmojiText({
 	}
 
 	const tokens = tokenizeEmojiText(text)
-	// Fast path when there are no emojis in the message
 	if (tokens.length === 1 && tokens[0].type === 'text') {
 		return <p className={`whitespace-pre-wrap break-words ${className}`}>{text}</p>
 	}

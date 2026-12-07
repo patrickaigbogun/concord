@@ -33,11 +33,11 @@
     }
   },
   "name": "concord-app",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "private": true,
   "scripts": {
     "build": "bun core/bootstrap/build.ts",
-    "build:mobile": "bun run build && bun -e \"const fs=require('fs');fs.rmSync('dist-mobile',{recursive:true,force:true});fs.mkdirSync('dist-mobile',{recursive:true});fs.cpSync('build/index.html','dist-mobile/index.html');fs.cpSync('build/assets','dist-mobile/assets',{recursive:true});\"",
+    "build:mobile": "bun run build && bun -e \"const fs=require('fs');fs.rmSync('dist-mobile',{recursive:true,force:true});fs.mkdirSync('dist-mobile',{recursive:true});fs.cpSync('build/index.html','dist-mobile/index.html');fs.cpSync('build/assets','dist-mobile/assets',{recursive:true});fs.cpSync('web/public/emojis','dist-mobile/emojis',{recursive:true});\"",
     "dev": "bun core/bootstrap/dev.ts",
     "start": "NODE_ENV=production ./build/server",
     "tauri": "tauri",

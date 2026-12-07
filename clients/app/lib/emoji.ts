@@ -1,3 +1,5 @@
+import { BUNDLED_ANIMATED_EMOJIS, BUNDLED_STATIC_EMOJIS } from './emojiManifest'
+
 export interface EmojiEntry {
 	shortcode: string
 	emoji: string
@@ -6,8 +8,7 @@ export interface EmojiEntry {
 
 /**
  * Curated expressive emoji catalog for Concord's `:query` / `:/query` autosuggest bar.
- * Rendered via Google Noto Animated WebP (when animated) + Google Noto Color PNG (Apache 2.0),
- * with automatic offline fallback to system native emojis.
+ * Bundled locally inside the app as Google Noto Color PNGs + Animated WebPs (Apache 2.0).
  */
 export const EMOJI_CATALOG: EmojiEntry[] = [
 	// Water, Nature & Weather
@@ -258,16 +259,16 @@ export function emojiToCodepoints(emoji: string, stripFe0f = true): string[] {
 	return cps
 }
 
-/** Google Noto Animated WebP (60fps, Apache 2.0, hosted on Google's global CDN) */
-export function getNotoAnimatedUrl(emoji: string): string {
-	const seq = emojiToCodepoints(emoji, true).join('_')
-	return `https://fonts.gstatic.com/s/e/notoemoji/latest/${seq}/512.webp`
-}
-
-/** Google Noto Color 64px PNG (full 3,600+ Unicode coverage, Apache 2.0) */
-export function getNotoStaticUrl(emoji: string): string {
-	const seq = emojiToCodepoints(emoji, true).join('-')
-	return `https://cdn.jsdelivr.net/npm/emoji-datasource-google@15.1.2/img/google/64/${seq}.png`
+/** Bundled local Google Noto emoji asset path (zero network requests, zero fallbacks). */
+export function getBundledEmojiSrc(emoji: string, animated = false): string | null {
+	const key = emojiToCodepoints(emoji, true).join('-')
+	if (animated && BUNDLED_ANIMATED_EMOJIS.has(key)) {
+		return `/emojis/anim/${key}.webp`
+	}
+	if (BUNDLED_STATIC_EMOJIS.has(key)) {
+		return `/emojis/static/${key}.png`
+	}
+	return null
 }
 
 /**
