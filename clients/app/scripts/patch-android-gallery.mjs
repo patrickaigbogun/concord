@@ -4,9 +4,33 @@ import path from 'node:path'
 const ROOT = process.cwd()
 const ANDROID_MAIN = path.join(ROOT, 'src-tauri', 'gen', 'android', 'app', 'src', 'main')
 const PKG_DIR = path.join(ANDROID_MAIN, 'java', 'systems', 'dexx', 'concord')
+const DRAWABLE_DIR = path.join(ANDROID_MAIN, 'res', 'drawable')
 const MANIFEST_PATH = path.join(ANDROID_MAIN, 'AndroidManifest.xml')
 const GALLERY_BRIDGE_PATH = path.join(PKG_DIR, 'GalleryBridge.kt')
 const MAIN_ACTIVITY_PATH = path.join(PKG_DIR, 'MainActivity.kt')
+const STAT_ICON_PATH = path.join(DRAWABLE_DIR, 'ic_stat_concord.xml')
+
+const IC_STAT_CONCORD_XML = `<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <group android:translateX="10">
+        <path
+            android:pathData="M 68,22 A 38,38 0 1,0 68,78"
+            android:fillColor="#00000000"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="13"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M 50,34 A 16,16 0 1,0 50,66 A 16,16 0 1,0 50,34 Z"
+            android:fillColor="#00000000"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="11" />
+    </group>
+</vector>
+`
 
 const GALLERY_BRIDGE_KT = `package systems.dexx.concord
 
@@ -351,16 +375,33 @@ function patchAndroidManifest() {
 		return match ? !xml.includes(match[1]) : false
 	})
 
+	let modified = false
 	if (missing.length > 0) {
 		const injection = missing.map((p) => `    ${p}`).join('\n') + '\n'
 		if (!xml.includes('<application')) {
 			throw new Error('Could not find <application> tag in AndroidManifest.xml')
 		}
 		xml = xml.replace('<application', `${injection}    <application`)
-		fs.writeFileSync(MANIFEST_PATH, xml, 'utf8')
+		modified = true
 		console.log(`[patch-android-gallery] Added ${missing.length} media permission(s) to AndroidManifest.xml`)
 	} else {
 		console.log('[patch-android-gallery] AndroidManifest.xml already has media permissions')
+	}
+
+	if (!xml.includes('com.google.firebase.messaging.default_notification_icon')) {
+		const metaTag =
+			'        <meta-data\n' +
+			'            android:name="com.google.firebase.messaging.default_notification_icon"\n' +
+			'            android:resource="@drawable/ic_stat_concord" />\n'
+		if (xml.includes('</application>')) {
+			xml = xml.replace('</application>', `${metaTag}    </application>`)
+			modified = true
+			console.log('[patch-android-gallery] Added default notification icon meta-data to AndroidManifest.xml')
+		}
+	}
+
+	if (modified) {
+		fs.writeFileSync(MANIFEST_PATH, xml, 'utf8')
 	}
 }
 
@@ -375,6 +416,10 @@ function main() {
 
 	fs.writeFileSync(MAIN_ACTIVITY_PATH, MAIN_ACTIVITY_KT, 'utf8')
 	console.log(`[patch-android-gallery] Patched ${MAIN_ACTIVITY_PATH}`)
+
+	fs.mkdirSync(DRAWABLE_DIR, { recursive: true })
+	fs.writeFileSync(STAT_ICON_PATH, IC_STAT_CONCORD_XML, 'utf8')
+	console.log(`[patch-android-gallery] Wrote ${STAT_ICON_PATH}`)
 
 	patchAndroidManifest()
 }

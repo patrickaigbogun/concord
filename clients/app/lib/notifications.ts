@@ -69,9 +69,11 @@ export async function sendSystemNotification(opts: {
 			const mod = await import('@tauri-apps/plugin-notification')
 			const granted = await mod.isPermissionGranted()
 			if (!granted) return false
+			const isAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent)
 			mod.sendNotification({
 				title: opts.title,
 				body: opts.body,
+				...(isAndroid ? { icon: 'ic_stat_concord' } : {}),
 			})
 			return true
 		} catch {

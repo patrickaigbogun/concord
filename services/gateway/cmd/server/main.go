@@ -349,6 +349,19 @@ func createProxy(target *url.URL) *httputil.ReverseProxy {
 		}
 	}
 
+	proxy.ModifyResponse = func(resp *http.Response) error {
+		// Strip upstream CORS headers so the gateway's global CORS headers remain
+		// authoritative and browsers/WebViews never receive duplicate values.
+		resp.Header.Del("Access-Control-Allow-Origin")
+		resp.Header.Del("Access-Control-Allow-Credentials")
+		resp.Header.Del("Access-Control-Allow-Methods")
+		resp.Header.Del("Access-Control-Allow-Headers")
+		resp.Header.Del("Access-Control-Expose-Headers")
+		resp.Header.Del("Access-Control-Max-Age")
+		resp.Header.Del("X-Request-Id")
+		return nil
+	}
+
 	proxy.ErrorHandler = func(w http.ResponseWriter, r *http.Request, err error) {
 		log.Printf("❌ Gateway proxy error [%s] %s %s -> %v", r.Header.Get("X-Request-Id"), r.Method, r.URL.Path, err)
 		w.Header().Set("Content-Type", "application/json")

@@ -1,6 +1,6 @@
 [package]
 name = "concord-app"
-version = "0.2.2"
+version = "0.2.3"
 description = "Concord — Unified Desktop & Mobile Client"
 authors = ["Concord"]
 edition = "2021"
