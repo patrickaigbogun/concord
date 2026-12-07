@@ -1,8 +1,10 @@
-import { useRef, useState, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { extractEmojiTrigger, searchEmojis, type EmojiEntry } from '../../lib/emoji'
 import { hapticMenu, hapticTap } from '../../lib/haptics'
 import { formatVoiceSeconds } from '../../lib/useVoiceRecorder'
 import type { ChatMessage } from '../../lib/types'
 import type { ScheduledMessageItem } from './ChatOverlays'
+import { NotoEmoji } from './EmojiText'
 
 interface MessageComposerProps {
 	spaceName: string
@@ -62,6 +64,9 @@ export function MessageComposer({
 	inputRef,
 }: MessageComposerProps) {
 	const [showScheduledList, setShowScheduledList] = useState(false)
+	const [cursorPos, setCursorPos] = useState(0)
+	const [activeEmojiIdx, setActiveEmojiIdx] = useState(0)
+	const [dismissedTriggerKey, setDismissedTriggerKey] = useState<string | null>(null)
 	const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 	const holdFiredRef = useRef(false)
 
@@ -70,6 +75,42 @@ export function MessageComposer({
 			clearTimeout(holdTimerRef.current)
 			holdTimerRef.current = null
 		}
+	}
+
+	const emojiTrigger = useMemo(() => {
+		if (voiceOpen || stagedCount > 1) return null
+		return extractEmojiTrigger(draft, cursorPos)
+	}, [draft, cursorPos, voiceOpen, stagedCount])
+
+	const triggerKey = emojiTrigger ? `${emojiTrigger.start}:${emojiTrigger.query}` : null
+	const emojiSuggestions = useMemo(() => {
+		if (!emojiTrigger || (triggerKey && dismissedTriggerKey === triggerKey)) return []
+		return searchEmojis(emojiTrigger.query, 10)
+	}, [emojiTrigger, triggerKey, dismissedTriggerKey])
+
+	useEffect(() => {
+		setActiveEmojiIdx(0)
+		if (!emojiTrigger) setDismissedTriggerKey(null)
+	}, [triggerKey, emojiTrigger])
+
+	const insertEmojiSuggestion = (entry: EmojiEntry) => {
+		if (!emojiTrigger) return
+		hapticTap()
+		const before = draft.slice(0, emojiTrigger.start)
+		const after = draft.slice(emojiTrigger.end)
+		const spacer = after.startsWith(' ') ? '' : ' '
+		const nextDraft = `${before}${entry.emoji}${spacer}${after}`
+		const nextCaret = before.length + entry.emoji.length + spacer.length
+		onDraftChange(nextDraft)
+		setCursorPos(nextCaret)
+		setDismissedTriggerKey(null)
+		requestAnimationFrame(() => {
+			const el = inputRef.current
+			if (el) {
+				el.focus()
+				el.setSelectionRange(nextCaret, nextCaret)
+			}
+		})
 	}
 
 	return (
@@ -157,6 +198,43 @@ export function MessageComposer({
 				</div>
 			)}
 
+			{/* Floating Emoji Autosuggestion Bar (:water / :/water) */}
+			{emojiSuggestions.length > 0 && emojiTrigger && (
+				<div
+					role="listbox"
+					aria-label="Emoji suggestions"
+					className="pointer-events-auto mx-2.5 mb-1.5 rounded-2xl bg-[#08100d]/95 backdrop-blur-md px-2 py-2 shadow-2xl"
+				>
+					<div className="max-w-2xl mx-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+						{emojiSuggestions.map((entry, idx) => {
+							const active = idx === activeEmojiIdx
+							return (
+								<button
+									key={entry.shortcode}
+									type="button"
+									role="option"
+									aria-selected={active}
+									onMouseDown={(e) => {
+										e.preventDefault()
+										insertEmojiSuggestion(entry)
+									}}
+									className={`shrink-0 flex items-center gap-2 px-3 py-1.5 rounded-xl transition-colors cursor-pointer ${
+										active
+											? 'bg-[#0f1f19] text-[#edf3d2]'
+											: 'bg-transparent text-[#cedb9c]/75 hover:bg-[#0d1c16] hover:text-[#edf3d2]'
+									}`}
+								>
+									<NotoEmoji emoji={entry.emoji} size={24} animated={active} />
+									<span className="text-[13px] font-medium whitespace-nowrap">
+										{emojiTrigger.hasSlash ? `:/${entry.shortcode}` : `:${entry.shortcode}`}
+									</span>
+								</button>
+							)
+						})}
+					</div>
+				</div>
+			)}
+
 			{/* Message Composer & Inline Voice Note Recorder */}
 			<form onSubmit={onSubmit} className="pointer-events-auto px-2.5 pt-1 pb-2 bg-transparent shrink-0">
 				{voiceOpen ? (
@@ -241,7 +319,30 @@ export function MessageComposer({
 								disabled={stagedCount > 1 || isSendingStaged}
 								onFocus={onInputFocus}
 								onPaste={onPaste}
-								onChange={(e) => onDraftChange(e.target.value)}
+								onClick={(e) => setCursorPos(e.currentTarget.selectionStart ?? e.currentTarget.value.length)}
+								onSelect={(e) => setCursorPos(e.currentTarget.selectionStart ?? e.currentTarget.value.length)}
+								onKeyUp={(e) => setCursorPos(e.currentTarget.selectionStart ?? e.currentTarget.value.length)}
+								onKeyDown={(e) => {
+									if (emojiSuggestions.length === 0) return
+									if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+										e.preventDefault()
+										setActiveEmojiIdx((i) => (i + 1) % emojiSuggestions.length)
+									} else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+										e.preventDefault()
+										setActiveEmojiIdx((i) => (i - 1 + emojiSuggestions.length) % emojiSuggestions.length)
+									} else if (e.key === 'Tab' || e.key === 'Enter') {
+										e.preventDefault()
+										const pick = emojiSuggestions[activeEmojiIdx] || emojiSuggestions[0]
+										if (pick) insertEmojiSuggestion(pick)
+									} else if (e.key === 'Escape') {
+										e.preventDefault()
+										if (triggerKey) setDismissedTriggerKey(triggerKey)
+									}
+								}}
+								onChange={(e) => {
+									onDraftChange(e.target.value)
+									setCursorPos(e.target.selectionStart ?? e.target.value.length)
+								}}
 								placeholder={
 									stagedCount > 1
 										? `${stagedCount} items selected`

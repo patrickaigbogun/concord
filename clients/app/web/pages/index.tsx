@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useQuery } from '@dex/router/client'
+import { replaceEmojiShortcodes } from '../../lib/emoji'
 import {
 	ApiError,
 	addReaction,
@@ -678,7 +679,7 @@ export default function ConcordAppPage() {
 			if (isSendingStaged) return
 			setIsSendingStaged(true)
 			const items = [...stagedAttachments]
-			const singleCaption = items.length === 1 ? draft.trim() || undefined : undefined
+			const singleCaption = items.length === 1 ? replaceEmojiShortcodes(draft.trim()) || undefined : undefined
 			setStagedAttachments([])
 			setDraft('')
 			setOpenTray('none')
@@ -694,7 +695,7 @@ export default function ConcordAppPage() {
 			}
 			return
 		}
-		await sendTextContent(draft)
+		await sendTextContent(replaceEmojiShortcodes(draft))
 	}
 
 	const handleSendAsset = async (asset: FileAsset, caption?: string) => {

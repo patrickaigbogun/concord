@@ -1,7 +1,9 @@
 import type { RefObject } from 'react'
+import { getJumboEmojis } from '../../lib/emoji'
 import { hapticMenu } from '../../lib/haptics'
 import type { ChatMessage } from '../../lib/types'
 import { safeMediaUrl } from '../../lib/url'
+import { EmojiText } from './EmojiText'
 import {
 	DocumentMessageCard,
 	ImageGroupCard,
@@ -208,6 +210,7 @@ export function ChatStream({
 								att && mediaUrl && (att.kind === 'image' || att.kind === 'video') && !msg.replyTo
 							)
 							const isStandaloneDoc = Boolean(att && !msg.content && !msg.replyTo && att.kind === 'doc')
+							const isJumboEmoji = Boolean(!att && !msg.replyTo && msg.content && getJumboEmojis(msg.content))
 
 							return (
 							<div
@@ -312,7 +315,7 @@ export function ChatStream({
 											</div>
 											{msg.content && (
 												<div className="px-3.5 py-2.5 text-[15px] font-medium tracking-[-0.01em] leading-[1.45]">
-													<p className="whitespace-pre-wrap break-words">{msg.content}</p>
+													<EmojiText text={msg.content} allowJumbo={false} />
 													{firstUrl && <LinkPreviewCard url={firstUrl} />}
 												</div>
 											)}
@@ -320,6 +323,10 @@ export function ChatStream({
 									) : isStandaloneDoc && att ? (
 										<div className="max-w-[85%] md:max-w-[72%]">
 											<DocumentMessageCard asset={att} url={mediaUrl} />
+										</div>
+									) : isJumboEmoji && msg.content ? (
+										<div className="px-1 py-0.5">
+											<EmojiText text={msg.content} allowJumbo />
 										</div>
 									) : (
 										<div
@@ -377,7 +384,7 @@ export function ChatStream({
 												</div>
 											)}
 
-											{msg.content && <p className="whitespace-pre-wrap break-words">{msg.content}</p>}
+											{msg.content && <EmojiText text={msg.content} allowJumbo={!att && !msg.replyTo} />}
 											{firstUrl && <LinkPreviewCard url={firstUrl} />}
 										</div>
 									)}
