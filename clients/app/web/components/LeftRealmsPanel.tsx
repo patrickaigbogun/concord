@@ -308,39 +308,30 @@ export function LeftRealmsPanel({
 			{/* Bottom Row: Sign In + Settings Button */}
 			<div className="px-4 py-3.5 flex items-center gap-2.5 shrink-0">
 				{session ? (
-					<div className="flex-1 min-w-0 flex items-center justify-between gap-2 rounded-full bg-[var(--c-coffee)] pl-2 pr-3 py-1.5">
-						<a
-							href={`${CONCORD_CONFIG.idUrl}/profile`}
-							target="_blank"
-							rel="noreferrer"
-							className="flex items-center gap-2.5 min-w-0 group"
-						>
-							{session.user.avatar_url ? (
-								<img
-									src={session.user.avatar_url}
-									alt={session.user.display_name}
-									className="w-9 h-9 rounded-full object-cover shrink-0"
-								/>
-							) : (
-								<div className="w-9 h-9 rounded-full bg-[var(--c-surface-2)] flex items-center justify-center text-[14px] font-bold text-[var(--c-accent)] shrink-0">
-									{session.user.display_name?.[0] || session.user.username?.[0]}
-								</div>
-							)}
-							<div className="min-w-0">
-								<div className="text-[14px] font-semibold text-[var(--c-ink)] truncate">
-									{session.user.display_name}
-								</div>
-								<div className="text-[12px] text-[var(--c-ink-muted)] truncate">@{session.user.username}</div>
+					<a
+						href={`${CONCORD_CONFIG.idUrl}/profile`}
+						target="_blank"
+						rel="noreferrer"
+						className="flex-1 min-w-0 flex items-center gap-2.5 rounded-full bg-[var(--c-coffee)] hover:bg-[var(--c-coffee-hover)] pl-2 pr-4 py-1.5 transition group"
+					>
+						{session.user.avatar_url ? (
+							<img
+								src={session.user.avatar_url}
+								alt={session.user.display_name}
+								className="w-9 h-9 rounded-full object-cover shrink-0"
+							/>
+						) : (
+							<div className="w-9 h-9 rounded-full bg-[var(--c-surface-2)] flex items-center justify-center text-[14px] font-bold text-[var(--c-accent)] shrink-0">
+								{session.user.display_name?.[0] || session.user.username?.[0]}
 							</div>
-						</a>
-						<button
-							type="button"
-							onClick={onSignOut}
-							className="text-[12px] font-semibold text-[var(--c-ink-muted)] hover:text-[var(--c-ink)] px-2 py-1 transition cursor-pointer shrink-0"
-						>
-							Out
-						</button>
-					</div>
+						)}
+						<div className="min-w-0">
+							<div className="text-[14px] font-semibold text-[var(--c-ink)] truncate">
+								{session.user.display_name}
+							</div>
+							<div className="text-[12px] text-[var(--c-ink-muted)] truncate">@{session.user.username}</div>
+						</div>
+					</a>
 				) : (
 					<button
 						type="button"

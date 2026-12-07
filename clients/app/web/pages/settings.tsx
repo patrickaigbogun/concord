@@ -229,6 +229,25 @@ export default function SettingsPage() {
 						<span className="text-[14px] text-[var(--c-ink-muted)]">Concord {tauriConfig.version}</span>
 					</div>
 				</section>
+
+				{/* Log Out */}
+				{session && (
+					<section className="pt-2">
+						<button
+							type="button"
+							onClick={() => {
+								hapticTap()
+								clearSession()
+								setSession(null)
+								appToast.success('Logged out')
+								navigate('/')
+							}}
+							className="w-full py-3.5 rounded-3xl bg-[var(--c-coffee)] hover:bg-[var(--c-coffee-hover)] text-red-300 text-[15px] font-semibold transition cursor-pointer"
+						>
+							Log out
+						</button>
+					</section>
+				)}
 			</main>
 		</div>
 	)

@@ -89,7 +89,7 @@ export function ChatStream({
 }: ChatStreamProps) {
 	return (
 		<div
-			className={`flex-1 overflow-y-auto px-2.5 md:px-6 pt-[calc(5.2rem+env(safe-area-inset-top))] ${
+			className={`flex-1 min-h-0 overflow-y-auto px-2.5 md:px-6 pt-3 ${
 				openTray === 'none' ? (orbBarExpanded ? 'pb-52' : 'pb-28') : 'pb-4'
 			}`}
 		>
