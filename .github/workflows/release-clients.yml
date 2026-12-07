@@ -1,4 +1,4 @@
-name: Release Concord Clients (Staggered)
+name: Release Clients
 
 on:
   workflow_dispatch:
@@ -36,7 +36,7 @@ jobs:
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" \
               --title "Concord $VER" \
-              --notes "Concord $VER client builds. Platform installers upload individually as soon as each build completes." \
+              --notes "Concord $VER" \
               --latest
           fi
 
