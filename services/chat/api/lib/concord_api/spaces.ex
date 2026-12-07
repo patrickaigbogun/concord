@@ -78,6 +78,94 @@ defmodule ConcordApi.Spaces do
     end
   end
 
+  def is_space_member?(space_id, user_id) do
+    get_space_member(space_id, user_id) != nil
+  end
+
+  def list_visible_realm_spaces(realm_id, user_id) do
+    realm = ConcordApi.Realms.get_realm(realm_id)
+    spaces = list_realm_spaces(realm_id)
+    is_realm_curator = user_id != nil and ConcordApi.Realms.is_realm_curator?(realm_id, user_id)
+    is_realm_member = user_id != nil and ConcordApi.Realms.is_realm_member?(realm_id, user_id)
+
+    member_space_ids =
+      if user_id do
+        from(sm in SpaceMember,
+          where: sm.user_id == ^user_id,
+          select: sm.space_id
+        )
+        |> Repo.all()
+        |> MapSet.new()
+      else
+        MapSet.new()
+      end
+
+    cond do
+      is_nil(realm) ->
+        []
+
+      is_realm_curator ->
+        spaces
+
+      is_realm_member and realm.allow_ghosts ->
+        spaces
+
+      is_realm_member ->
+        Enum.filter(spaces, fn s -> MapSet.member?(member_space_ids, s.id) end)
+
+      true ->
+        Enum.filter(spaces, fn s -> MapSet.member?(member_space_ids, s.id) end)
+    end
+  end
+
+  def invite_member(space_id, user_id, is_curator \\ false, tag \\ nil) do
+    case get_space(space_id) do
+      nil ->
+        {:error, :not_found}
+      space ->
+        # Ensure invited member is also admitted to the parent Realm when space belongs to a Realm
+        if space.realm_id do
+          ConcordApi.Realms.invite_member(space.realm_id, user_id, false)
+        end
+
+        case get_space_member(space_id, user_id) do
+          nil ->
+            %SpaceMember{}
+            |> SpaceMember.changeset(%{
+              space_id: space_id,
+              user_id: user_id,
+              tag: tag,
+              is_curator: is_curator,
+              joined_at: DateTime.utc_now()
+            })
+            |> Repo.insert()
+          member ->
+            member
+            |> SpaceMember.changeset(%{
+              is_curator: is_curator || member.is_curator
+            })
+            |> Repo.update()
+        end
+    end
+  end
+
+  def update_member(space_id, user_id, attrs) do
+    case get_space_member(space_id, user_id) do
+      nil -> {:error, :not_found}
+      member ->
+        member
+        |> SpaceMember.changeset(attrs)
+        |> Repo.update()
+    end
+  end
+
+  def remove_member(space_id, user_id) do
+    case get_space_member(space_id, user_id) do
+      nil -> {:error, :not_found}
+      member -> Repo.delete(member)
+    end
+  end
+
   def join_space(space_id, user_id, tag \\ nil) do
     %SpaceMember{}
     |> SpaceMember.changeset(%{

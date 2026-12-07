@@ -79,6 +79,54 @@ defmodule ConcordApi.Realms do
     end
   end
 
+  def is_realm_member?(realm_id, user_id) do
+    case get_realm_member(realm_id, user_id) do
+      %RealmMember{status: "admitted"} -> true
+      _ -> false
+    end
+  end
+
+  def invite_member(realm_id, user_id, is_curator \\ false) do
+    now = DateTime.utc_now()
+    case get_realm_member(realm_id, user_id) do
+      nil ->
+        %RealmMember{}
+        |> RealmMember.changeset(%{
+          realm_id: realm_id,
+          user_id: user_id,
+          is_curator: is_curator,
+          status: "admitted",
+          admitted_at: now
+        })
+        |> Repo.insert()
+      member ->
+        member
+        |> RealmMember.changeset(%{
+          is_curator: is_curator || member.is_curator,
+          status: "admitted",
+          admitted_at: member.admitted_at || now
+        })
+        |> Repo.update()
+    end
+  end
+
+  def update_member(realm_id, user_id, attrs) do
+    case get_realm_member(realm_id, user_id) do
+      nil -> {:error, :not_found}
+      member ->
+        member
+        |> RealmMember.changeset(attrs)
+        |> Repo.update()
+    end
+  end
+
+  def remove_member(realm_id, user_id) do
+    case get_realm_member(realm_id, user_id) do
+      nil -> {:error, :not_found}
+      member -> Repo.delete(member)
+    end
+  end
+
   def request_realm_admission(realm_id, user_id) do
     %RealmMember{}
     |> RealmMember.changeset(%{

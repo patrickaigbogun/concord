@@ -17,6 +17,8 @@ interface SpaceDetailsDrawerProps {
 	defaultTitle: string
 	onSelectSpace: (spaceId: string) => void
 	onCreateSpace?: () => void
+	onInviteSpaceMembers?: () => void
+	onInviteRealmMembers?: () => void
 	onUpdateSpace?: (updates: { name: string; description: string }) => void
 	onSavePersona: (persona: SpacePersonaState) => Promise<void> | void
 	onClose: () => void
@@ -40,6 +42,8 @@ export function SpaceDetailsDrawer({
 	defaultTitle,
 	onSelectSpace,
 	onCreateSpace,
+	onInviteSpaceMembers,
+	onInviteRealmMembers,
 	onUpdateSpace,
 	onSavePersona,
 	onClose,
@@ -283,6 +287,38 @@ export function SpaceDetailsDrawer({
 										</div>
 									</div>
 								</div>
+
+								{/* Members & Invites */}
+								{(onInviteSpaceMembers || onInviteRealmMembers) && (
+									<div className="flex flex-wrap items-center gap-2">
+										{onInviteSpaceMembers && (
+											<button
+												type="button"
+												onClick={() => {
+													hapticTap()
+													onClose()
+													onInviteSpaceMembers()
+												}}
+												className="flex-1 min-w-[140px] py-2.5 px-3.5 rounded-2xl bg-[#cedb9c] text-[#050a08] hover:bg-[#dce8b0] text-[13px] font-bold transition cursor-pointer"
+											>
+												Add Space Members
+											</button>
+										)}
+										{onInviteRealmMembers && !realm.isDirect && (
+											<button
+												type="button"
+												onClick={() => {
+													hapticTap()
+													onClose()
+													onInviteRealmMembers()
+												}}
+												className="flex-1 min-w-[140px] py-2.5 px-3.5 rounded-2xl bg-[#0f1f19] text-[#cedb9c] hover:bg-[#162d24] text-[13px] font-semibold transition cursor-pointer"
+											>
+												Realm Members &amp; Ghosts
+											</button>
+										)}
+									</div>
+								)}
 
 								{/* All Spaces in Realm */}
 								<div className="space-y-2.5">

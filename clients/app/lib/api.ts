@@ -310,6 +310,132 @@ export async function joinSpace(spaceId: string, tag?: string): Promise<ApiSpace
 	return unwrapItem(res)
 }
 
+export interface ApiUserLookup {
+	id: string
+	username: string
+	display_name?: string | null
+	avatar_url?: string | null
+}
+
+export interface ApiMemberRecord {
+	realm_id?: string
+	space_id?: string
+	user_id: string
+	is_curator: boolean
+	status?: string
+	tag?: string | null
+	admitted_at?: string | null
+	joined_at?: string | null
+	user?: ApiUserLookup | null
+}
+
+export async function lookupUserByUsername(username: string): Promise<ApiUserLookup | null> {
+	const clean = username.trim().replace(/^@/, '')
+	if (!clean) return null
+	try {
+		const res = await gatewayRequest<ApiUserLookup | { data: ApiUserLookup }>(
+			'GET',
+			`/api/v1/users/by-username/${encodeURIComponent(clean)}`,
+		)
+		return unwrapItem(res)
+	} catch (err) {
+		if (err instanceof ApiError && err.status === 404) return null
+		throw err
+	}
+}
+
+export async function updateRealmSettings(
+	realmId: string,
+	params: { allow_ghosts?: boolean; name?: string; description?: string },
+): Promise<ApiRealm> {
+	const res = await gatewayRequest<ApiRealm | { data: ApiRealm }>(
+		'PATCH',
+		`/api/v1/realms/${encodeURIComponent(realmId)}`,
+		{ body: params },
+	)
+	return unwrapItem(res)
+}
+
+export async function fetchRealmMembers(realmId: string): Promise<ApiMemberRecord[]> {
+	const res = await gatewayRequest<ApiMemberRecord[] | { data?: ApiMemberRecord[] }>(
+		'GET',
+		`/api/v1/realms/${encodeURIComponent(realmId)}/members`,
+	)
+	return unwrapList(res)
+}
+
+export async function inviteRealmMember(
+	realmId: string,
+	params: { username?: string; user_id?: string; is_curator?: boolean },
+): Promise<ApiMemberRecord> {
+	const res = await gatewayRequest<ApiMemberRecord | { data: ApiMemberRecord }>(
+		'POST',
+		`/api/v1/realms/${encodeURIComponent(realmId)}/invite`,
+		{ body: params },
+	)
+	return unwrapItem(res)
+}
+
+export async function updateRealmMember(
+	realmId: string,
+	userId: string,
+	params: { is_curator?: boolean; status?: string },
+): Promise<ApiMemberRecord> {
+	const res = await gatewayRequest<ApiMemberRecord | { data: ApiMemberRecord }>(
+		'PATCH',
+		`/api/v1/realms/${encodeURIComponent(realmId)}/members/${encodeURIComponent(userId)}`,
+		{ body: params },
+	)
+	return unwrapItem(res)
+}
+
+export async function removeRealmMember(realmId: string, userId: string): Promise<void> {
+	await gatewayRequest<unknown>(
+		'DELETE',
+		`/api/v1/realms/${encodeURIComponent(realmId)}/members/${encodeURIComponent(userId)}`,
+	)
+}
+
+export async function fetchSpaceMembers(spaceId: string): Promise<ApiMemberRecord[]> {
+	const res = await gatewayRequest<ApiMemberRecord[] | { data?: ApiMemberRecord[] }>(
+		'GET',
+		`/api/v1/spaces/${encodeURIComponent(spaceId)}/members`,
+	)
+	return unwrapList(res)
+}
+
+export async function inviteSpaceMember(
+	spaceId: string,
+	params: { username?: string; user_id?: string; is_curator?: boolean; tag?: string },
+): Promise<ApiMemberRecord> {
+	const res = await gatewayRequest<ApiMemberRecord | { data: ApiMemberRecord }>(
+		'POST',
+		`/api/v1/spaces/${encodeURIComponent(spaceId)}/invite`,
+		{ body: params },
+	)
+	return unwrapItem(res)
+}
+
+export async function updateSpaceMember(
+	spaceId: string,
+	userId: string,
+	params: { is_curator?: boolean; tag?: string },
+): Promise<ApiMemberRecord> {
+	const res = await gatewayRequest<ApiMemberRecord | { data: ApiMemberRecord }>(
+		'PATCH',
+		`/api/v1/spaces/${encodeURIComponent(spaceId)}/members/${encodeURIComponent(userId)}`,
+		{ body: params },
+	)
+	return unwrapItem(res)
+}
+
+export async function removeSpaceMember(spaceId: string, userId: string): Promise<void> {
+	await gatewayRequest<unknown>(
+		'DELETE',
+		`/api/v1/spaces/${encodeURIComponent(spaceId)}/members/${encodeURIComponent(userId)}`,
+	)
+}
+
 export async function updateSpaceIdentity(
 	spaceId: string,
 	params: UpdateSpaceIdentityParams,

@@ -59,6 +59,9 @@ interface ChatStreamProps {
 	onTouchCancel: () => void
 	onOpenLightbox: (url: string, filename: string) => void
 	onScrollToMessage: (targetId: string) => void
+	showRealmEmptyActions?: boolean
+	onAddMembers?: () => void
+	onAddSpace?: () => void
 }
 
 export function ChatStream({
@@ -80,6 +83,9 @@ export function ChatStream({
 	onTouchCancel,
 	onOpenLightbox,
 	onScrollToMessage,
+	showRealmEmptyActions = false,
+	onAddMembers,
+	onAddSpace,
 }: ChatStreamProps) {
 	return (
 		<div
@@ -94,6 +100,28 @@ export function ChatStream({
 							“{spaceName}” is quiet.
 						</div>
 						<p className="text-[14px] text-[#7a7569]">Write the first line below.</p>
+						{(onAddMembers || (showRealmEmptyActions && onAddSpace)) && (
+							<div className="pt-3 flex flex-wrap items-center justify-center gap-2.5">
+								{onAddMembers && (
+									<button
+										type="button"
+										onClick={onAddMembers}
+										className="px-4 py-2 rounded-full bg-[#cedb9c] text-[#050a08] hover:bg-[#dce8b0] text-[13px] font-bold transition cursor-pointer"
+									>
+										Add Members
+									</button>
+								)}
+								{showRealmEmptyActions && onAddSpace && (
+									<button
+										type="button"
+										onClick={onAddSpace}
+										className="px-4 py-2 rounded-full bg-[#2a241f] text-[#edf3d2] hover:bg-[#352d27] text-[13px] font-semibold transition cursor-pointer"
+									>
+										Add Space
+									</button>
+								)}
+							</div>
+						)}
 					</div>
 				) : (
 					(() => {

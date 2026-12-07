@@ -17,12 +17,14 @@ defmodule ConcordApiWeb.SpaceController do
     ]
 
   def index(conn, %{"realm_id" => realm_id}) do
-    spaces = Spaces.list_realm_spaces(realm_id)
+    user_id = conn.assigns[:current_user_id]
+    spaces = Spaces.list_visible_realm_spaces(realm_id, user_id)
     json(conn, spaces)
   end
 
   def index(conn, _params) do
-    spaces = Spaces.list_spaces()
+    user_id = conn.assigns[:current_user_id]
+    spaces = if user_id, do: Spaces.list_user_spaces(user_id), else: []
     json(conn, spaces)
   end
 
@@ -123,6 +125,133 @@ defmodule ConcordApiWeb.SpaceController do
       end
     else
       conn |> put_status(:unauthorized) |> json(%{error: "Authentication required"})
+    end
+  end
+
+  defp can_curate_space?(space, user_id) do
+    Spaces.is_space_curator?(space.id, user_id) or
+      (space.realm_id != nil and ConcordApi.Realms.is_realm_curator?(space.realm_id, user_id))
+  end
+
+  def members(conn, %{"id" => space_id}) do
+    user_id = conn.assigns[:current_user_id]
+    if is_nil(user_id) do
+      conn |> put_status(:unauthorized) |> json(%{error: "Authentication required"})
+    else
+      list =
+        Spaces.list_space_members(space_id)
+        |> Enum.map(fn m ->
+          %{
+            space_id: m.space_id,
+            user_id: m.user_id,
+            is_curator: m.is_curator,
+            tag: m.tag,
+            joined_at: m.joined_at,
+            user: m.user && %{
+              id: m.user.id,
+              username: m.user.username,
+              display_name: m.user.display_name,
+              avatar_url: m.user.avatar_url
+            }
+          }
+        end)
+      json(conn, list)
+    end
+  end
+
+  def invite(conn, %{"id" => space_id} = params) do
+    curator_id = conn.assigns[:current_user_id]
+    is_curator = params["is_curator"] == true
+
+    case Spaces.get_space(space_id) do
+      nil ->
+        conn |> put_status(:not_found) |> json(%{error: "Space not found"})
+      space ->
+        cond do
+          is_nil(curator_id) ->
+            conn |> put_status(:unauthorized) |> json(%{error: "Authentication required"})
+          not can_curate_space?(space, curator_id) ->
+            conn |> put_status(:forbidden) |> json(%{error: "Only Curators can invite members to this Space"})
+          true ->
+            target_user =
+              cond do
+                is_binary(params["user_id"]) and params["user_id"] != "" ->
+                  ConcordApi.Accounts.get_user(params["user_id"])
+                is_binary(params["username"]) and params["username"] != "" ->
+                  ConcordApi.Accounts.get_user_by_username(String.trim_leading(String.trim(params["username"]), "@"))
+                true ->
+                  nil
+              end
+
+            case target_user do
+              nil ->
+                conn |> put_status(:not_found) |> json(%{error: "User not found"})
+              user ->
+                case Spaces.invite_member(space_id, user.id, is_curator, params["tag"]) do
+                  {:ok, member} ->
+                    conn
+                    |> put_status(:created)
+                    |> json(%{
+                      space_id: member.space_id,
+                      user_id: member.user_id,
+                      is_curator: member.is_curator,
+                      tag: member.tag,
+                      joined_at: member.joined_at,
+                      user: %{
+                        id: user.id,
+                        username: user.username,
+                        display_name: user.display_name,
+                        avatar_url: user.avatar_url
+                      }
+                    })
+                  {:error, changeset} ->
+                    conn |> put_status(:unprocessable_entity) |> json(%{errors: Ecto.Changeset.traverse_errors(changeset, fn {msg, _} -> msg end)})
+                end
+            end
+        end
+    end
+  end
+
+  def update_member(conn, %{"id" => space_id, "user_id" => target_user_id} = params) do
+    curator_id = conn.assigns[:current_user_id]
+    case Spaces.get_space(space_id) do
+      nil ->
+        conn |> put_status(:not_found) |> json(%{error: "Space not found"})
+      space ->
+        cond do
+          is_nil(curator_id) ->
+            conn |> put_status(:unauthorized) |> json(%{error: "Authentication required"})
+          not can_curate_space?(space, curator_id) ->
+            conn |> put_status(:forbidden) |> json(%{error: "Only Curators can update member roles"})
+          true ->
+            attrs = Map.take(params, ["is_curator", "tag"])
+            case Spaces.update_member(space_id, target_user_id, attrs) do
+              {:ok, member} -> json(conn, member)
+              {:error, :not_found} -> conn |> put_status(:not_found) |> json(%{error: "Member not found"})
+              {:error, changeset} ->
+                conn |> put_status(:unprocessable_entity) |> json(%{errors: Ecto.Changeset.traverse_errors(changeset, fn {msg, _} -> msg end)})
+            end
+        end
+    end
+  end
+
+  def remove_member(conn, %{"id" => space_id, "user_id" => target_user_id}) do
+    curator_id = conn.assigns[:current_user_id]
+    case Spaces.get_space(space_id) do
+      nil ->
+        conn |> put_status(:not_found) |> json(%{error: "Space not found"})
+      space ->
+        cond do
+          is_nil(curator_id) ->
+            conn |> put_status(:unauthorized) |> json(%{error: "Authentication required"})
+          not can_curate_space?(space, curator_id) and curator_id != target_user_id ->
+            conn |> put_status(:forbidden) |> json(%{error: "Only Curators can remove members"})
+          true ->
+            case Spaces.remove_member(space_id, target_user_id) do
+              {:ok, _} -> json(conn, %{removed: true, user_id: target_user_id})
+              {:error, :not_found} -> conn |> put_status(:not_found) |> json(%{error: "Member not found"})
+            end
+        end
     end
   end
 end

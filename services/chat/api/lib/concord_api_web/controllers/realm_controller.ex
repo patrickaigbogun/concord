@@ -14,7 +14,8 @@ defmodule ConcordApiWeb.RealmController do
     ]
 
   def index(conn, _params) do
-    realms = Realms.list_realms()
+    user_id = conn.assigns[:current_user_id]
+    realms = if user_id, do: Realms.list_user_realms(user_id), else: []
     json(conn, realms)
   end
 
@@ -165,6 +166,138 @@ defmodule ConcordApiWeb.RealmController do
       {:ok, space} -> json(conn, space)
       {:error, changeset} ->
         conn |> put_status(:unprocessable_entity) |> json(%{errors: Ecto.Changeset.traverse_errors(changeset, fn {msg, _} -> msg end)})
+    end
+  end
+
+  def update(conn, %{"id" => realm_id} = params) do
+    curator_id = conn.assigns[:current_user_id]
+    cond do
+      is_nil(curator_id) ->
+        conn |> put_status(:unauthorized) |> json(%{error: "Authentication required"})
+      not Realms.is_realm_curator?(realm_id, curator_id) ->
+        conn |> put_status(:forbidden) |> json(%{error: "Only Realm Curators can update settings"})
+      true ->
+        case Realms.get_realm(realm_id) do
+          nil ->
+            conn |> put_status(:not_found) |> json(%{error: "Realm not found"})
+          realm ->
+            allowed = Map.take(params, ["name", "description", "visibility", "allow_ghosts", "icon_url", "banner_url"])
+            case Realms.update_realm(realm, allowed) do
+              {:ok, updated} -> json(conn, updated)
+              {:error, changeset} ->
+                conn |> put_status(:unprocessable_entity) |> json(%{errors: Ecto.Changeset.traverse_errors(changeset, fn {msg, _} -> msg end)})
+            end
+        end
+    end
+  end
+
+  def members(conn, %{"id" => realm_id}) do
+    user_id = conn.assigns[:current_user_id]
+    cond do
+      is_nil(user_id) ->
+        conn |> put_status(:unauthorized) |> json(%{error: "Authentication required"})
+      not Realms.is_realm_member?(realm_id, user_id) ->
+        conn |> put_status(:forbidden) |> json(%{error: "Not a member of this Realm"})
+      true ->
+        list =
+          Realms.list_realm_members(realm_id)
+          |> Enum.map(fn m ->
+            %{
+              realm_id: m.realm_id,
+              user_id: m.user_id,
+              is_curator: m.is_curator,
+              status: m.status,
+              admitted_at: m.admitted_at,
+              user: m.user && %{
+                id: m.user.id,
+                username: m.user.username,
+                display_name: m.user.display_name,
+                avatar_url: m.user.avatar_url
+              }
+            }
+          end)
+        json(conn, list)
+    end
+  end
+
+  def invite(conn, %{"id" => realm_id} = params) do
+    curator_id = conn.assigns[:current_user_id]
+    is_curator = params["is_curator"] == true
+
+    cond do
+      is_nil(curator_id) ->
+        conn |> put_status(:unauthorized) |> json(%{error: "Authentication required"})
+      not Realms.is_realm_curator?(realm_id, curator_id) ->
+        conn |> put_status(:forbidden) |> json(%{error: "Only Realm Curators can invite members"})
+      true ->
+        target_user =
+          cond do
+            is_binary(params["user_id"]) and params["user_id"] != "" ->
+              ConcordApi.Accounts.get_user(params["user_id"])
+            is_binary(params["username"]) and params["username"] != "" ->
+              ConcordApi.Accounts.get_user_by_username(String.trim_leading(String.trim(params["username"]), "@"))
+            true ->
+              nil
+          end
+
+        case target_user do
+          nil ->
+            conn |> put_status(:not_found) |> json(%{error: "User not found"})
+          user ->
+            case Realms.invite_member(realm_id, user.id, is_curator) do
+              {:ok, member} ->
+                conn
+                |> put_status(:created)
+                |> json(%{
+                  realm_id: member.realm_id,
+                  user_id: member.user_id,
+                  is_curator: member.is_curator,
+                  status: member.status,
+                  admitted_at: member.admitted_at,
+                  user: %{
+                    id: user.id,
+                    username: user.username,
+                    display_name: user.display_name,
+                    avatar_url: user.avatar_url
+                  }
+                })
+              {:error, changeset} ->
+                conn |> put_status(:unprocessable_entity) |> json(%{errors: Ecto.Changeset.traverse_errors(changeset, fn {msg, _} -> msg end)})
+            end
+        end
+    end
+  end
+
+  def update_member(conn, %{"id" => realm_id, "user_id" => target_user_id} = params) do
+    curator_id = conn.assigns[:current_user_id]
+    cond do
+      is_nil(curator_id) ->
+        conn |> put_status(:unauthorized) |> json(%{error: "Authentication required"})
+      not Realms.is_realm_curator?(realm_id, curator_id) ->
+        conn |> put_status(:forbidden) |> json(%{error: "Only Realm Curators can update member roles"})
+      true ->
+        attrs = Map.take(params, ["is_curator", "status"])
+        case Realms.update_member(realm_id, target_user_id, attrs) do
+          {:ok, member} -> json(conn, member)
+          {:error, :not_found} -> conn |> put_status(:not_found) |> json(%{error: "Member not found"})
+          {:error, changeset} ->
+            conn |> put_status(:unprocessable_entity) |> json(%{errors: Ecto.Changeset.traverse_errors(changeset, fn {msg, _} -> msg end)})
+        end
+    end
+  end
+
+  def remove_member(conn, %{"id" => realm_id, "user_id" => target_user_id}) do
+    curator_id = conn.assigns[:current_user_id]
+    cond do
+      is_nil(curator_id) ->
+        conn |> put_status(:unauthorized) |> json(%{error: "Authentication required"})
+      not Realms.is_realm_curator?(realm_id, curator_id) and curator_id != target_user_id ->
+        conn |> put_status(:forbidden) |> json(%{error: "Only Realm Curators can remove members"})
+      true ->
+        case Realms.remove_member(realm_id, target_user_id) do
+          {:ok, _} -> json(conn, %{removed: true, user_id: target_user_id})
+          {:error, :not_found} -> conn |> put_status(:not_found) |> json(%{error: "Member not found"})
+        end
     end
   end
 end

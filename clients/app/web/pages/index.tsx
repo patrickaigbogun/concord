@@ -52,6 +52,7 @@ import {
 } from '../components/ChatOverlays'
 import { ChatStream } from '../components/ChatStream'
 import { CreateRealmModal, CreateSpaceModal } from '../components/CreateModals'
+import { InviteMembersModal, type InviteTarget } from '../components/InviteMembersModal'
 import { LeftRealmsPanel } from '../components/LeftRealmsPanel'
 import { MessageComposer } from '../components/MessageComposer'
 import { RightSpacePanel } from '../components/RightSpacePanel'
@@ -293,6 +294,7 @@ export default function ConcordAppPage() {
 	// Action modals
 	const [createRealmOpen, setCreateRealmOpen] = useState(false)
 	const [createSpaceOpen, setCreateSpaceOpen] = useState(false)
+	const [inviteTarget, setInviteTarget] = useState<InviteTarget | null>(null)
 
 	// Long-press context menu (anchored popover), message info (Check), selection mode
 	const [contextMenu, setContextMenu] = useState<{ msg: ChatMessage; x: number; y: number } | null>(null)
@@ -1241,6 +1243,23 @@ export default function ConcordAppPage() {
 					}}
 					onOpenLightbox={(url, filename) => setLightboxImage({ url, filename })}
 					onScrollToMessage={scrollToMessage}
+					showRealmEmptyActions={activeRealm.spaces.length <= 1 && !activeRealm.isDirect}
+					onAddMembers={
+						isLiveId(activeSpace.id)
+							? () =>
+									setInviteTarget(
+										activeRealm.spaces.length <= 1 && !activeRealm.isDirect
+											? { kind: 'realm', id: activeRealm.id, name: activeRealm.name }
+											: {
+													kind: 'space',
+													id: activeSpace.id,
+													name: activeSpace.name,
+													realmId: activeRealm.id,
+												}
+									)
+							: undefined
+					}
+					onAddSpace={() => setCreateSpaceOpen(true)}
 				/>
 
 				{/* Floating Transparent Bottom Dock (Space Orb Arc + Reply + Composer) */}
@@ -1476,6 +1495,27 @@ export default function ConcordAppPage() {
 					defaultTitle={session?.user.display_name || 'Concord Member'}
 					onSelectSpace={(id) => setActiveSpaceId(id)}
 					onCreateSpace={() => setCreateSpaceOpen(true)}
+					onInviteSpaceMembers={
+						isLiveId(activeSpace.id)
+							? () =>
+									setInviteTarget({
+										kind: 'space',
+										id: activeSpace.id,
+										name: activeSpace.name,
+										realmId: activeRealm.id,
+									})
+							: undefined
+					}
+					onInviteRealmMembers={
+						isLiveId(activeRealm.id) && !activeRealm.isDirect
+							? () =>
+									setInviteTarget({
+										kind: 'realm',
+										id: activeRealm.id,
+										name: activeRealm.name,
+									})
+							: undefined
+					}
 					onUpdateSpace={({ name, description }) => {
 						setRealms((prev) =>
 							prev.map((r) =>
@@ -1570,6 +1610,14 @@ export default function ConcordAppPage() {
 			)}
 
 			{/* CREATE SPACE MODAL */}
+			{inviteTarget && (
+				<InviteMembersModal
+					target={inviteTarget}
+					currentUserId={session?.user.id}
+					onClose={() => setInviteTarget(null)}
+				/>
+			)}
+
 			{createSpaceOpen && activeRealm && (
 				<CreateSpaceModal
 					realmId={activeRealm.id}

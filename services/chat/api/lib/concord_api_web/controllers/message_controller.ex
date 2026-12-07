@@ -44,35 +44,42 @@ defmodule ConcordApiWeb.MessageController do
   def create(conn, %{"space_id" => space_id} = params) do
     author_id = conn.assigns[:current_user_id]
 
-    if author_id do
-      attrs = Map.merge(params, %{"space_id" => space_id, "author_id" => author_id})
-      case Conversations.create_message(attrs) do
-        {:ok, message} ->
-          message = Conversations.get_message!(message.id)
+    cond do
+      is_nil(author_id) ->
+        conn |> put_status(:unauthorized) |> json(%{error: "Authentication required"})
 
-          # Broadcast on Phoenix PubSub / Channel
-          ConcordApiWeb.Endpoint.broadcast("space:#{space_id}", "message_created", %{
-            id: message.id,
-            space_id: message.space_id,
-            author_id: message.author_id,
-            author: message.author && %{
-              id: message.author.id,
-              username: message.author.username,
-              display_name: message.author.display_name,
-              avatar_url: message.author.avatar_url
-            },
-            content: message.content,
-            reply_to_id: message.reply_to_id,
-            type: message.type,
-            inserted_at: message.inserted_at
-          })
+      not ConcordApi.Spaces.is_space_member?(space_id, author_id) ->
+        conn
+        |> put_status(:forbidden)
+        |> json(%{error: "You are viewing this Space as a Ghost. Request access or ask a Curator to add you to converse."})
 
-          conn |> put_status(:created) |> json(message)
-        {:error, changeset} ->
-          conn |> put_status(:unprocessable_entity) |> json(%{errors: Ecto.Changeset.traverse_errors(changeset, fn {msg, _} -> msg end)})
-      end
-    else
-      conn |> put_status(:unauthorized) |> json(%{error: "Authentication required"})
+      true ->
+        attrs = Map.merge(params, %{"space_id" => space_id, "author_id" => author_id})
+        case Conversations.create_message(attrs) do
+          {:ok, message} ->
+            message = Conversations.get_message!(message.id)
+
+            # Broadcast on Phoenix PubSub / Channel
+            ConcordApiWeb.Endpoint.broadcast("space:#{space_id}", "message_created", %{
+              id: message.id,
+              space_id: message.space_id,
+              author_id: message.author_id,
+              author: message.author && %{
+                id: message.author.id,
+                username: message.author.username,
+                display_name: message.author.display_name,
+                avatar_url: message.author.avatar_url
+              },
+              content: message.content,
+              reply_to_id: message.reply_to_id,
+              type: message.type,
+              inserted_at: message.inserted_at
+            })
+
+            conn |> put_status(:created) |> json(message)
+          {:error, changeset} ->
+            conn |> put_status(:unprocessable_entity) |> json(%{errors: Ecto.Changeset.traverse_errors(changeset, fn {msg, _} -> msg end)})
+        end
     end
   end
 

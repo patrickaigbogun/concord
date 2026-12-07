@@ -26,15 +26,23 @@ defmodule ConcordApiWeb.Router do
     get "/users/by-username/:username", UserController, :by_username
 
     # Realms
-    resources "/realms", RealmController, only: [:index, :create, :show]
+    resources "/realms", RealmController, only: [:index, :create, :show, :update]
     post "/realms/:id/join", RealmController, :join
     post "/realms/:id/admit", RealmController, :admit
+    get "/realms/:id/members", RealmController, :members
+    post "/realms/:id/invite", RealmController, :invite
+    patch "/realms/:id/members/:user_id", RealmController, :update_member
+    delete "/realms/:id/members/:user_id", RealmController, :remove_member
     post "/realms/:id/spaces", RealmController, :add_space
     post "/realms/:id/spaces/:space_id/agree-rules", RealmController, :agree_rules
 
     # Spaces
     resources "/spaces", SpaceController, only: [:index, :create, :show]
     post "/spaces/:id/join", SpaceController, :join
+    get "/spaces/:id/members", SpaceController, :members
+    post "/spaces/:id/invite", SpaceController, :invite
+    patch "/spaces/:id/members/:user_id", SpaceController, :update_member
+    delete "/spaces/:id/members/:user_id", SpaceController, :remove_member
     put "/spaces/:id/identity", SpaceController, :update_identity
 
     # Messages (Continuous Chat)
