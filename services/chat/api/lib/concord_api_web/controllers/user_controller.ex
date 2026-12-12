@@ -27,11 +27,15 @@ defmodule ConcordApiWeb.UserController do
     ]
 
   def create(conn, params) do
-    case Accounts.create_user(params) do
-      {:ok, user} ->
-        conn |> put_status(:created) |> json(user)
-      {:error, changeset} ->
-        conn |> put_status(:unprocessable_entity) |> json(%{errors: Ecto.Changeset.traverse_errors(changeset, fn {msg, _} -> msg end)})
+    if is_nil(conn.assigns[:current_user_id]) do
+      conn |> put_status(:unauthorized) |> json(%{error: "Authentication required"})
+    else
+      case Accounts.create_user(params) do
+        {:ok, user} ->
+          conn |> put_status(:created) |> json(user)
+        {:error, changeset} ->
+          conn |> put_status(:unprocessable_entity) |> json(%{errors: Ecto.Changeset.traverse_errors(changeset, fn {msg, _} -> msg end)})
+      end
     end
   end
 
@@ -46,9 +50,13 @@ defmodule ConcordApiWeb.UserController do
     ]
 
   def show(conn, %{"id" => id}) do
-    case Accounts.get_user(id) do
-      nil -> conn |> put_status(:not_found) |> json(%{error: "User not found"})
-      user -> json(conn, user)
+    if is_nil(conn.assigns[:current_user_id]) do
+      conn |> put_status(:unauthorized) |> json(%{error: "Authentication required"})
+    else
+      case Accounts.get_user(id) do
+        nil -> conn |> put_status(:not_found) |> json(%{error: "User not found"})
+        user -> json(conn, user)
+      end
     end
   end
 
@@ -63,9 +71,13 @@ defmodule ConcordApiWeb.UserController do
     ]
 
   def by_username(conn, %{"username" => username}) do
-    case Accounts.get_user_by_username(username) do
-      nil -> conn |> put_status(:not_found) |> json(%{error: "User not found"})
-      user -> json(conn, user)
+    if is_nil(conn.assigns[:current_user_id]) do
+      conn |> put_status(:unauthorized) |> json(%{error: "Authentication required"})
+    else
+      case Accounts.get_user_by_username(username) do
+        nil -> conn |> put_status(:not_found) |> json(%{error: "User not found"})
+        user -> json(conn, user)
+      end
     end
   end
 end

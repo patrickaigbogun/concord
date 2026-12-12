@@ -20,13 +20,21 @@ defmodule ConcordApiWeb.MessageController do
     ]
 
   def index(conn, %{"space_id" => space_id} = params) do
-    opts = [
-      before: params["before"],
-      after: params["after"],
-      limit: if(params["limit"], do: String.to_integer(params["limit"]), else: 50)
-    ]
-    messages = Conversations.list_messages(space_id, opts)
-    json(conn, messages)
+    user_id = conn.assigns[:current_user_id]
+    cond do
+      is_nil(user_id) ->
+        conn |> put_status(:unauthorized) |> json(%{error: "Authentication required"})
+      not ConcordApi.Spaces.can_read_space?(space_id, user_id) ->
+        conn |> put_status(:forbidden) |> json(%{error: "Not a member of this Space"})
+      true ->
+        opts = [
+          before: params["before"],
+          after: params["after"],
+          limit: if(params["limit"], do: String.to_integer(params["limit"]), else: 50)
+        ]
+        messages = Conversations.list_messages(space_id, opts)
+        json(conn, messages)
+    end
   end
 
   operation :create,

@@ -79,7 +79,51 @@ defmodule ConcordApi.Spaces do
   end
 
   def is_space_member?(space_id, user_id) do
-    get_space_member(space_id, user_id) != nil
+    user_id != nil and get_space_member(space_id, user_id) != nil
+  end
+
+  def can_read_space?(space_id, user_id) do
+    if is_nil(user_id) do
+      false
+    else
+      case get_space(space_id) do
+        nil ->
+          false
+        space ->
+          cond do
+            is_space_member?(space.id, user_id) ->
+              true
+            space.realm_id != nil and ConcordApi.Realms.is_realm_curator?(space.realm_id, user_id) ->
+              true
+            space.realm_id != nil and ConcordApi.Realms.is_realm_member?(space.realm_id, user_id) ->
+              case ConcordApi.Realms.get_realm(space.realm_id) do
+                %{allow_ghosts: true} -> true
+                _ -> false
+              end
+            true ->
+              false
+          end
+      end
+    end
+  end
+
+  def can_join_space?(space_id, user_id) do
+    if is_nil(user_id) do
+      false
+    else
+      case get_space(space_id) do
+        nil ->
+          false
+        space ->
+          cond do
+            is_space_member?(space.id, user_id) -> true
+            space.realm_id == nil and space.visibility == "public" -> true
+            space.realm_id != nil and ConcordApi.Realms.is_realm_curator?(space.realm_id, user_id) -> true
+            space.realm_id != nil and ConcordApi.Realms.is_realm_member?(space.realm_id, user_id) and space.visibility == "public" -> true
+            true -> false
+          end
+      end
+    end
   end
 
   def list_visible_realm_spaces(realm_id, user_id) do

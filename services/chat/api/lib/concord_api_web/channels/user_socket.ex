@@ -22,9 +22,8 @@ defmodule ConcordApiWeb.UserSocket do
     end
   end
 
-  def connect(_params, socket, _connect_info) do
-    # Anonymous / read-only socket connection (no :user_id assigned)
-    {:ok, socket}
+  def connect(_params, _socket, _connect_info) do
+    :error
   end
 
   @impl true

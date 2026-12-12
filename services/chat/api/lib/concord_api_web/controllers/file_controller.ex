@@ -17,8 +17,16 @@ defmodule ConcordApiWeb.FileController do
     ]
 
   def index_files(conn, %{"space_id" => space_id}) do
-    files = Media.list_files(space_id)
-    json(conn, files)
+    user_id = conn.assigns[:current_user_id]
+    cond do
+      is_nil(user_id) ->
+        conn |> put_status(:unauthorized) |> json(%{error: "Authentication required"})
+      not ConcordApi.Spaces.can_read_space?(space_id, user_id) ->
+        conn |> put_status(:forbidden) |> json(%{error: "Not a member of this Space"})
+      true ->
+        files = Media.list_files(space_id)
+        json(conn, files)
+    end
   end
 
   operation :index_media,
@@ -31,8 +39,16 @@ defmodule ConcordApiWeb.FileController do
     ]
 
   def index_media(conn, %{"space_id" => space_id}) do
-    media = Media.list_media(space_id)
-    json(conn, media)
+    user_id = conn.assigns[:current_user_id]
+    cond do
+      is_nil(user_id) ->
+        conn |> put_status(:unauthorized) |> json(%{error: "Authentication required"})
+      not ConcordApi.Spaces.can_read_space?(space_id, user_id) ->
+        conn |> put_status(:forbidden) |> json(%{error: "Not a member of this Space"})
+      true ->
+        media = Media.list_media(space_id)
+        json(conn, media)
+    end
   end
 
   operation :create,

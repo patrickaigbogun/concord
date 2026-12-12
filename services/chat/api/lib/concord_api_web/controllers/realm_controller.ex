@@ -56,9 +56,17 @@ defmodule ConcordApiWeb.RealmController do
     ]
 
   def show(conn, %{"id" => id}) do
-    case Realms.get_realm(id) do
-      nil -> conn |> put_status(:not_found) |> json(%{error: "Realm not found"})
-      realm -> json(conn, realm)
+    user_id = conn.assigns[:current_user_id]
+    cond do
+      is_nil(user_id) ->
+        conn |> put_status(:unauthorized) |> json(%{error: "Authentication required"})
+      not Realms.is_realm_member?(id, user_id) ->
+        conn |> put_status(:forbidden) |> json(%{error: "Not a member of this Realm"})
+      true ->
+        case Realms.get_realm(id) do
+          nil -> conn |> put_status(:not_found) |> json(%{error: "Realm not found"})
+          realm -> json(conn, realm)
+        end
     end
   end
 
@@ -139,10 +147,19 @@ defmodule ConcordApiWeb.RealmController do
     ]
 
   def add_space(conn, %{"id" => realm_id, "space_id" => space_id}) do
-    case Realms.add_space_to_realm(realm_id, space_id) do
-      {:ok, space} -> json(conn, space)
-      {:error, changeset} ->
-        conn |> put_status(:unprocessable_entity) |> json(%{errors: Ecto.Changeset.traverse_errors(changeset, fn {msg, _} -> msg end)})
+    user_id = conn.assigns[:current_user_id]
+    cond do
+      is_nil(user_id) ->
+        conn |> put_status(:unauthorized) |> json(%{error: "Authentication required"})
+      not Realms.is_realm_curator?(realm_id, user_id) ->
+        conn |> put_status(:forbidden) |> json(%{error: "Only Realm Curators can add Spaces"})
+      true ->
+        case Realms.add_space_to_realm(realm_id, space_id) do
+          {:ok, space} -> json(conn, space)
+          {:error, :not_found} -> conn |> put_status(:not_found) |> json(%{error: "Space not found"})
+          {:error, changeset} ->
+            conn |> put_status(:unprocessable_entity) |> json(%{errors: Ecto.Changeset.traverse_errors(changeset, fn {msg, _} -> msg end)})
+        end
     end
   end
 
@@ -161,11 +178,20 @@ defmodule ConcordApiWeb.RealmController do
       ok: {"Updated Space with agreed rules", "application/json", Schemas.Space}
     ]
 
-  def agree_rules(conn, %{"id" => _realm_id, "space_id" => space_id, "agreed_rules" => agreed_rules}) do
-    case Realms.agree_to_realm_rules(space_id, agreed_rules) do
-      {:ok, space} -> json(conn, space)
-      {:error, changeset} ->
-        conn |> put_status(:unprocessable_entity) |> json(%{errors: Ecto.Changeset.traverse_errors(changeset, fn {msg, _} -> msg end)})
+  def agree_rules(conn, %{"id" => realm_id, "space_id" => space_id, "agreed_rules" => agreed_rules}) do
+    user_id = conn.assigns[:current_user_id]
+    cond do
+      is_nil(user_id) ->
+        conn |> put_status(:unauthorized) |> json(%{error: "Authentication required"})
+      not (Realms.is_realm_curator?(realm_id, user_id) or ConcordApi.Spaces.is_space_curator?(space_id, user_id)) ->
+        conn |> put_status(:forbidden) |> json(%{error: "Only Curators can accept Realm rules"})
+      true ->
+        case Realms.agree_to_realm_rules(space_id, agreed_rules) do
+          {:ok, space} -> json(conn, space)
+          {:error, :not_found} -> conn |> put_status(:not_found) |> json(%{error: "Space not found"})
+          {:error, changeset} ->
+            conn |> put_status(:unprocessable_entity) |> json(%{errors: Ecto.Changeset.traverse_errors(changeset, fn {msg, _} -> msg end)})
+        end
     end
   end
 

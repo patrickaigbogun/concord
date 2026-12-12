@@ -66,9 +66,17 @@ defmodule ConcordApiWeb.SpaceController do
     ]
 
   def show(conn, %{"id" => id}) do
-    case Spaces.get_space(id) do
-      nil -> conn |> put_status(:not_found) |> json(%{error: "Space not found"})
-      space -> json(conn, space)
+    user_id = conn.assigns[:current_user_id]
+    cond do
+      is_nil(user_id) ->
+        conn |> put_status(:unauthorized) |> json(%{error: "Authentication required"})
+      not Spaces.can_read_space?(id, user_id) ->
+        conn |> put_status(:forbidden) |> json(%{error: "Not a member of this Space"})
+      true ->
+        case Spaces.get_space(id) do
+          nil -> conn |> put_status(:not_found) |> json(%{error: "Space not found"})
+          space -> json(conn, space)
+        end
     end
   end
 
@@ -93,14 +101,17 @@ defmodule ConcordApiWeb.SpaceController do
     user_id = conn.assigns[:current_user_id]
     tag = params["tag"]
 
-    if user_id do
-      case Spaces.join_space(space_id, user_id, tag) do
-        {:ok, member} -> json(conn, member)
-        {:error, changeset} ->
-          conn |> put_status(:unprocessable_entity) |> json(%{errors: Ecto.Changeset.traverse_errors(changeset, fn {msg, _} -> msg end)})
-      end
-    else
-      conn |> put_status(:unauthorized) |> json(%{error: "Authentication required"})
+    cond do
+      is_nil(user_id) ->
+        conn |> put_status(:unauthorized) |> json(%{error: "Authentication required"})
+      not Spaces.can_join_space?(space_id, user_id) ->
+        conn |> put_status(:forbidden) |> json(%{error: "Ask a Curator to invite you to this Space"})
+      true ->
+        case Spaces.join_space(space_id, user_id, tag) do
+          {:ok, member} -> json(conn, member)
+          {:error, changeset} ->
+            conn |> put_status(:unprocessable_entity) |> json(%{errors: Ecto.Changeset.traverse_errors(changeset, fn {msg, _} -> msg end)})
+        end
     end
   end
 
@@ -135,27 +146,30 @@ defmodule ConcordApiWeb.SpaceController do
 
   def members(conn, %{"id" => space_id}) do
     user_id = conn.assigns[:current_user_id]
-    if is_nil(user_id) do
-      conn |> put_status(:unauthorized) |> json(%{error: "Authentication required"})
-    else
-      list =
-        Spaces.list_space_members(space_id)
-        |> Enum.map(fn m ->
-          %{
-            space_id: m.space_id,
-            user_id: m.user_id,
-            is_curator: m.is_curator,
-            tag: m.tag,
-            joined_at: m.joined_at,
-            user: m.user && %{
-              id: m.user.id,
-              username: m.user.username,
-              display_name: m.user.display_name,
-              avatar_url: m.user.avatar_url
+    cond do
+      is_nil(user_id) ->
+        conn |> put_status(:unauthorized) |> json(%{error: "Authentication required"})
+      not Spaces.can_read_space?(space_id, user_id) ->
+        conn |> put_status(:forbidden) |> json(%{error: "Not a member of this Space"})
+      true ->
+        list =
+          Spaces.list_space_members(space_id)
+          |> Enum.map(fn m ->
+            %{
+              space_id: m.space_id,
+              user_id: m.user_id,
+              is_curator: m.is_curator,
+              tag: m.tag,
+              joined_at: m.joined_at,
+              user: m.user && %{
+                id: m.user.id,
+                username: m.user.username,
+                display_name: m.user.display_name,
+                avatar_url: m.user.avatar_url
+              }
             }
-          }
-        end)
-      json(conn, list)
+          end)
+        json(conn, list)
     end
   end
 

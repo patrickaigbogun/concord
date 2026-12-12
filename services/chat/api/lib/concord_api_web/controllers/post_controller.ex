@@ -17,8 +17,16 @@ defmodule ConcordApiWeb.PostController do
     ]
 
   def index(conn, %{"space_id" => space_id}) do
-    posts = Posts.list_posts(space_id)
-    json(conn, posts)
+    user_id = conn.assigns[:current_user_id]
+    cond do
+      is_nil(user_id) ->
+        conn |> put_status(:unauthorized) |> json(%{error: "Authentication required"})
+      not ConcordApi.Spaces.can_read_space?(space_id, user_id) ->
+        conn |> put_status(:forbidden) |> json(%{error: "Not a member of this Space"})
+      true ->
+        posts = Posts.list_posts(space_id)
+        json(conn, posts)
+    end
   end
 
   operation :create,
@@ -77,9 +85,20 @@ defmodule ConcordApiWeb.PostController do
     ]
 
   def show(conn, %{"id" => id}) do
-    case Posts.get_post(id) do
-      nil -> conn |> put_status(:not_found) |> json(%{error: "Post not found"})
-      post -> json(conn, post)
+    user_id = conn.assigns[:current_user_id]
+    if is_nil(user_id) do
+      conn |> put_status(:unauthorized) |> json(%{error: "Authentication required"})
+    else
+      case Posts.get_post(id) do
+        nil ->
+          conn |> put_status(:not_found) |> json(%{error: "Post not found"})
+        post ->
+          if ConcordApi.Spaces.can_read_space?(post.space_id, user_id) do
+            json(conn, post)
+          else
+            conn |> put_status(:forbidden) |> json(%{error: "Not a member of this Space"})
+          end
+      end
     end
   end
 
