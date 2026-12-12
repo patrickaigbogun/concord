@@ -14,7 +14,7 @@ import {
 	type ApiUserLookup,
 } from '../../lib/api'
 import { hapticTap } from '../../lib/haptics'
-import { Avatar, BottomSheet, Button } from './ui'
+import { Avatar, BottomSheet, Button } from './reuse'
 
 export interface InviteTarget {
 	kind: 'realm' | 'space'

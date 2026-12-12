@@ -5,7 +5,7 @@ import { MAX_FREE_SPACES_PER_REALM, type Realm, type Space } from '../../lib/typ
 import { isUuid } from '../../lib/url'
 import { RealmSettingsTab } from './RealmSettingsTab'
 import { SpacePersonaTab } from './SpacePersonaTab'
-import { BottomSheet, Button } from './ui'
+import { BottomSheet, Button } from './reuse'
 
 export interface SpacePersonaState {
 	title: string

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { hapticTap } from '../../lib/haptics'
 import type { Realm, Space } from '../../lib/types'
 import type { SpacePersonaState } from './SpaceDetailsDrawer'
-import { Button, Toggle } from './ui'
+import { Button, Toggle } from './reuse'
 
 const MOOD_PRESETS = [
 	'Writing quietly',

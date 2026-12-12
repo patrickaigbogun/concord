@@ -3,7 +3,7 @@ import toast from 'react-hot-toast'
 import { updateRealmSettings } from '../../lib/api'
 import type { Realm } from '../../lib/types'
 import { isUuid } from '../../lib/url'
-import { Button, Toggle } from './ui'
+import { Button, Toggle } from './reuse'
 
 interface RealmSettingsTabProps {
 	realm: Realm
