@@ -37,6 +37,7 @@ async function generatePKCE(): Promise<{ verifier: string; challenge: string }> 
 }
 
 export function getSession(): ConcordSession | null {
+	if (!isTauri()) return null
 	if (typeof localStorage === 'undefined') return null
 	try {
 		const raw = localStorage.getItem(SESSION_KEY)
@@ -53,6 +54,7 @@ export function getSession(): ConcordSession | null {
 }
 
 export function saveSession(session: ConcordSession): void {
+	if (!isTauri()) return
 	if (typeof localStorage !== 'undefined') {
 		localStorage.setItem(SESSION_KEY, JSON.stringify(session))
 	}
@@ -61,6 +63,13 @@ export function saveSession(session: ConcordSession): void {
 export function clearSession(): void {
 	if (typeof localStorage !== 'undefined') {
 		localStorage.removeItem(SESSION_KEY)
+	}
+}
+
+export function clearOAuthArtifacts(): void {
+	if (typeof localStorage !== 'undefined') {
+		localStorage.removeItem(VERIFIER_KEY)
+		localStorage.removeItem(STATE_KEY)
 	}
 }
 
@@ -94,6 +103,10 @@ export async function startSignIn(): Promise<void> {
 }
 
 export async function completeSignIn(callbackUrl: string): Promise<ConcordSession> {
+	if (!isTauri()) {
+		clearOAuthArtifacts()
+		throw new Error('Live sign-in is only available in the native Concord app.')
+	}
 	const parsed = new URL(callbackUrl)
 	const code = parsed.searchParams.get('code')
 	const state = parsed.searchParams.get('state')

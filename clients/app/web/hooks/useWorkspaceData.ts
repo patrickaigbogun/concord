@@ -28,7 +28,11 @@ interface UseWorkspaceDataOptions {
 function readBootState() {
 	const session = getSession()
 	const snapshot = session?.user?.id ? loadWorkspaceSnapshot(session.user.id) : null
-	return { session, snapshot }
+	const startInDemo =
+		!session &&
+		typeof window !== 'undefined' &&
+		new URLSearchParams(window.location.search).get('demo') === '1'
+	return { session, snapshot, startInDemo }
 }
 
 /**
@@ -40,18 +44,26 @@ export function useWorkspaceData({ onFocusConversation }: UseWorkspaceDataOption
 	const [boot] = useState(readBootState)
 
 	const [session, setSession] = useState<ConcordSession | null>(boot.session)
-	const [demoMode, setDemoMode] = useState(false)
+	const [demoMode, setDemoMode] = useState(boot.startInDemo)
 	const [loadingRealms, setLoadingRealms] = useState(false)
 	const [syncTick, setSyncTick] = useState(0)
 
-	const [realms, setRealms] = useState<Realm[]>(boot.snapshot?.realms || [])
-	const [activeRealmId, setActiveRealmId] = useState(boot.snapshot?.activeRealmId || '')
-	const [selectedSpaceId, setActiveSpaceId] = useState(boot.snapshot?.activeSpaceId || '')
+	const [realms, setRealms] = useState<Realm[]>(
+		boot.startInDemo ? INITIAL_REALMS : boot.snapshot?.realms || []
+	)
+	const [activeRealmId, setActiveRealmId] = useState(
+		boot.startInDemo ? INITIAL_REALMS[0].id : boot.snapshot?.activeRealmId || ''
+	)
+	const [selectedSpaceId, setActiveSpaceId] = useState(
+		boot.startInDemo ? INITIAL_REALMS[0].spaces[0].id : boot.snapshot?.activeSpaceId || ''
+	)
 
 	const [messagesBySpace, setMessagesBySpace] = useState<Record<string, ChatMessage[]>>(
-		boot.snapshot?.messagesBySpace || {}
+		boot.startInDemo ? INITIAL_MESSAGES : boot.snapshot?.messagesBySpace || {}
 	)
-	const [filesBySpace, setFilesBySpace] = useState<Record<string, FileAsset[]>>({})
+	const [filesBySpace, setFilesBySpace] = useState<Record<string, FileAsset[]>>(
+		boot.startInDemo ? INITIAL_FILES : {}
+	)
 	const [personasBySpace, setPersonasBySpace] = useState<Record<string, SpacePersonaState>>({})
 
 	const activeRealm: Realm | undefined = realms.find((r) => r.id === activeRealmId) || realms[0]

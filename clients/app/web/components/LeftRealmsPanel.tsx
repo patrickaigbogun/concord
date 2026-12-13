@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { ApiPendingInvite } from '../../lib/api'
 import type { ConcordSession } from '../../lib/auth'
-import { CONCORD_CONFIG } from '../../lib/config'
+import { CONCORD_CONFIG, isTauri } from '../../lib/config'
 import { hapticTap } from '../../lib/haptics'
 import type { Realm, RoomViewMode } from '../../lib/types'
 import { safeMediaUrl } from '../../lib/url'
@@ -411,7 +411,7 @@ export function LeftRealmsPanel({
 						}}
 						className="flex-1 py-3.5 px-5 rounded-full bg-[var(--c-accent)] text-[var(--c-coffee-deep)] hover:bg-[var(--c-accent-hover)] text-[15px] font-bold transition cursor-pointer"
 					>
-						Sign in
+						{isTauri() ? 'Sign in' : 'Create Concord ID'}
 					</button>
 				)}
 

@@ -1,3 +1,4 @@
+import '../../lib/security'
 import { createRoot } from 'react-dom/client'
 
 import { FileRouter } from '@dex/router/client'

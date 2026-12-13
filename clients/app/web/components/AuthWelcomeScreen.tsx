@@ -1,4 +1,6 @@
+import { CONCORD_CONFIG, isTauri } from '../../lib/config'
 import { hapticTap } from '../../lib/haptics'
+import { Button } from './reuse'
 
 interface AuthWelcomeScreenProps {
 	onSignIn: () => void
@@ -6,6 +8,8 @@ interface AuthWelcomeScreenProps {
 }
 
 export function AuthWelcomeScreen({ onSignIn, onTryDemo }: AuthWelcomeScreenProps) {
+	const nativeApp = isTauri()
+
 	return (
 		<div className="h-[100dvh] w-full bg-[var(--c-bg)] text-[var(--c-ink)] flex flex-col items-center justify-center px-6 select-none">
 			<div className="w-full max-w-sm flex flex-col items-center text-center space-y-6">
@@ -21,32 +25,46 @@ export function AuthWelcomeScreen({ onSignIn, onTryDemo }: AuthWelcomeScreenProp
 						Concord
 					</h1>
 					<p className="text-[15px] text-[var(--c-ink-muted)] leading-relaxed">
-						Sign in to open your Realms and Spaces.
+						{nativeApp
+							? 'Sign in to open your Realms and Spaces.'
+							: 'Encrypted Realms and Spaces run exclusively in the native app. Claim your @username or explore the demo.'}
 					</p>
 				</div>
 
 				<div className="w-full space-y-2.5 pt-2">
-					<button
-						type="button"
+					<Button
+						variant="primary"
 						onClick={() => {
 							hapticTap()
 							onSignIn()
 						}}
-						className="w-full py-3.5 px-6 rounded-full bg-[var(--c-accent)] text-[var(--c-bg)] hover:bg-[var(--c-accent-hover)] text-[15px] font-bold transition cursor-pointer"
+						className="w-full py-3.5 px-6 rounded-full text-[15px]"
 					>
-						Sign in with Concord ID
-					</button>
-					<button
-						type="button"
+						{nativeApp ? 'Sign in with Concord ID' : 'Create Concord ID'}
+					</Button>
+					<Button
+						variant="secondary"
 						onClick={() => {
 							hapticTap()
 							onTryDemo()
 						}}
-						className="w-full py-3.5 px-6 rounded-full bg-[var(--c-surface-2)] hover:bg-[var(--c-surface-3)] text-[var(--c-ink-body)] text-[14px] font-semibold transition cursor-pointer"
+						className="w-full py-3.5 px-6 rounded-full text-[14px] text-[var(--c-ink-body)]"
 					>
-						Try Demo Workspace
-					</button>
+						{nativeApp ? 'Try Demo Workspace' : 'Explore Demo Workspace'}
+					</Button>
 				</div>
+
+				{!nativeApp && (
+					<a
+						href={CONCORD_CONFIG.downloadUrl}
+						target="_blank"
+						rel="noopener noreferrer"
+						className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--c-ink-muted)] hover:text-[var(--c-ink)] transition pt-1"
+					>
+						<span>Download the native app</span>
+						<span aria-hidden="true">→</span>
+					</a>
+				)}
 			</div>
 		</div>
 	)

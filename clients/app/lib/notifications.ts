@@ -1,7 +1,9 @@
+import { isTauri } from './config'
+
 const NOTIF_PREF_KEY = 'concord_notifications_enabled_v1'
 
 function isTauriRuntime(): boolean {
-	return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
+	return isTauri()
 }
 
 export function getNotificationsEnabledPref(): boolean {

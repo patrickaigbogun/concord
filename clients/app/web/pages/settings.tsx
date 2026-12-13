@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from '@dex/router/client'
 import { clearSession, getSession, startSignIn, type ConcordSession } from '../../lib/auth'
+import { CONCORD_CONFIG, isTauri } from '../../lib/config'
 import { clearWorkspaceSnapshot } from '../../lib/stateSnapshot'
 import { hapticTap } from '../../lib/haptics'
 import {
@@ -138,16 +139,28 @@ export default function SettingsPage() {
 							</div>
 						</div>
 					) : (
-						<button
-							type="button"
-							onClick={() => {
-								hapticTap()
-								startSignIn()
-							}}
-							className="w-full py-3.5 px-5 rounded-full bg-[var(--c-accent)] text-[var(--c-bg)] hover:bg-[var(--c-accent-hover)] text-[15px] font-bold transition cursor-pointer"
-						>
-							Sign in with Concord ID
-						</button>
+						<div className="space-y-2.5">
+							<button
+								type="button"
+								onClick={() => {
+									hapticTap()
+									startSignIn()
+								}}
+								className="w-full py-3.5 px-5 rounded-full bg-[var(--c-accent)] text-[var(--c-bg)] hover:bg-[var(--c-accent-hover)] text-[15px] font-bold transition cursor-pointer"
+							>
+								{isTauri() ? 'Sign in with Concord ID' : 'Create Concord ID'}
+							</button>
+							{!isTauri() && (
+								<a
+									href={CONCORD_CONFIG.downloadUrl}
+									target="_blank"
+									rel="noopener noreferrer"
+									className="block w-full text-center py-2.5 px-4 rounded-full bg-[var(--c-surface-2)] hover:bg-[var(--c-surface-3)] text-[13px] font-semibold text-[var(--c-ink-body)] transition"
+								>
+									Download Native App
+								</a>
+							)}
+						</div>
 					)}
 				</section>
 
