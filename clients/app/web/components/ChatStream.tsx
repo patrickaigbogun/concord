@@ -4,6 +4,7 @@ import { hapticMenu } from '../../lib/haptics'
 import type { ChatMessage } from '../../lib/types'
 import { safeMediaUrl } from '../../lib/url'
 import { EmojiText } from './EmojiText'
+import { EmptyState, QuickTipsBanner } from './empty'
 import {
 	DocumentMessageCard,
 	ImageGroupCard,
@@ -94,35 +95,37 @@ export function ChatStream({
 			}`}
 		>
 			<div className="max-w-2xl mx-auto flex flex-col">
+				<QuickTipsBanner className={messages.length === 0 ? 'mb-2' : 'mb-3'} />
 				{messages.length === 0 ? (
-					<div className="text-center py-20 space-y-2">
-						<div className="text-[18px] font-editorial italic text-[var(--c-ink-muted)]">
-							“{spaceName}” is quiet.
-						</div>
-						<p className="text-[14px] text-[var(--c-ink-dim)]">Write the first line below.</p>
-						{(onAddMembers || (showRealmEmptyActions && onAddSpace)) && (
-							<div className="pt-3 flex flex-wrap items-center justify-center gap-2.5">
-								{onAddMembers && (
-									<button
-										type="button"
-										onClick={onAddMembers}
-										className="px-4 py-2 rounded-full bg-[var(--c-accent)] text-[var(--c-bg)] hover:bg-[var(--c-accent-hover)] text-[13px] font-bold transition cursor-pointer"
-									>
-										Add Members
-									</button>
-								)}
-								{showRealmEmptyActions && onAddSpace && (
-									<button
-										type="button"
-										onClick={onAddSpace}
-										className="px-4 py-2 rounded-full bg-[var(--c-coffee)] text-[var(--c-ink)] hover:bg-[var(--c-coffee-hover)] text-[13px] font-semibold transition cursor-pointer"
-									>
-										Add Space
-									</button>
-								)}
-							</div>
-						)}
-					</div>
+					<EmptyState
+						variant="space"
+						title={`“${spaceName}” is quiet.`}
+						description="Write the first line below."
+						actions={
+							(onAddMembers || (showRealmEmptyActions && onAddSpace)) && (
+								<>
+									{onAddMembers && (
+										<button
+											type="button"
+											onClick={onAddMembers}
+											className="px-4 py-2 rounded-full bg-[var(--c-accent)] text-[var(--c-bg)] hover:bg-[var(--c-accent-hover)] text-[13px] font-bold transition cursor-pointer"
+										>
+											Add Members
+										</button>
+									)}
+									{showRealmEmptyActions && onAddSpace && (
+										<button
+											type="button"
+											onClick={onAddSpace}
+											className="px-4 py-2 rounded-full bg-[var(--c-coffee)] text-[var(--c-ink)] hover:bg-[var(--c-coffee-hover)] text-[13px] font-semibold transition cursor-pointer"
+										>
+											Add Space
+										</button>
+									)}
+								</>
+							)
+						}
+					/>
 				) : (
 					(() => {
 						// Group consecutive caption-less image/video messages from the same sender into a fanned MediaStackCard

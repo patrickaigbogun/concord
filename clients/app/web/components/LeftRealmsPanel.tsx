@@ -5,6 +5,7 @@ import { CONCORD_CONFIG, isTauri } from '../../lib/config'
 import { hapticTap } from '../../lib/haptics'
 import type { Realm, RoomViewMode } from '../../lib/types'
 import { safeMediaUrl } from '../../lib/url'
+import { EmptyState } from './empty'
 
 interface LeftRealmsPanelProps {
 	realms: Realm[]
@@ -244,7 +245,53 @@ export function LeftRealmsPanel({
 					</div>
 				)}
 
-				{viewMode === 'grid-visual' && (
+				{realms.length === 0 ? (
+					<EmptyState
+						variant="realms"
+						compact
+						title="No Realms yet"
+						description={
+							pendingInvites.length > 0
+								? 'Accept an invite above or start a new Realm.'
+								: 'Create a Realm to gather your spaces in one place.'
+						}
+						actions={
+							onCreateRealm && (
+								<button
+									type="button"
+									onClick={() => {
+										hapticTap()
+										onCreateRealm()
+									}}
+									className="px-4 py-2 rounded-full bg-[var(--c-accent)] text-[var(--c-bg)] hover:bg-[var(--c-accent-hover)] text-[12.5px] font-bold transition cursor-pointer"
+								>
+									Create Realm
+								</button>
+							)
+						}
+					/>
+				) : filtered.length === 0 ? (
+					<EmptyState
+						variant="realms"
+						compact
+						title="No matching Realms"
+						description={`Nothing matched “${query.trim()}”.`}
+						actions={
+							<button
+								type="button"
+								onClick={() => {
+									hapticTap()
+									setQuery('')
+								}}
+								className="px-3.5 py-1.5 rounded-full bg-[var(--c-coffee)] hover:bg-[var(--c-coffee-hover)] text-[var(--c-ink)] text-[12px] font-semibold transition cursor-pointer"
+							>
+								Clear search
+							</button>
+						}
+					/>
+				) : (
+					<>
+						{viewMode === 'grid-visual' && (
 					<div className="grid grid-cols-3 gap-3 p-0.5">
 						{filtered.map((realm) => {
 							const active = realm.id === activeRealmId
@@ -372,6 +419,8 @@ export function LeftRealmsPanel({
 							)
 						})}
 					</div>
+				)}
+					</>
 				)}
 			</div>
 
