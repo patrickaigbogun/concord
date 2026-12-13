@@ -18,8 +18,12 @@ config :swoosh, api_client: Swoosh.ApiClient.Req
 # Disable Swoosh Local Memory Storage
 config :swoosh, local: false
 
-# Do not print debug messages in production
-config :logger, level: :info
+# Disable Phoenix request/channel logging and purge logs below :warning in production
+config :phoenix, :logger, false
+
+config :logger,
+  level: :warning,
+  compile_time_purge_matching: [[level_lower_than: :warning]]
 
 # Runtime production configuration, including reading
 # of environment variables, is done on config/runtime.exs.

@@ -21,7 +21,8 @@ config :concord_api, ConcordApiWeb.Endpoint,
   adapter: Bandit.PhoenixAdapter,
   render_errors: [
     formats: [json: ConcordApiWeb.ErrorJSON],
-    layout: false
+    layout: false,
+    log: false
   ],
   pubsub_server: ConcordApi.PubSub,
   live_view: [signing_salt: "75v+OOj1"]
@@ -40,8 +41,9 @@ config :logger, :default_formatter,
   format: "$time $metadata[$level] $message\n",
   metadata: [:request_id]
 
-# Use Jason for JSON parsing in Phoenix
+# Use Jason for JSON parsing in Phoenix and disable Phoenix request/channel logging
 config :phoenix, :json_library, Jason
+config :phoenix, :logger, false
 
 # Import environment specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.

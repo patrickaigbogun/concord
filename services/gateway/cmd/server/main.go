@@ -347,6 +347,14 @@ func createProxy(target *url.URL) *httputil.ReverseProxy {
 				req.Header.Set("X-Forwarded-Proto", "http")
 			}
 		}
+		// Strip all client IP-bearing headers so upstream services never receive client IPs.
+		// Setting X-Forwarded-For to nil (instead of deleting) tells httputil.ReverseProxy
+		// not to append RemoteAddr to X-Forwarded-For (Go issue #38079).
+		req.Header.Del("X-Real-IP")
+		req.Header.Del("Forwarded")
+		req.Header.Del("CF-Connecting-IP")
+		req.Header.Del("True-Client-IP")
+		req.Header["X-Forwarded-For"] = nil
 	}
 
 	proxy.ModifyResponse = func(resp *http.Response) error {
@@ -617,7 +625,6 @@ func (g *Gateway) releaseWS(key string) {
 
 func (g *Gateway) Handler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		start := time.Now()
 		path := r.URL.Path
 
 		// Internal Traefik ForwardAuth endpoint (verify Gateway HMAC signature)
@@ -771,7 +778,6 @@ func (g *Gateway) Handler() http.Handler {
 		g.signRequest(r, userID)
 
 		route.proxy.ServeHTTP(w, r)
-		log.Printf("[%s] [%s] %s %s - %v", strings.ToUpper(route.cfg.ServiceID), reqID, r.Method, path, time.Since(start))
 	})
 }
 
