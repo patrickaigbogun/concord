@@ -161,7 +161,11 @@ export function mapApiMessage(
 		: undefined
 
 	const createdAt = formatTime(m.inserted_at ?? m.created_at)
-	const parsed = extractMediaAttachmentFromMessage(m, createdAt)
+	const parsed = m.is_encrypted
+		? { content: m.content }
+		: extractMediaAttachmentFromMessage(m, createdAt)
+	const mlsKind =
+		m.mls_kind === 'application' || m.mls_kind === 'commit' ? m.mls_kind : undefined
 
 	return {
 		id: m.id,
@@ -175,6 +179,9 @@ export function mapApiMessage(
 		attachment: parsed.attachment,
 		replyTo,
 		reactions: groupedReactions.size > 0 ? Array.from(groupedReactions.values()) : undefined,
+		...(m.is_encrypted !== undefined ? { isEncrypted: Boolean(m.is_encrypted) } : {}),
+		...(typeof m.mls_epoch === 'number' ? { mlsEpoch: m.mls_epoch } : {}),
+		...(mlsKind ? { mlsKind } : {}),
 		createdAt,
 	}
 }

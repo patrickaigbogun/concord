@@ -54,6 +54,9 @@ export interface ChatMessage {
 	}
 	attachment?: FileAsset
 	reactions?: { emoji: string; count: number; reacted?: boolean }[]
+	isEncrypted?: boolean
+	mlsEpoch?: number
+	mlsKind?: 'application' | 'commit'
 	createdAt: string
 }
 
