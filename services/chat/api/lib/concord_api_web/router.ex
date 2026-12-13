@@ -68,6 +68,14 @@ defmodule ConcordApiWeb.Router do
     get "/spaces/:space_id/files", FileController, :index_files
     get "/spaces/:space_id/media", FileController, :index_media
     post "/spaces/:space_id/files", FileController, :create
+
+    # MLS Delivery Service (E2EE)
+    post "/mls/key-packages", MlsController, :upload_key_packages
+    get "/mls/key-packages/count", MlsController, :key_package_count
+    post "/mls/key-packages/claim", MlsController, :claim_key_package
+    post "/spaces/:space_id/mls/commits", MlsController, :publish_commit
+    get "/mls/welcomes", MlsController, :list_welcomes
+    post "/mls/welcomes/:id/ack", MlsController, :ack_welcome
   end
 
   # Enable LiveDashboard and Swoosh mailbox preview in development

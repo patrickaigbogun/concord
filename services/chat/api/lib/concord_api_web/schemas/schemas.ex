@@ -150,6 +150,9 @@ defmodule ConcordApiWeb.Schemas do
         content: %Schema{type: :string},
         reply_to_id: %Schema{type: :string, format: :uuid, nullable: true},
         type: %Schema{type: :string, enum: ["text", "file", "media", "system"]},
+        is_encrypted: %Schema{type: :boolean, default: false},
+        mls_epoch: %Schema{type: :integer, nullable: true},
+        mls_kind: %Schema{type: :string, enum: ["application", "commit"], nullable: true},
         edited_at: %Schema{type: :string, format: :"date-time", nullable: true},
         deleted_at: %Schema{type: :string, format: :"date-time", nullable: true},
         reactions: %Schema{type: :array, items: %Schema{type: :object}},
@@ -167,7 +170,10 @@ defmodule ConcordApiWeb.Schemas do
       properties: %{
         content: %Schema{type: :string},
         reply_to_id: %Schema{type: :string, format: :uuid, nullable: true},
-        type: %Schema{type: :string, enum: ["text", "file", "media", "system"], default: "text"}
+        type: %Schema{type: :string, enum: ["text", "file", "media", "system"], default: "text"},
+        is_encrypted: %Schema{type: :boolean, default: false},
+        mls_epoch: %Schema{type: :integer, nullable: true},
+        mls_kind: %Schema{type: :string, enum: ["application", "commit"], nullable: true}
       },
       required: [:content]
     })

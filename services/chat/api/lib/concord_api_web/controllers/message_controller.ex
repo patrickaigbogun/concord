@@ -81,6 +81,9 @@ defmodule ConcordApiWeb.MessageController do
               content: message.content,
               reply_to_id: message.reply_to_id,
               type: message.type,
+              is_encrypted: message.is_encrypted,
+              mls_epoch: message.mls_epoch,
+              mls_kind: message.mls_kind,
               inserted_at: message.inserted_at
             })
 

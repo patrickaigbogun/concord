@@ -40,6 +40,8 @@ defmodule ConcordApiWeb.SpaceChannel do
       true ->
         case Conversations.create_message(space_id, user_id, payload) do
           {:ok, message} ->
+            message = Conversations.get_message!(message.id)
+
             broadcast!(socket, "message_created", %{
               id: message.id,
               space_id: message.space_id,
@@ -53,6 +55,9 @@ defmodule ConcordApiWeb.SpaceChannel do
               content: message.content,
               reply_to_id: message.reply_to_id,
               type: message.type,
+              is_encrypted: message.is_encrypted,
+              mls_epoch: message.mls_epoch,
+              mls_kind: message.mls_kind,
               inserted_at: message.inserted_at
             })
             {:reply, {:ok, %{id: message.id}}, socket}
