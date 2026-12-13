@@ -7,10 +7,13 @@ import {
 	type ApiMessage,
 } from '../../lib/api'
 import type { ConcordSession } from '../../lib/auth'
-import { isLiveId, newTempId } from '../../lib/mappers'
+import { formatReplyExcerpt, isLiveId, newTempId } from '../../lib/mappers'
+import { editMessage } from '../../lib/messagesApi'
+import { applyMessageUpdated, settleOptimisticMessage } from '../../lib/messageState'
 import type { ChatMessage, FileAsset } from '../../lib/types'
 import type { SpacePersonaState } from '../components/SpaceDetailsDrawer'
 import { appToast } from '../components/ToastProvider'
+import { useE2eeSession, type E2eeSessionApi } from './useE2eeSession'
 
 type MessagesBySpace = Record<string, ChatMessage[]>
 type SendPayload = Parameters<typeof sendMessage>[1]
@@ -48,19 +51,54 @@ function settleOptimistic(
 	tempId: string,
 	created: ApiMessage
 ) {
-	setMessagesBySpace((prev) => {
-		const list = prev[spaceId] || []
-		const alreadyArrivedViaSocket = list.some((m) => m.id === created.id)
-		const next = alreadyArrivedViaSocket
-			? list.filter((m) => m.id !== tempId)
-			: list.map((m) => (m.id === tempId ? { ...m, id: created.id } : m))
-		return { ...prev, [spaceId]: next }
-	})
+	setMessagesBySpace((prev) => ({
+		...prev,
+		[spaceId]: settleOptimisticMessage(prev[spaceId] || [], tempId, created.id),
+	}))
 }
 
 const errorMessage = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback)
 
-/** Optimistic sending of text and attachments into a Space. */
+export interface OutgoingTextPayloadOptions {
+	spaceId: string
+	plaintext: string
+	replyToId?: string
+	e2eeReady: boolean
+	isDemo: boolean
+	encryptOutgoing: E2eeSessionApi['encryptOutgoing']
+}
+
+/**
+ * Builds the API payload for a text message. In live native Tauri sessions
+ * with an unlocked E2EE vault, encrypts the plaintext via PQ-MLS and attaches
+ * MLS metadata while the caller keeps plaintext in the optimistic local bubble.
+ */
+export async function buildOutgoingTextPayload({
+	spaceId,
+	plaintext,
+	replyToId,
+	e2eeReady,
+	isDemo,
+	encryptOutgoing,
+}: OutgoingTextPayloadOptions): Promise<SendPayload> {
+	if (e2eeReady && !isDemo) {
+		const encrypted = await encryptOutgoing(spaceId, plaintext)
+		return {
+			content: encrypted.ciphertext_b64,
+			reply_to_id: replyToId,
+			is_encrypted: true,
+			mls_epoch: encrypted.epoch,
+			mls_kind: 'application',
+		}
+	}
+
+	return {
+		content: plaintext,
+		reply_to_id: replyToId,
+	}
+}
+
+/** Optimistic sending and editing of text and attachments into a Space. */
 export function useMessageSender({
 	session,
 	activeSpaceId,
@@ -70,6 +108,9 @@ export function useMessageSender({
 	setFilesBySpace,
 	onActiveTextQueued,
 }: UseMessageSenderOptions) {
+	const isDemo = !session?.access_token || session.user.username?.toLowerCase() === 'demo'
+	const e2ee = useE2eeSession({ currentUser: session?.user, isDemo })
+
 	const appendMessage = (spaceId: string, msg: ChatMessage) =>
 		setMessagesBySpace((prev) => ({ ...prev, [spaceId]: [...(prev[spaceId] || []), msg] }))
 
@@ -83,6 +124,7 @@ export function useMessageSender({
 		const tempId = newTempId()
 		const isActiveSpace = targetSpaceId === activeSpaceId
 		const reply = isActiveSpace ? replyTo : null
+		const shouldEncrypt = e2ee.e2eeReady && !isDemo && isLiveId(targetSpaceId)
 
 		appendMessage(targetSpaceId, {
 			id: tempId,
@@ -93,9 +135,11 @@ export function useMessageSender({
 			authorAvatar: session?.user.avatar_url,
 			isSelf: true,
 			content: text,
+			...(shouldEncrypt ? { isEncrypted: true } : {}),
 			replyTo: reply
-				? { id: reply.id, authorName: reply.authorName, excerpt: reply.content.slice(0, 64) }
+				? { id: reply.id, authorName: reply.authorName, excerpt: formatReplyExcerpt(reply) }
 				: undefined,
+			clientSentAt: Date.now(),
 			createdAt: nowLabel(),
 		})
 		if (isActiveSpace) onActiveTextQueued()
@@ -103,10 +147,15 @@ export function useMessageSender({
 		if (!canPersist(targetSpaceId)) return
 
 		try {
-			const created = await postWithJoinRetry(targetSpaceId, {
-				content: text,
-				reply_to_id: reply && isLiveId(reply.id) ? reply.id : undefined,
+			const payload = await buildOutgoingTextPayload({
+				spaceId: targetSpaceId,
+				plaintext: text,
+				replyToId: reply && isLiveId(reply.id) ? reply.id : undefined,
+				e2eeReady: e2ee.e2eeReady,
+				isDemo,
+				encryptOutgoing: e2ee.encryptOutgoing,
 			})
+			const created = await postWithJoinRetry(targetSpaceId, payload)
 			settleOptimistic(setMessagesBySpace, targetSpaceId, tempId, created)
 		} catch (err) {
 			setMessagesBySpace((prev) => ({
@@ -114,6 +163,47 @@ export function useMessageSender({
 				[targetSpaceId]: (prev[targetSpaceId] || []).filter((m) => m.id !== tempId),
 			}))
 			appToast.error(errorMessage(err, 'Could not send message'))
+		}
+	}
+
+	const editMessageContent = async (target: ChatMessage, rawText: string) => {
+		const text = rawText.trim()
+		if (!text || text === target.content.trim()) return
+
+		hapticTap()
+		const targetSpaceId = target.spaceId || activeSpaceId
+		const previousContent = target.content
+		const previousEditedAt = target.editedAt
+
+		setMessagesBySpace((prev) => ({
+			...prev,
+			[targetSpaceId]: applyMessageUpdated(prev[targetSpaceId] || [], {
+				id: target.id,
+				content: text,
+				editedAt: new Date().toISOString(),
+			}),
+		}))
+
+		if (!canPersist(targetSpaceId) || !isLiveId(target.id)) return
+
+		try {
+			const updated = await editMessage(target.id, text)
+			setMessagesBySpace((prev) => ({
+				...prev,
+				[targetSpaceId]: applyMessageUpdated(prev[targetSpaceId] || [], {
+					id: updated.id,
+					content: updated.content,
+					editedAt: updated.edited_at,
+				}),
+			}))
+		} catch (err) {
+			setMessagesBySpace((prev) => ({
+				...prev,
+				[targetSpaceId]: (prev[targetSpaceId] || []).map((m) =>
+					m.id === target.id ? { ...m, content: previousContent, editedAt: previousEditedAt } : m
+				),
+			}))
+			appToast.error(errorMessage(err, 'Could not edit message'))
 		}
 	}
 
@@ -125,6 +215,8 @@ export function useMessageSender({
 
 		const content = caption || ''
 		const tempId = newTempId()
+		const reply = replyTo
+
 		appendMessage(targetSpaceId, {
 			id: tempId,
 			spaceId: targetSpaceId,
@@ -134,8 +226,13 @@ export function useMessageSender({
 			isSelf: true,
 			content,
 			attachment: asset,
+			replyTo: reply
+				? { id: reply.id, authorName: reply.authorName, excerpt: formatReplyExcerpt(reply) }
+				: undefined,
+			clientSentAt: Date.now(),
 			createdAt: nowLabel(),
 		})
+		if (reply) onActiveTextQueued()
 
 		if (!canPersist(targetSpaceId)) return
 
@@ -144,6 +241,7 @@ export function useMessageSender({
 			const created = await postWithJoinRetry(targetSpaceId, {
 				content: content ? `${asset.url}\n${content}` : asset.url,
 				type: isMedia ? 'media' : 'file',
+				reply_to_id: reply && isLiveId(reply.id) ? reply.id : undefined,
 			})
 			settleOptimistic(setMessagesBySpace, targetSpaceId, tempId, created)
 		} catch (err) {
@@ -151,7 +249,7 @@ export function useMessageSender({
 		}
 	}
 
-	return { sendTextContent, sendAsset }
+	return { sendTextContent, editMessageContent, sendAsset }
 }
 
 export type MessageSender = ReturnType<typeof useMessageSender>

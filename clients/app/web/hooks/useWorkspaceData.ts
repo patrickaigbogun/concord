@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@dex/router/client'
-import { createSpace, fetchFiles, fetchMedia, fetchMessages, fetchRealms, fetchSpaces } from '../../lib/api'
+import { createSpace, fetchFiles, fetchMedia, fetchMessages, fetchRealms, fetchSpaces, type ApiMessage } from '../../lib/api'
 import { clearSession, getSession, listenForTauriDeepLink, type ConcordSession } from '../../lib/auth'
 import { INITIAL_FILES, INITIAL_MESSAGES, INITIAL_REALMS } from '../../lib/demo'
 import {
@@ -18,6 +18,7 @@ import {
 import type { ChatMessage, FileAsset, Realm, Space } from '../../lib/types'
 import type { SpacePersonaState } from '../components/SpaceDetailsDrawer'
 import { appToast } from '../components/ToastProvider'
+import { resetSharedE2eeSession, useE2eeSession, type E2eeSessionApi } from './useE2eeSession'
 import { usePendingInvites } from './usePendingInvites'
 
 interface UseWorkspaceDataOptions {
@@ -33,6 +34,42 @@ function readBootState() {
 		typeof window !== 'undefined' &&
 		new URLSearchParams(window.location.search).get('demo') === '1'
 	return { session, snapshot, startInDemo }
+}
+
+/**
+ * Maps historical Space messages and decrypts any E2EE payloads in order,
+ * filtering out internal MLS commit/proposal frames from the visible stream.
+ */
+export async function hydrateSpaceMessages(
+	spaceId: string,
+	apiMsgs: ApiMessage[],
+	currentUserId: string | undefined,
+	decryptIncoming: E2eeSessionApi['decryptIncoming'],
+): Promise<ChatMessage[]> {
+	const byId = new Map(apiMsgs.map((m) => [m.id, m]))
+	const hydrated: ChatMessage[] = []
+
+	for (const apiMsg of apiMsgs) {
+		const mapped = mapApiMessage(apiMsg, currentUserId, byId)
+
+		if (mapped.mlsKind === 'commit' || apiMsg.mls_kind === 'commit') {
+			if (mapped.isEncrypted) {
+				await decryptIncoming(spaceId, mapped).catch(() => null)
+			}
+			continue
+		}
+
+		if (mapped.isEncrypted) {
+			const plaintext = await decryptIncoming(spaceId, mapped)
+			if (plaintext === null) continue
+			hydrated.push({ ...mapped, content: plaintext })
+			continue
+		}
+
+		hydrated.push(mapped)
+	}
+
+	return hydrated
 }
 
 /**
@@ -98,12 +135,18 @@ export function useWorkspaceData({ onFocusConversation }: UseWorkspaceDataOption
 	}
 
 	const signOut = () => {
+		resetSharedE2eeSession()
 		clearWorkspaceSnapshot(session?.user.id)
 		clearSession()
 		setSession(null)
 		resetWorkspace()
 		setPersonasBySpace({})
 	}
+
+	const e2ee = useE2eeSession({
+		currentUser: session?.user,
+		isDemo: demoMode || session?.user.username?.toLowerCase() === 'demo',
+	})
 
 	const selectRealm = (realmId: string) => {
 		const target = realms.find((r) => r.id === realmId)
@@ -258,10 +301,17 @@ export function useWorkspaceData({ onFocusConversation }: UseWorkspaceDataOption
 			])
 			if (cancelled) return
 
-			const byId = new Map(apiMsgs.map((m) => [m.id, m]))
+			const hydratedMsgs = await hydrateSpaceMessages(
+				activeSpaceId,
+				apiMsgs,
+				session.user.id,
+				e2ee.decryptIncoming,
+			)
+			if (cancelled) return
+
 			setMessagesBySpace((prev) => ({
 				...prev,
-				[activeSpaceId]: apiMsgs.map((m) => mapApiMessage(m, session.user.id, byId)),
+				[activeSpaceId]: hydratedMsgs,
 			}))
 
 			const dedup = new Map<string, FileAsset>()
@@ -272,7 +322,7 @@ export function useWorkspaceData({ onFocusConversation }: UseWorkspaceDataOption
 		return () => {
 			cancelled = true
 		}
-	}, [session?.access_token, session?.user.id, activeSpaceId])
+	}, [session?.access_token, session?.user.id, activeSpaceId, e2ee.e2eeReady, e2ee.decryptIncoming])
 
 	return {
 		session,
