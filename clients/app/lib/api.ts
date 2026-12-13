@@ -1,5 +1,5 @@
-import { CONCORD_CONFIG } from './config'
-import { getSession } from './auth'
+import { CONCORD_CONFIG, isTauri } from './config'
+import { getValidAccessToken, refreshSession } from './auth'
 
 export type EchoPolicy = 'space_only' | 'realm_only' | 'universal'
 
@@ -201,13 +201,13 @@ async function gatewayRequest<T>(
 		body?: unknown
 	},
 ): Promise<T> {
-	const session = getSession()
+	const accessToken = await getValidAccessToken()
 	const headers: Record<string, string> = {
 		Accept: 'application/json',
 	}
 
-	if (session?.access_token) {
-		headers.Authorization = `Bearer ${session.access_token}`
+	if (accessToken) {
+		headers.Authorization = `Bearer ${accessToken}`
 	}
 
 	let serializedBody: string | undefined
@@ -216,11 +216,24 @@ async function gatewayRequest<T>(
 		serializedBody = JSON.stringify(options.body)
 	}
 
-	const resp = await fetch(buildUrl(path, options?.query), {
+	const url = buildUrl(path, options?.query)
+	let resp = await fetch(url, {
 		method,
 		headers,
 		body: serializedBody,
 	})
+
+	if (resp.status === 401 && isTauri() && accessToken) {
+		const refreshed = await refreshSession()
+		if (refreshed?.access_token) {
+			headers.Authorization = `Bearer ${refreshed.access_token}`
+			resp = await fetch(url, {
+				method,
+				headers,
+				body: serializedBody,
+			})
+		}
+	}
 
 	if (!resp.ok) {
 		let message = `Request failed (${resp.status})`

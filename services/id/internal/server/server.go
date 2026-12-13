@@ -22,6 +22,7 @@ import (
 	"concord-id/internal/email"
 	"concord-id/internal/ui"
 
+	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 )
 
@@ -102,6 +103,7 @@ func (s *Server) Routes() http.Handler {
 	// OAuth2 Standard Endpoints
 	mux.HandleFunc("/oauth/authorize", s.withAuthRateLimit("auth", 10, 12, s.handleAuthorize))
 	mux.HandleFunc("/oauth/token", withCORS(s.handleToken))
+	mux.HandleFunc("/oauth/revoke", withCORS(s.handleRevoke))
 	mux.HandleFunc("/oauth/userinfo", withCORS(s.handleUserInfo))
 
 	// Direct Auth APIs (First-party)
@@ -170,10 +172,12 @@ func (s *Server) handleDiscovery(w http.ResponseWriter, r *http.Request) {
 		"issuer":                                s.Issuer,
 		"authorization_endpoint":                s.Issuer + "/oauth/authorize",
 		"token_endpoint":                        s.Issuer + "/oauth/token",
+		"revocation_endpoint":                   s.Issuer + "/oauth/revoke",
 		"userinfo_endpoint":                     s.Issuer + "/oauth/userinfo",
 		"registration_endpoint":                 s.Issuer + "/oauth/register",
 		"jwks_uri":                              s.Issuer + "/.well-known/jwks.json",
 		"response_types_supported":              []string{"code"},
+		"grant_types_supported":                 []string{"authorization_code", "refresh_token"},
 		"subject_types_supported":               []string{"public"},
 		"id_token_signing_alg_values_supported": []string{"RS256"},
 		"scopes_supported":                      []string{"openid", "profile", "email"},
@@ -439,6 +443,34 @@ func (s *Server) handleToken(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Pragma", "no-cache")
+
+	const accessTokenTTL = 24 * time.Hour
+	const refreshTokenTTL = 30 * 24 * time.Hour
+
+	mintTokens := func(user *db.User) (string, string, error) {
+		claims := crypto.UserClaims{
+			UserID:      user.ID,
+			Username:    user.Username,
+			Email:       user.Email,
+			DisplayName: user.DisplayName,
+			AvatarURL:   user.AvatarURL,
+		}
+		accessToken, err := s.Keys.SignToken(claims, accessTokenTTL)
+		if err != nil {
+			return "", "", err
+		}
+		idClaims := claims
+		if clientID != "" {
+			idClaims.Audience = jwt.ClaimStrings{clientID}
+		}
+		idToken, err := s.Keys.SignToken(idClaims, accessTokenTTL)
+		if err != nil {
+			return "", "", err
+		}
+		return accessToken, idToken, nil
+	}
 
 	switch grantType {
 	case "authorization_code":
@@ -485,30 +517,26 @@ func (s *Server) handleToken(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		// Issue JWT Access Token (valid 24h)
-		claims := crypto.UserClaims{
-			UserID:      user.ID,
-			Username:    user.Username,
-			Email:       user.Email,
-			DisplayName: user.DisplayName,
-			AvatarURL:   user.AvatarURL,
-		}
-		accessToken, err := s.Keys.SignToken(claims, 24*time.Hour)
+		accessToken, idToken, err := mintTokens(user)
 		if err != nil {
 			w.WriteHeader(http.StatusInternalServerError)
 			_ = json.NewEncoder(w).Encode(map[string]string{"error": "server_error", "error_description": "token signing failed"})
 			return
 		}
 
-		// Issue Refresh Token (valid 30 days)
-		refreshToken := "rt_" + uuid.New().String()
-		_ = s.DB.SaveRefreshToken(refreshToken, clientID, user.ID, 30*24*time.Hour)
+		refreshToken, err := s.DB.CreateRefreshToken(user.ID, clientID, refreshTokenTTL)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			_ = json.NewEncoder(w).Encode(map[string]string{"error": "server_error", "error_description": "failed to issue refresh token"})
+			return
+		}
 
 		_ = json.NewEncoder(w).Encode(map[string]interface{}{
 			"access_token":  accessToken,
-			"token_type":    "Bearer",
-			"expires_in":    86400,
 			"refresh_token": refreshToken,
+			"token_type":    "Bearer",
+			"expires_in":    int(accessTokenTTL.Seconds()),
+			"id_token":      idToken,
 			"scope":         "openid profile email",
 			"user": map[string]string{
 				"id":           user.ID,
@@ -521,33 +549,40 @@ func (s *Server) handleToken(w http.ResponseWriter, r *http.Request) {
 
 	case "refresh_token":
 		refreshToken := r.FormValue("refresh_token")
-		userID, err := s.DB.ValidateRefreshToken(refreshToken, clientID)
+		if refreshToken == "" {
+			w.WriteHeader(http.StatusBadRequest)
+			_ = json.NewEncoder(w).Encode(map[string]string{"error": "invalid_request", "error_description": "missing refresh_token"})
+			return
+		}
+
+		user, newRefreshToken, err := s.DB.RotateRefreshToken(refreshToken, clientID, refreshTokenTTL)
 		if err != nil {
 			w.WriteHeader(http.StatusBadRequest)
 			_ = json.NewEncoder(w).Encode(map[string]string{"error": "invalid_grant", "error_description": err.Error()})
 			return
 		}
 
-		user, err := s.DB.GetUserByID(userID)
+		newAccessToken, newIDToken, err := mintTokens(user)
 		if err != nil {
 			w.WriteHeader(http.StatusInternalServerError)
-			_ = json.NewEncoder(w).Encode(map[string]string{"error": "server_error"})
+			_ = json.NewEncoder(w).Encode(map[string]string{"error": "server_error", "error_description": "token signing failed"})
 			return
 		}
 
-		claims := crypto.UserClaims{
-			UserID:      user.ID,
-			Username:    user.Username,
-			Email:       user.Email,
-			DisplayName: user.DisplayName,
-			AvatarURL:   user.AvatarURL,
-		}
-		newAccessToken, _ := s.Keys.SignToken(claims, 24*time.Hour)
-
 		_ = json.NewEncoder(w).Encode(map[string]interface{}{
-			"access_token": accessTokenOrEmpty(newAccessToken),
-			"token_type":   "Bearer",
-			"expires_in":   86400,
+			"access_token":  newAccessToken,
+			"refresh_token": newRefreshToken,
+			"token_type":    "Bearer",
+			"expires_in":    int(accessTokenTTL.Seconds()),
+			"id_token":      newIDToken,
+			"scope":         "openid profile email",
+			"user": map[string]string{
+				"id":           user.ID,
+				"username":     user.Username,
+				"display_name": user.DisplayName,
+				"email":        user.Email,
+				"avatar_url":   user.AvatarURL,
+			},
 		})
 
 	default:
@@ -556,8 +591,43 @@ func (s *Server) handleToken(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func accessTokenOrEmpty(token string) string {
-	return token
+func (s *Server) handleRevoke(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	_ = r.ParseForm()
+	token := r.FormValue("token")
+	if token == "" {
+		token = r.FormValue("refresh_token")
+	}
+	clientID := r.FormValue("client_id")
+	clientSecret := r.FormValue("client_secret")
+
+	if u, p, ok := r.BasicAuth(); ok {
+		clientID = u
+		clientSecret = p
+	}
+
+	if clientID != "" {
+		if client, err := s.DB.GetClient(clientID); err == nil && client != nil {
+			if !client.IsPublic && client.ClientSecret != "" && client.ClientSecret != clientSecret {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusUnauthorized)
+				_ = json.NewEncoder(w).Encode(map[string]string{"error": "invalid_client", "error_description": "invalid client credentials"})
+				return
+			}
+		}
+	}
+
+	if token != "" {
+		_ = s.DB.RevokeRefreshToken(token)
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	_ = json.NewEncoder(w).Encode(map[string]bool{"revoked": true})
 }
 
 func (s *Server) handleUserInfo(w http.ResponseWriter, r *http.Request) {

@@ -11,6 +11,7 @@ export interface ConcordUser {
 export interface ConcordSession {
 	access_token: string
 	refresh_token?: string
+	id_token?: string
 	expires_at: number
 	user: ConcordUser
 }
@@ -18,6 +19,9 @@ export interface ConcordSession {
 const SESSION_KEY = 'concord_session_v1'
 const VERIFIER_KEY = 'concord_pkce_verifier'
 const STATE_KEY = 'concord_oauth_state'
+const REFRESH_MARGIN_MS = 60_000
+
+let inFlightRefresh: Promise<ConcordSession | null> | null = null
 
 function base64UrlEncode(bytes: Uint8Array): string {
 	let binary = ''
@@ -43,7 +47,7 @@ export function getSession(): ConcordSession | null {
 		const raw = localStorage.getItem(SESSION_KEY)
 		if (!raw) return null
 		const parsed = JSON.parse(raw) as ConcordSession
-		if (parsed?.expires_at && Date.now() >= parsed.expires_at) {
+		if (parsed?.expires_at && Date.now() >= parsed.expires_at && !parsed.refresh_token) {
 			localStorage.removeItem(SESSION_KEY)
 			return null
 		}
@@ -70,6 +74,112 @@ export function clearOAuthArtifacts(): void {
 	if (typeof localStorage !== 'undefined') {
 		localStorage.removeItem(VERIFIER_KEY)
 		localStorage.removeItem(STATE_KEY)
+	}
+}
+
+async function performRefresh(): Promise<ConcordSession | null> {
+	if (!isTauri()) return null
+	if (typeof localStorage === 'undefined') return null
+
+	const current = getSession()
+	if (!current?.refresh_token) return null
+
+	try {
+		const body = new URLSearchParams({
+			grant_type: 'refresh_token',
+			refresh_token: current.refresh_token,
+			client_id: CONCORD_CONFIG.clientId,
+		})
+
+		const resp = await fetch(`${CONCORD_CONFIG.idUrl}/oauth/token`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+			body: body.toString(),
+		})
+
+		if (!resp.ok) {
+			if (resp.status === 400 || resp.status === 401) {
+				clearSession()
+			}
+			return null
+		}
+
+		const data = await resp.json()
+		if (!data?.access_token) {
+			return null
+		}
+
+		const updated: ConcordSession = {
+			access_token: data.access_token,
+			refresh_token: data.refresh_token || current.refresh_token,
+			id_token: data.id_token || current.id_token,
+			expires_at: Date.now() + (data.expires_in || 86400) * 1000,
+			user: data.user || current.user,
+		}
+		saveSession(updated)
+		return updated
+	} catch {
+		return null
+	}
+}
+
+export async function refreshSession(): Promise<ConcordSession | null> {
+	if (!isTauri()) return null
+	if (inFlightRefresh) {
+		return inFlightRefresh
+	}
+	inFlightRefresh = performRefresh().finally(() => {
+		inFlightRefresh = null
+	})
+	return inFlightRefresh
+}
+
+export async function getValidAccessToken(): Promise<string | null> {
+	const session = getSession()
+	if (!session) return null
+
+	const now = Date.now()
+	const expiringSoon = !session.expires_at || now >= session.expires_at - REFRESH_MARGIN_MS
+
+	if (expiringSoon && session.refresh_token) {
+		const refreshed = await refreshSession()
+		if (refreshed?.access_token) {
+			return refreshed.access_token
+		}
+		if (session.expires_at && now < session.expires_at) {
+			return session.access_token
+		}
+		return null
+	}
+
+	if (session.expires_at && now >= session.expires_at) {
+		return null
+	}
+
+	return session.access_token
+}
+
+export async function signOut(): Promise<void> {
+	const current = getSession()
+	const refreshToken = current?.refresh_token
+
+	clearSession()
+	clearOAuthArtifacts()
+
+	if (refreshToken) {
+		try {
+			const body = new URLSearchParams({
+				token: refreshToken,
+				client_id: CONCORD_CONFIG.clientId,
+			})
+			await fetch(`${CONCORD_CONFIG.idUrl}/oauth/revoke`, {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+				body: body.toString(),
+			})
+		} catch {
+			// Best-effort revocation; local session is already cleared.
+		}
 	}
 }
 
@@ -140,6 +250,7 @@ export async function completeSignIn(callbackUrl: string): Promise<ConcordSessio
 	const session: ConcordSession = {
 		access_token: data.access_token,
 		refresh_token: data.refresh_token,
+		id_token: data.id_token,
 		expires_at: Date.now() + (data.expires_in || 86400) * 1000,
 		user: data.user,
 	}

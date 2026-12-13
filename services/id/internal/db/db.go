@@ -2,7 +2,11 @@ package db
 
 import (
 	"context"
+	"crypto/rand"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/base64"
+	"encoding/hex"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -103,12 +107,15 @@ func InitDB(dbPath string) (*Database, error) {
 	);
 
 	CREATE TABLE IF NOT EXISTS refresh_tokens (
-		token TEXT PRIMARY KEY,
-		client_id TEXT NOT NULL,
+		token_hash TEXT PRIMARY KEY,
 		user_id TEXT NOT NULL,
+		client_id TEXT NOT NULL,
 		expires_at TIMESTAMP NOT NULL,
-		revoked BOOLEAN DEFAULT 0
+		revoked INTEGER DEFAULT 0,
+		created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 	);
+
+	CREATE INDEX IF NOT EXISTS idx_refresh_tokens_user_id ON refresh_tokens(user_id);
 
 	CREATE TABLE IF NOT EXISTS sessions (
 		id TEXT PRIMARY KEY,
@@ -135,6 +142,10 @@ func InitDB(dbPath string) (*Database, error) {
 
 	if err := migrateUsersNullableEmail(db); err != nil {
 		return nil, fmt.Errorf("failed to migrate users table for nullable email: %w", err)
+	}
+
+	if err := migrateRefreshTokensTable(db); err != nil {
+		return nil, fmt.Errorf("failed to migrate refresh_tokens table: %w", err)
 	}
 
 	return &Database{db}, nil
@@ -232,6 +243,130 @@ func migrateUsersNullableEmail(db *sql.DB) error {
 		return fmt.Errorf("failed to re-enable foreign keys: %w", err)
 	}
 
+	return nil
+}
+
+// migrateRefreshTokensTable safely migrates a legacy refresh_tokens table
+// (which stored raw `token` values without `token_hash` or `created_at`) to
+// the hashed-token schema while preserving any existing tokens in hashed form.
+func migrateRefreshTokensTable(db *sql.DB) error {
+	rows, err := db.Query("PRAGMA table_info(refresh_tokens)")
+	if err != nil {
+		return fmt.Errorf("failed to inspect refresh_tokens table: %w", err)
+	}
+
+	hasTokenHash := false
+	hasLegacyToken := false
+	for rows.Next() {
+		var cid int
+		var name, colType string
+		var notNull int
+		var dfltValue sql.NullString
+		var pk int
+		if err := rows.Scan(&cid, &name, &colType, &notNull, &dfltValue, &pk); err != nil {
+			rows.Close()
+			return fmt.Errorf("failed to scan table_info(refresh_tokens): %w", err)
+		}
+		if name == "token_hash" {
+			hasTokenHash = true
+		}
+		if name == "token" {
+			hasLegacyToken = true
+		}
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return err
+	}
+	rows.Close()
+
+	if hasTokenHash || !hasLegacyToken {
+		_, err := db.Exec(`CREATE INDEX IF NOT EXISTS idx_refresh_tokens_user_id ON refresh_tokens(user_id)`)
+		return err
+	}
+
+	type legacyRow struct {
+		token     string
+		userID    string
+		clientID  string
+		expiresAt time.Time
+		revoked   bool
+	}
+
+	var existing []legacyRow
+	legacyRows, err := db.Query(`SELECT token, user_id, client_id, expires_at, revoked FROM refresh_tokens`)
+	if err != nil {
+		return fmt.Errorf("failed to read legacy refresh_tokens: %w", err)
+	}
+	for legacyRows.Next() {
+		var r legacyRow
+		if err := legacyRows.Scan(&r.token, &r.userID, &r.clientID, &r.expiresAt, &r.revoked); err != nil {
+			legacyRows.Close()
+			return fmt.Errorf("failed to scan legacy refresh_token: %w", err)
+		}
+		existing = append(existing, r)
+	}
+	if err := legacyRows.Err(); err != nil {
+		legacyRows.Close()
+		return err
+	}
+	legacyRows.Close()
+
+	tx, err := db.Begin()
+	if err != nil {
+		return fmt.Errorf("failed to begin refresh_tokens migration tx: %w", err)
+	}
+	defer func() {
+		if tx != nil {
+			_ = tx.Rollback()
+		}
+	}()
+
+	if _, err := tx.Exec(`
+		CREATE TABLE refresh_tokens_new (
+			token_hash TEXT PRIMARY KEY,
+			user_id TEXT NOT NULL,
+			client_id TEXT NOT NULL,
+			expires_at TIMESTAMP NOT NULL,
+			revoked INTEGER DEFAULT 0,
+			created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+		)
+	`); err != nil {
+		return fmt.Errorf("failed to create refresh_tokens_new: %w", err)
+	}
+
+	now := time.Now().UTC()
+	for _, r := range existing {
+		if r.token == "" {
+			continue
+		}
+		revokedInt := 0
+		if r.revoked {
+			revokedInt = 1
+		}
+		if _, err := tx.Exec(
+			`INSERT OR IGNORE INTO refresh_tokens_new (token_hash, user_id, client_id, expires_at, revoked, created_at)
+			 VALUES (?, ?, ?, ?, ?, ?)`,
+			hashRefreshToken(r.token), r.userID, r.clientID, r.expiresAt, revokedInt, now,
+		); err != nil {
+			return fmt.Errorf("failed to migrate refresh_token row: %w", err)
+		}
+	}
+
+	if _, err := tx.Exec(`DROP TABLE refresh_tokens`); err != nil {
+		return fmt.Errorf("failed to drop legacy refresh_tokens: %w", err)
+	}
+	if _, err := tx.Exec(`ALTER TABLE refresh_tokens_new RENAME TO refresh_tokens`); err != nil {
+		return fmt.Errorf("failed to rename refresh_tokens_new: %w", err)
+	}
+	if _, err := tx.Exec(`CREATE INDEX IF NOT EXISTS idx_refresh_tokens_user_id ON refresh_tokens(user_id)`); err != nil {
+		return fmt.Errorf("failed to create idx_refresh_tokens_user_id: %w", err)
+	}
+
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("failed to commit refresh_tokens migration: %w", err)
+	}
+	tx = nil
 	return nil
 }
 
@@ -406,29 +541,140 @@ func (d *Database) ConsumeAuthCode(code, clientID string) (*AuthCode, error) {
 	return &ac, nil
 }
 
-func (d *Database) SaveRefreshToken(token, clientID, userID string, duration time.Duration) error {
-	expiresAt := time.Now().UTC().Add(duration)
-	query := `INSERT INTO refresh_tokens (token, client_id, user_id, expires_at) VALUES (?, ?, ?, ?)`
-	_, err := d.Exec(query, token, clientID, userID, expiresAt)
-	return err
+func hashRefreshToken(rawToken string) string {
+	sum := sha256.Sum256([]byte(rawToken))
+	return hex.EncodeToString(sum[:])
 }
 
-func (d *Database) ValidateRefreshToken(token, clientID string) (string, error) {
-	var userID string
-	var expiresAt time.Time
-	var revoked bool
-	query := `SELECT user_id, expires_at, revoked FROM refresh_tokens WHERE token = ? AND client_id = ?`
-	err := d.QueryRow(query, token, clientID).Scan(&userID, &expiresAt, &revoked)
+func generateRefreshToken() (string, error) {
+	b := make([]byte, 32)
+	if _, err := rand.Read(b); err != nil {
+		return "", fmt.Errorf("failed to generate random refresh token: %w", err)
+	}
+	return "rt_" + base64.RawURLEncoding.EncodeToString(b), nil
+}
+
+func (d *Database) CreateRefreshToken(userID, clientID string, ttl time.Duration) (string, error) {
+	rawToken, err := generateRefreshToken()
 	if err != nil {
-		return "", fmt.Errorf("invalid refresh token")
+		return "", err
 	}
-	if revoked {
-		return "", fmt.Errorf("token revoked")
+	now := time.Now().UTC()
+	expiresAt := now.Add(ttl)
+	tokenHash := hashRefreshToken(rawToken)
+
+	query := `INSERT INTO refresh_tokens (token_hash, user_id, client_id, expires_at, revoked, created_at)
+	          VALUES (?, ?, ?, ?, 0, ?)`
+	if _, err := d.Exec(query, tokenHash, userID, clientID, expiresAt, now); err != nil {
+		return "", err
 	}
-	if time.Now().UTC().After(expiresAt) {
-		return "", fmt.Errorf("token expired")
+	return rawToken, nil
+}
+
+func (d *Database) RotateRefreshToken(rawToken, clientID string, ttl time.Duration) (*User, string, error) {
+	if rawToken == "" {
+		return nil, "", fmt.Errorf("invalid refresh token")
 	}
-	return userID, nil
+
+	tokenHash := hashRefreshToken(rawToken)
+
+	tx, err := d.Begin()
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to begin refresh rotation tx: %w", err)
+	}
+	defer func() {
+		if tx != nil {
+			_ = tx.Rollback()
+		}
+	}()
+
+	var userID string
+	var storedClientID string
+	var expiresAt time.Time
+	var revoked int
+	err = tx.QueryRow(
+		`SELECT user_id, client_id, expires_at, revoked FROM refresh_tokens WHERE token_hash = ?`,
+		tokenHash,
+	).Scan(&userID, &storedClientID, &expiresAt, &revoked)
+	if err != nil {
+		return nil, "", fmt.Errorf("invalid refresh token")
+	}
+
+	if storedClientID != clientID {
+		return nil, "", fmt.Errorf("invalid refresh token")
+	}
+
+	if revoked != 0 {
+		// Replay detected: revoke the entire refresh token family for this (user_id, client_id).
+		_, _ = tx.Exec(`UPDATE refresh_tokens SET revoked = 1 WHERE user_id = ? AND client_id = ?`, userID, clientID)
+		if commitErr := tx.Commit(); commitErr == nil {
+			tx = nil
+		}
+		return nil, "", fmt.Errorf("refresh token revoked")
+	}
+
+	now := time.Now().UTC()
+	if now.After(expiresAt) {
+		return nil, "", fmt.Errorf("refresh token expired")
+	}
+
+	res, err := tx.Exec(`UPDATE refresh_tokens SET revoked = 1 WHERE token_hash = ? AND revoked = 0`, tokenHash)
+	if err != nil {
+		return nil, "", fmt.Errorf("failed to revoke previous refresh token: %w", err)
+	}
+	affected, _ := res.RowsAffected()
+	if affected == 0 {
+		// Concurrent replay detected: revoke the entire family.
+		_, _ = tx.Exec(`UPDATE refresh_tokens SET revoked = 1 WHERE user_id = ? AND client_id = ?`, userID, clientID)
+		if commitErr := tx.Commit(); commitErr == nil {
+			tx = nil
+		}
+		return nil, "", fmt.Errorf("refresh token revoked")
+	}
+
+	var user User
+	var email sql.NullString
+	err = tx.QueryRow(
+		`SELECT id, username, display_name, email, avatar_url, bio, created_at, updated_at FROM users WHERE id = ?`,
+		userID,
+	).Scan(
+		&user.ID, &user.Username, &user.DisplayName, &email,
+		&user.AvatarURL, &user.Bio, &user.CreatedAt, &user.UpdatedAt,
+	)
+	if err != nil {
+		return nil, "", fmt.Errorf("user not found")
+	}
+	user.Email = email.String
+
+	newRawToken, err := generateRefreshToken()
+	if err != nil {
+		return nil, "", err
+	}
+	newHash := hashRefreshToken(newRawToken)
+	newExpiresAt := now.Add(ttl)
+
+	if _, err := tx.Exec(
+		`INSERT INTO refresh_tokens (token_hash, user_id, client_id, expires_at, revoked, created_at)
+		 VALUES (?, ?, ?, ?, 0, ?)`,
+		newHash, userID, clientID, newExpiresAt, now,
+	); err != nil {
+		return nil, "", fmt.Errorf("failed to issue rotated refresh token: %w", err)
+	}
+
+	if err := tx.Commit(); err != nil {
+		return nil, "", fmt.Errorf("failed to commit refresh rotation: %w", err)
+	}
+	tx = nil
+
+	return &user, newRawToken, nil
+}
+
+func (d *Database) RevokeRefreshToken(rawToken string) error {
+	if rawToken == "" {
+		return nil
+	}
+	_, err := d.Exec(`UPDATE refresh_tokens SET revoked = 1 WHERE token_hash = ?`, hashRefreshToken(rawToken))
+	return err
 }
 
 func (d *Database) CreateSession(userID string, duration time.Duration) (string, error) {
