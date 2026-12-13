@@ -1,9 +1,11 @@
 {
   "dependencies": {
+    "@dex/core": "workspace:*",
     "@dex/dev": "workspace:*",
     "@dex/pie": "workspace:*",
     "@dex/router": "workspace:*",
     "@dex/server": "workspace:*",
+    "@dex/validation": "workspace:*",
     "@tailwindcss/cli": "^4.1.18",
     "@tauri-apps/api": "^2.12.5",
     "@tauri-apps/plugin-deep-link": "^2.6.3",
@@ -24,22 +26,14 @@
     "@types/react-dom": "^19.2.3",
     "bun-types": "latest"
   },
-  "dex": {
-    "packageVersions": {
-      "@dex/dev": "0.3.0",
-      "@dex/pie": "0.3.0",
-      "@dex/router": "0.3.0",
-      "@dex/server": "0.3.0"
-    }
-  },
   "name": "concord-app",
   "version": "0.2.10",
   "private": true,
   "scripts": {
-    "build": "bun core/bootstrap/build.ts",
-    "build:mobile": "bun run build && bun -e \"const fs=require('fs');fs.rmSync('dist-mobile',{recursive:true,force:true});fs.mkdirSync('dist-mobile',{recursive:true});fs.cpSync('build/index.html','dist-mobile/index.html');fs.cpSync('build/assets','dist-mobile/assets',{recursive:true});fs.cpSync('web/public/emojis','dist-mobile/emojis',{recursive:true});\"",
-    "dev": "bun core/bootstrap/dev.ts",
-    "start": "NODE_ENV=production ./build/server",
+    "dev": "dex start",
+    "build": "dex build",
+    "start": "dex start -p",
+    "build:mobile": "dex build && bun -e \"const fs=require('fs');fs.rmSync('dist-mobile',{recursive:true,force:true});fs.mkdirSync('dist-mobile',{recursive:true});fs.cpSync('build/index.html','dist-mobile/index.html');fs.cpSync('build/assets','dist-mobile/assets',{recursive:true});fs.cpSync('web/public/emojis','dist-mobile/emojis',{recursive:true});\"",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build",

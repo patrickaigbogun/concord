@@ -68,6 +68,10 @@ jobs:
         with:
           workspaces: clients/app/src-tauri
           key: android-arm64
+      - name: Install Dex CLI
+        run: |
+          curl -fsSL https://framework.dexx.systems/install.sh | bash
+          echo "$HOME/.dex/bin" >> "$GITHUB_PATH"
       - run: bun install && bun run build:mobile
       - run: |
           bunx tauri android init --ci
@@ -117,6 +121,10 @@ jobs:
         with:
           workspaces: clients/app/src-tauri
           key: android-armv7
+      - name: Install Dex CLI
+        run: |
+          curl -fsSL https://framework.dexx.systems/install.sh | bash
+          echo "$HOME/.dex/bin" >> "$GITHUB_PATH"
       - run: bun install && bun run build:mobile
       - run: |
           bunx tauri android init --ci
@@ -155,6 +163,10 @@ jobs:
         with:
           workspaces: clients/app/src-tauri
           key: macos-arm64
+      - name: Install Dex CLI
+        run: |
+          curl -fsSL https://framework.dexx.systems/install.sh | bash
+          echo "$HOME/.dex/bin" >> "$GITHUB_PATH"
       - run: bun install && bun run build:mobile
       - run: |
           bunx tauri icon src-tauri/icons/concord-icon-1024.png
@@ -186,6 +198,10 @@ jobs:
         with:
           workspaces: clients/app/src-tauri
           key: macos-x64
+      - name: Install Dex CLI
+        run: |
+          curl -fsSL https://framework.dexx.systems/install.sh | bash
+          echo "$HOME/.dex/bin" >> "$GITHUB_PATH"
       - run: bun install && bun run build:mobile
       - run: |
           bunx tauri icon src-tauri/icons/concord-icon-1024.png
@@ -216,6 +232,11 @@ jobs:
         with:
           workspaces: clients/app/src-tauri
           key: windows-x64
+      - name: Install Dex CLI
+        shell: pwsh
+        run: |
+          irm https://framework.dexx.systems/install.ps1 | iex
+          Add-Content -Path $env:GITHUB_PATH -Value "$env:USERPROFILE\.dex\bin"
       - run: bun install && bun run build:mobile
       - run: |
           bunx tauri icon src-tauri/icons/concord-icon-1024.png
@@ -304,6 +325,10 @@ jobs:
         with:
           workspaces: clients/app/src-tauri
           key: linux-x64
+      - name: Install Dex CLI
+        run: |
+          curl -fsSL https://framework.dexx.systems/install.sh | bash
+          echo "$HOME/.dex/bin" >> "$GITHUB_PATH"
       - run: bun install && bun run build:mobile
       - run: |
           bunx tauri icon src-tauri/icons/concord-icon-1024.png
