@@ -60,7 +60,16 @@ jobs:
           [ -x "$SDK_MANAGER" ] || SDK_MANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)
           yes | "$SDK_MANAGER" --licenses > /dev/null || true
           "$SDK_MANAGER" "ndk;26.1.10909125" "platforms;android-34" "platforms;android-36" "build-tools;34.0.0" "build-tools;36.0.0"
-          echo "NDK_HOME=$ANDROID_HOME/ndk/26.1.10909125" >> "$GITHUB_ENV"
+          NDK_ROOT="$ANDROID_HOME/ndk/26.1.10909125"
+          NDK_BIN="$NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          ln -sf "$NDK_BIN/llvm-ranlib" "$NDK_BIN/aarch64-linux-android-ranlib"
+          ln -sf "$NDK_BIN/llvm-ar" "$NDK_BIN/aarch64-linux-android-ar"
+          ln -sf "$NDK_BIN/llvm-ranlib" "$NDK_BIN/arm-linux-androideabi-ranlib"
+          ln -sf "$NDK_BIN/llvm-ar" "$NDK_BIN/arm-linux-androideabi-ar"
+          ln -sf "$NDK_BIN/llvm-ranlib" "$NDK_BIN/armv7a-linux-androideabi-ranlib"
+          ln -sf "$NDK_BIN/llvm-ar" "$NDK_BIN/armv7a-linux-androideabi-ar"
+          echo "NDK_HOME=$NDK_ROOT" >> "$GITHUB_ENV"
+          echo "$NDK_BIN" >> "$GITHUB_PATH"
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
@@ -113,7 +122,16 @@ jobs:
           [ -x "$SDK_MANAGER" ] || SDK_MANAGER=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)
           yes | "$SDK_MANAGER" --licenses > /dev/null || true
           "$SDK_MANAGER" "ndk;26.1.10909125" "platforms;android-34" "platforms;android-36" "build-tools;34.0.0" "build-tools;36.0.0"
-          echo "NDK_HOME=$ANDROID_HOME/ndk/26.1.10909125" >> "$GITHUB_ENV"
+          NDK_ROOT="$ANDROID_HOME/ndk/26.1.10909125"
+          NDK_BIN="$NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          ln -sf "$NDK_BIN/llvm-ranlib" "$NDK_BIN/aarch64-linux-android-ranlib"
+          ln -sf "$NDK_BIN/llvm-ar" "$NDK_BIN/aarch64-linux-android-ar"
+          ln -sf "$NDK_BIN/llvm-ranlib" "$NDK_BIN/arm-linux-androideabi-ranlib"
+          ln -sf "$NDK_BIN/llvm-ar" "$NDK_BIN/arm-linux-androideabi-ar"
+          ln -sf "$NDK_BIN/llvm-ranlib" "$NDK_BIN/armv7a-linux-androideabi-ranlib"
+          ln -sf "$NDK_BIN/llvm-ar" "$NDK_BIN/armv7a-linux-androideabi-ar"
+          echo "NDK_HOME=$NDK_ROOT" >> "$GITHUB_ENV"
+          echo "$NDK_BIN" >> "$GITHUB_PATH"
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: armv7-linux-androideabi
@@ -232,6 +250,17 @@ jobs:
         with:
           workspaces: clients/app/src-tauri
           key: windows-x64
+      - name: Configure Strawberry Perl & NASM for OpenSSL
+        shell: pwsh
+        run: |
+          if (!(Test-Path "C:\Strawberry\perl\bin\perl.exe")) {
+            choco install strawberryperl -y --no-progress
+          }
+          Add-Content -Path $env:GITHUB_PATH -Value "C:\Strawberry\perl\bin"
+          Add-Content -Path $env:GITHUB_ENV -Value "PERL=C:\Strawberry\perl\bin\perl.exe"
+          if (Test-Path "C:\Program Files\NASM") {
+            Add-Content -Path $env:GITHUB_PATH -Value "C:\Program Files\NASM"
+          }
       - name: Install Dex CLI
         shell: pwsh
         run: |
