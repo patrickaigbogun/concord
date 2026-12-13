@@ -1,3 +1,5 @@
+pub mod vault;
+
 use tauri::Emitter;
 
 fn is_allowed_navigation(url: &tauri::Url) -> bool {
@@ -27,11 +29,27 @@ pub fn run() {
         .build();
 
     tauri::Builder::default()
+        .manage(vault::crypto::VaultState::default())
         .plugin(navigation_guard)
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_store::Builder::new().build())
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_notification::init())
+        .invoke_handler(tauri::generate_handler![
+            vault::e2ee_status,
+            vault::e2ee_init_identity,
+            vault::e2ee_generate_key_packages,
+            vault::e2ee_create_space_group,
+            vault::e2ee_add_members_to_space,
+            vault::e2ee_join_space_from_welcome,
+            vault::e2ee_encrypt_message,
+            vault::e2ee_decrypt_message,
+            vault::e2ee_export_safety_code,
+            vault::e2ee_search_messages,
+            vault::e2ee_prepare_media,
+            vault::e2ee_decrypt_media,
+            vault::e2ee_wipe_vault,
+        ])
         .setup(|app| {
             #[cfg(any(target_os = "linux", all(debug_assertions, windows)))]
             {
