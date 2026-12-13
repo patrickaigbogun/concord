@@ -450,6 +450,7 @@ export function MessageComposer({
 								rows={1}
 								value={stagedCount > 1 ? '' : draft}
 								disabled={stagedCount > 1 || isSendingStaged}
+								onPointerDown={onInputFocus}
 								onFocus={onInputFocus}
 								onPaste={onPaste}
 								onClick={(e) => setCursorPos(e.currentTarget.selectionStart ?? e.currentTarget.value.length)}

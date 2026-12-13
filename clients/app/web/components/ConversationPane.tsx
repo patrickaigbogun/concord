@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { isLiveId } from '../../lib/mappers'
 import type { Realm, Space } from '../../lib/types'
 import { useVoiceRecorder } from '../../lib/useVoiceRecorder'
+import { useKeyboardHeight } from '../hooks/useKeyboardHeight'
 import type { ComposerActions } from '../hooks/useComposerActions'
 import type { ComposerState } from '../hooks/useComposerState'
 import type { MessageInteractions } from '../hooks/useMessageInteractions'
@@ -42,6 +43,7 @@ export function ConversationPane({
 	modals,
 }: ConversationPaneProps) {
 	const messagesEndRef = useRef<HTMLDivElement>(null)
+	const keyboardHeight = useKeyboardHeight()
 	const { messages } = workspace
 
 	const voice = useVoiceRecorder({
@@ -169,20 +171,19 @@ export function ConversationPane({
 			{composer.openTray === 'media' && (
 				<AttachmentTray
 					spaceId={space.id}
+					keyboardHeight={keyboardHeight}
 					galleryItems={composer.deviceGallery}
 					stagedAttachments={composer.stagedAttachments}
 					onChangeStaged={composer.setStagedAttachments}
 					onAddGalleryItems={(items) => composer.setDeviceGallery((prev) => [...items, ...prev])}
-					onClose={() => {
-						composer.setStagedAttachments([])
-						composer.setOpenTray('none')
-					}}
+					onClose={() => composer.setOpenTray('none')}
 				/>
 			)}
 
 			{composer.openTray === 'stickers' && (
 				<StickerGifTray
 					spaceId={space.id}
+					keyboardHeight={keyboardHeight}
 					onClose={() => composer.setOpenTray('none')}
 					onSendGif={(asset) => void sender.sendAsset(asset)}
 				/>

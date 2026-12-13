@@ -151,13 +151,27 @@ export function useComposerActions({
 
 	const toggleMedia = () => {
 		if (hasNativeGallery()) {
-			setOpenTray((t) => (t === 'media' ? 'none' : 'media'))
+			if (composer.openTray === 'media') {
+				setOpenTray('none')
+				composer.inputRef.current?.focus()
+			} else {
+				composer.inputRef.current?.blur()
+				setOpenTray('media')
+			}
 		} else {
 			webFileInputRef.current?.click()
 		}
 	}
 
-	const toggleStickers = () => setOpenTray((t) => (t === 'stickers' ? 'none' : 'stickers'))
+	const toggleStickers = () => {
+		if (composer.openTray === 'stickers') {
+			setOpenTray('none')
+			composer.inputRef.current?.focus()
+		} else {
+			composer.inputRef.current?.blur()
+			setOpenTray('stickers')
+		}
+	}
 
 	const handleInputFocus = () => {
 		composer.setOrbBarExpanded(false)

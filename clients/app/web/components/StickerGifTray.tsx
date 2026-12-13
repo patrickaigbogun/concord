@@ -6,6 +6,7 @@ import { isUuid } from '../../lib/url'
 
 interface StickerGifTrayProps {
 	spaceId: string
+	keyboardHeight: number
 	onClose: () => void
 	onSendGif: (asset: FileAsset) => void
 }
@@ -123,7 +124,8 @@ async function searchPublicGifs(query: string, stickerOnly: boolean): Promise<Gi
 		.filter((g) => Boolean(g.url))
 }
 
-export function StickerGifTray({ spaceId, onClose, onSendGif }: StickerGifTrayProps) {
+export function StickerGifTray({ spaceId, keyboardHeight, onClose, onSendGif }: StickerGifTrayProps) {
+	const dragStartYRef = useRef<number | null>(null)
 	const [mode, setMode] = useState<TrayMode>('stickers')
 	const [query, setQuery] = useState('')
 	const [items, setItems] = useState<GifItem[]>(FALLBACK_STICKERS)
@@ -213,8 +215,26 @@ export function StickerGifTray({ spaceId, onClose, onSendGif }: StickerGifTrayPr
 	return (
 		<div
 			data-no-pane-swipe="true"
-			className="bg-[var(--c-chrome)] rounded-t-3xl px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] select-none space-y-3"
+			style={{ height: `${keyboardHeight}px` }}
+			className="bg-[var(--c-chrome)] rounded-t-3xl px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] select-none flex flex-col gap-3 shrink-0 overflow-hidden transition-[height] duration-200 ease-out"
 		>
+			<div
+				onTouchStart={(e) => {
+					dragStartYRef.current = e.touches[0].clientY
+				}}
+				onTouchEnd={(e) => {
+					if (dragStartYRef.current === null) return
+					const dy = e.changedTouches[0].clientY - dragStartYRef.current
+					dragStartYRef.current = null
+					if (dy > 36) {
+						hapticTap()
+						onClose()
+					}
+				}}
+				className="pt-0.5 pb-1 flex items-center justify-center shrink-0"
+			>
+				<span className="w-11 h-1.5 rounded-full bg-[var(--c-ink-body)]/20" />
+			</div>
 			<input
 				ref={customInputRef}
 				type="file"
