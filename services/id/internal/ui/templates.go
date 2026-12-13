@@ -351,7 +351,7 @@ const LoginTemplate = `<!DOCTYPE html>
           </div>
           <div class="user-info">
             <div class="user-name">{{.ActiveUser.DisplayName}}</div>
-            <div class="user-handle">@{{.ActiveUser.Username}} &bull; {{.ActiveUser.Email}}</div>
+            <div class="user-handle">@{{.ActiveUser.Username}}{{if .ActiveUser.Email}} &bull; {{.ActiveUser.Email}}{{end}}</div>
           </div>
         </div>
 
@@ -416,18 +416,18 @@ const LoginTemplate = `<!DOCTYPE html>
         <input type="hidden" name="code_challenge_method" value="{{.CodeChallengeMethod}}">
 
         <div class="form-group">
-          <label for="reg_username">Username</label>
+          <label for="reg_username">@Username</label>
           <input type="text" id="reg_username" name="username" required placeholder="alex">
         </div>
 
         <div class="form-group">
-          <label for="reg_display_name">Display Name</label>
+          <label for="reg_display_name">Display Name (optional)</label>
           <input type="text" id="reg_display_name" name="display_name" placeholder="Alex">
         </div>
 
         <div class="form-group">
-          <label for="reg_email">Email</label>
-          <input type="email" id="reg_email" name="email" required placeholder="alex@example.com">
+          <label for="reg_email">Email (optional — only for recovery &amp; invites)</label>
+          <input type="email" id="reg_email" name="email" placeholder="alex@example.com">
         </div>
 
         <div class="form-group">

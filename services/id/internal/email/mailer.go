@@ -66,6 +66,10 @@ type resendPayload struct {
 }
 
 func (m *Mailer) send(toEmail, subject, htmlContent, textContent string) error {
+	if strings.TrimSpace(toEmail) == "" {
+		return nil
+	}
+
 	payload := resendPayload{
 		From:    m.Sender,
 		To:      []string{toEmail},

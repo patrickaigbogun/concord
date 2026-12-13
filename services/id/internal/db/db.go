@@ -1,10 +1,12 @@
 package db
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -20,7 +22,7 @@ type User struct {
 	ID           string    `json:"id"`
 	Username     string    `json:"username"`
 	DisplayName  string    `json:"display_name"`
-	Email        string    `json:"email"`
+	Email        string    `json:"email,omitempty"`
 	PasswordHash string    `json:"-"`
 	AvatarURL    string    `json:"avatar_url"`
 	Bio          string    `json:"bio"`
@@ -69,7 +71,7 @@ func InitDB(dbPath string) (*Database, error) {
 		id TEXT PRIMARY KEY,
 		username TEXT UNIQUE NOT NULL,
 		display_name TEXT NOT NULL,
-		email TEXT UNIQUE NOT NULL,
+		email TEXT UNIQUE,
 		password_hash TEXT NOT NULL,
 		avatar_url TEXT DEFAULT '',
 		bio TEXT DEFAULT '',
@@ -131,13 +133,118 @@ func InitDB(dbPath string) (*Database, error) {
 		return nil, fmt.Errorf("failed to run migrations: %w", err)
 	}
 
+	if err := migrateUsersNullableEmail(db); err != nil {
+		return nil, fmt.Errorf("failed to migrate users table for nullable email: %w", err)
+	}
+
 	return &Database{db}, nil
+}
+
+// migrateUsersNullableEmail safely rebuilds the users table if the existing
+// schema still enforces NOT NULL on users.email, preserving all rows.
+func migrateUsersNullableEmail(db *sql.DB) error {
+	rows, err := db.Query("PRAGMA table_info(users)")
+	if err != nil {
+		return fmt.Errorf("failed to inspect users table: %w", err)
+	}
+
+	needsMigration := false
+	for rows.Next() {
+		var cid int
+		var name, colType string
+		var notNull int
+		var dfltValue sql.NullString
+		var pk int
+		if err := rows.Scan(&cid, &name, &colType, &notNull, &dfltValue, &pk); err != nil {
+			rows.Close()
+			return fmt.Errorf("failed to scan table_info(users): %w", err)
+		}
+		if name == "email" && notNull == 1 {
+			needsMigration = true
+		}
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return err
+	}
+	rows.Close()
+
+	if !needsMigration {
+		return nil
+	}
+
+	ctx := context.Background()
+	conn, err := db.Conn(ctx)
+	if err != nil {
+		return fmt.Errorf("failed to acquire db connection for migration: %w", err)
+	}
+	defer conn.Close()
+
+	if _, err := conn.ExecContext(ctx, "PRAGMA foreign_keys=OFF"); err != nil {
+		return fmt.Errorf("failed to disable foreign keys: %w", err)
+	}
+	defer func() {
+		_, _ = conn.ExecContext(ctx, "PRAGMA foreign_keys=ON")
+	}()
+
+	tx, err := conn.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("failed to begin migration transaction: %w", err)
+	}
+	defer func() {
+		if tx != nil {
+			_ = tx.Rollback()
+		}
+	}()
+
+	stmts := []string{
+		`CREATE TABLE users_new (
+			id TEXT PRIMARY KEY,
+			username TEXT UNIQUE NOT NULL,
+			display_name TEXT NOT NULL,
+			email TEXT UNIQUE,
+			password_hash TEXT NOT NULL,
+			avatar_url TEXT DEFAULT '',
+			bio TEXT DEFAULT '',
+			created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+			updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+		)`,
+		`INSERT INTO users_new (id, username, display_name, email, password_hash, avatar_url, bio, created_at, updated_at)
+		 SELECT id, username, display_name, NULLIF(email, ''), password_hash, avatar_url, bio, created_at, updated_at FROM users`,
+		`DROP TABLE users`,
+		`ALTER TABLE users_new RENAME TO users`,
+		`CREATE INDEX IF NOT EXISTS idx_users_username ON users(username)`,
+		`CREATE INDEX IF NOT EXISTS idx_users_email ON users(email)`,
+	}
+
+	for _, stmt := range stmts {
+		if _, err := tx.ExecContext(ctx, stmt); err != nil {
+			return fmt.Errorf("migration statement failed (%s): %w", stmt, err)
+		}
+	}
+
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("failed to commit users migration: %w", err)
+	}
+	tx = nil
+
+	if _, err := conn.ExecContext(ctx, "PRAGMA foreign_keys=ON"); err != nil {
+		return fmt.Errorf("failed to re-enable foreign keys: %w", err)
+	}
+
+	return nil
 }
 
 func (d *Database) CreateUser(username, displayName, email, password string) (*User, error) {
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
 		return nil, err
+	}
+
+	email = strings.TrimSpace(email)
+	var emailParam sql.NullString
+	if email != "" {
+		emailParam = sql.NullString{String: email, Valid: true}
 	}
 
 	user := &User{
@@ -152,7 +259,7 @@ func (d *Database) CreateUser(username, displayName, email, password string) (*U
 
 	query := `INSERT INTO users (id, username, display_name, email, password_hash, created_at, updated_at) 
 	          VALUES (?, ?, ?, ?, ?, ?, ?)`
-	_, err = d.Exec(query, user.ID, user.Username, user.DisplayName, user.Email, user.PasswordHash, user.CreatedAt, user.UpdatedAt)
+	_, err = d.Exec(query, user.ID, user.Username, user.DisplayName, emailParam, user.PasswordHash, user.CreatedAt, user.UpdatedAt)
 	if err != nil {
 		return nil, err
 	}
@@ -161,17 +268,24 @@ func (d *Database) CreateUser(username, displayName, email, password string) (*U
 }
 
 func (d *Database) Authenticate(login, password string) (*User, error) {
+	login = strings.TrimSpace(login)
+	if login == "" {
+		return nil, fmt.Errorf("invalid credentials")
+	}
+
 	var user User
+	var email sql.NullString
 	query := `SELECT id, username, display_name, email, password_hash, avatar_url, bio, created_at, updated_at 
-	          FROM users WHERE LOWER(username) = LOWER(?) OR LOWER(email) = LOWER(?)`
+	          FROM users WHERE LOWER(username) = LOWER(?) OR (email IS NOT NULL AND email != '' AND LOWER(email) = LOWER(?))`
 	err := d.QueryRow(query, login, login).Scan(
-		&user.ID, &user.Username, &user.DisplayName, &user.Email,
+		&user.ID, &user.Username, &user.DisplayName, &email,
 		&user.PasswordHash, &user.AvatarURL, &user.Bio,
 		&user.CreatedAt, &user.UpdatedAt,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("invalid credentials")
 	}
+	user.Email = email.String
 
 	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(password)); err != nil {
 		return nil, fmt.Errorf("invalid credentials")
@@ -182,16 +296,18 @@ func (d *Database) Authenticate(login, password string) (*User, error) {
 
 func (d *Database) GetUserByID(id string) (*User, error) {
 	var user User
+	var email sql.NullString
 	query := `SELECT id, username, display_name, email, avatar_url, bio, created_at, updated_at 
 	          FROM users WHERE id = ?`
 	err := d.QueryRow(query, id).Scan(
-		&user.ID, &user.Username, &user.DisplayName, &user.Email,
+		&user.ID, &user.Username, &user.DisplayName, &email,
 		&user.AvatarURL, &user.Bio,
 		&user.CreatedAt, &user.UpdatedAt,
 	)
 	if err != nil {
 		return nil, err
 	}
+	user.Email = email.String
 	return &user, nil
 }
 
@@ -377,17 +493,24 @@ func (d *Database) GetActiveSessionsCount(userID string) int {
 }
 
 func (d *Database) GetUserByEmailOrUsername(identifier string) (*User, error) {
+	identifier = strings.TrimSpace(identifier)
+	if identifier == "" {
+		return nil, fmt.Errorf("user not found")
+	}
+
 	var user User
+	var email sql.NullString
 	query := `SELECT id, username, display_name, email, password_hash, avatar_url, bio, created_at, updated_at 
-	          FROM users WHERE LOWER(username) = LOWER(?) OR LOWER(email) = LOWER(?)`
+	          FROM users WHERE LOWER(username) = LOWER(?) OR (email IS NOT NULL AND email != '' AND LOWER(email) = LOWER(?))`
 	err := d.QueryRow(query, identifier, identifier).Scan(
-		&user.ID, &user.Username, &user.DisplayName, &user.Email,
+		&user.ID, &user.Username, &user.DisplayName, &email,
 		&user.PasswordHash, &user.AvatarURL, &user.Bio,
 		&user.CreatedAt, &user.UpdatedAt,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("user not found")
 	}
+	user.Email = email.String
 	return &user, nil
 }
 

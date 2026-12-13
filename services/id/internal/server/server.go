@@ -10,6 +10,7 @@ import (
 	"io"
 	"mime/multipart"
 	"net/http"
+	"net/mail"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -305,21 +306,29 @@ func (s *Server) handleAuthorize(w http.ResponseWriter, r *http.Request) {
 		} else if action == "register" {
 			username := strings.TrimSpace(r.FormValue("username"))
 			displayName := strings.TrimSpace(r.FormValue("display_name"))
-			email := strings.TrimSpace(r.FormValue("email"))
+			emailAddr := strings.TrimSpace(r.FormValue("email"))
 			password := r.FormValue("password")
 
-			if username == "" || email == "" || password == "" {
-				authErr = "All fields are required"
+			if username == "" || password == "" {
+				authErr = "Username and password are required"
+			} else if emailAddr != "" && !isValidEmail(emailAddr) {
+				authErr = "Please enter a valid email address"
 			} else {
 				if displayName == "" {
 					displayName = username
 				}
-				createdUser, err := s.DB.CreateUser(username, displayName, email, password)
+				createdUser, err := s.DB.CreateUser(username, displayName, emailAddr, password)
 				if err != nil {
-					authErr = "Username or email is already taken"
+					if emailAddr == "" {
+						authErr = "Username is already taken"
+					} else {
+						authErr = "Username or email is already taken"
+					}
 				} else {
 					user = createdUser
-					go s.Mailer.SendWelcomeEmail(createdUser.Email, createdUser.DisplayName, createdUser.Username, s.Issuer+"/profile")
+					if createdUser.Email != "" {
+						go s.Mailer.SendWelcomeEmail(createdUser.Email, createdUser.DisplayName, createdUser.Username, s.Issuer+"/profile")
+					}
 				}
 			}
 		} else {
@@ -601,8 +610,20 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if req.Username == "" || req.Email == "" || req.Password == "" {
-		http.Error(w, "Missing required fields", http.StatusBadRequest)
+	req.Username = strings.TrimSpace(req.Username)
+	req.DisplayName = strings.TrimSpace(req.DisplayName)
+	req.Email = strings.TrimSpace(req.Email)
+
+	if req.Username == "" || req.Password == "" {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		_ = json.NewEncoder(w).Encode(map[string]string{"error": "Username and password are required"})
+		return
+	}
+	if req.Email != "" && !isValidEmail(req.Email) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		_ = json.NewEncoder(w).Encode(map[string]string{"error": "Invalid email address"})
 		return
 	}
 	if req.DisplayName == "" {
@@ -613,11 +634,17 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusConflict)
-		_ = json.NewEncoder(w).Encode(map[string]string{"error": "Username or email already exists"})
+		errMsg := "Username or email already exists"
+		if req.Email == "" {
+			errMsg = "Username already exists"
+		}
+		_ = json.NewEncoder(w).Encode(map[string]string{"error": errMsg})
 		return
 	}
 
-	go s.Mailer.SendWelcomeEmail(user.Email, user.DisplayName, user.Username, s.Issuer+"/profile")
+	if user.Email != "" {
+		go s.Mailer.SendWelcomeEmail(user.Email, user.DisplayName, user.Username, s.Issuer+"/profile")
+	}
 
 	claims := crypto.UserClaims{
 		UserID:      user.ID,
@@ -653,6 +680,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	req.Login = strings.TrimSpace(req.Login)
 	user, err := s.DB.Authenticate(req.Login, req.Password)
 	if err != nil {
 		w.Header().Set("Content-Type", "application/json")
@@ -879,7 +907,9 @@ func (s *Server) handleProfile(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 
-			go s.Mailer.SendPasswordChangedEmail(user.Email, user.DisplayName, s.Issuer+"/profile")
+			if user.Email != "" {
+				go s.Mailer.SendPasswordChangedEmail(user.Email, user.DisplayName, s.Issuer+"/profile")
+			}
 			http.Redirect(w, r, "/profile?msg=Password+updated+successfully", http.StatusSeeOther)
 			return
 		}
@@ -916,9 +946,13 @@ func (s *Server) handleSendMagicLink(w http.ResponseWriter, r *http.Request) {
 	}
 
 	magicURL := s.Issuer + "/magic-login?token=" + token
-	go s.Mailer.SendMagicLoginEmail(user.Email, user.DisplayName, magicURL)
+	if user.Email != "" {
+		go s.Mailer.SendMagicLoginEmail(user.Email, user.DisplayName, magicURL)
+		http.Redirect(w, r, "/profile?msg="+url.QueryEscape("Instant login link sent to "+user.Email+"! Open it on your laptop to sign in.")+"&magic="+url.QueryEscape(magicURL), http.StatusSeeOther)
+		return
+	}
 
-	http.Redirect(w, r, "/profile?msg="+url.QueryEscape("Instant login link sent to "+user.Email+"! Open it on your laptop to sign in.")+"&magic="+url.QueryEscape(magicURL), http.StatusSeeOther)
+	http.Redirect(w, r, "/profile?msg="+url.QueryEscape("One-time login link generated! Copy and open it on your laptop to sign in.")+"&magic="+url.QueryEscape(magicURL), http.StatusSeeOther)
 }
 
 func (s *Server) handleMagicLogin(w http.ResponseWriter, r *http.Request) {
@@ -976,7 +1010,7 @@ func (s *Server) handleForgotPassword(w http.ResponseWriter, r *http.Request) {
 		}
 
 		user, err := s.DB.GetUserByEmailOrUsername(identifier)
-		if err == nil && user != nil {
+		if err == nil && user != nil && user.Email != "" {
 			token, err := s.DB.CreateToken(user.ID, "reset", 1*time.Hour)
 			if err == nil {
 				resetURL := s.Issuer + "/reset-password?token=" + token
@@ -1053,7 +1087,9 @@ func (s *Server) handleResetPassword(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		go s.Mailer.SendPasswordChangedEmail(user.Email, user.DisplayName, s.Issuer+"/profile")
+		if user.Email != "" {
+			go s.Mailer.SendPasswordChangedEmail(user.Email, user.DisplayName, s.Issuer+"/profile")
+		}
 
 		// Log user in automatically with new or refreshed session
 		existingSessionID := ""
@@ -1162,4 +1198,13 @@ func (s *Server) uploadToConcordStorage(user *db.User, src io.Reader, filename s
 	}
 
 	return result.URL, nil
+}
+
+func isValidEmail(addr string) bool {
+	parsed, err := mail.ParseAddress(addr)
+	if err != nil || parsed.Address != addr {
+		return false
+	}
+	parts := strings.Split(addr, "@")
+	return len(parts) == 2 && parts[0] != "" && strings.Contains(parts[1], ".") && !strings.HasPrefix(parts[1], ".") && !strings.HasSuffix(parts[1], ".")
 }

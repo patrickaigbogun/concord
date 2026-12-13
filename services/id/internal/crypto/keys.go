@@ -26,7 +26,7 @@ type KeyManager struct {
 type UserClaims struct {
 	UserID      string `json:"sub"`
 	Username    string `json:"username"`
-	Email       string `json:"email"`
+	Email       string `json:"email,omitempty"`
 	DisplayName string `json:"name"`
 	AvatarURL   string `json:"picture,omitempty"`
 	jwt.RegisteredClaims

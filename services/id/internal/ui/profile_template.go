@@ -448,7 +448,7 @@ const ProfileTemplate = `<!DOCTYPE html>
           <div class="display-name">{{.User.DisplayName}}</div>
           <div class="handle-line">
             <span class="handle">@{{.User.Username}}</span>
-            <span class="email-badge">{{.User.Email}}</span>
+            {{if .User.Email}}<span class="email-badge">{{.User.Email}}</span>{{end}}
           </div>
         </div>
       </div>
@@ -502,6 +502,7 @@ const ProfileTemplate = `<!DOCTYPE html>
       </div>
 
       <div class="cross-device-box">
+        {{if .User.Email}}
         <div class="cross-device-title">Email 1-Click Login Link</div>
         <div class="cross-device-desc">
           Click below to send a secure, one-time instant login link to <b>{{.User.Email}}</b>. Open your inbox on your laptop and click the link to log straight in.
@@ -511,6 +512,17 @@ const ProfileTemplate = `<!DOCTYPE html>
             Send Login Link to {{.User.Email}}
           </button>
         </form>
+        {{else}}
+        <div class="cross-device-title">1-Click Login Link</div>
+        <div class="cross-device-desc">
+          Generate a secure, one-time instant login link that you can copy and open on your laptop to log straight in.
+        </div>
+        <form method="POST" action="/send-magic-link">
+          <button type="submit" class="btn-primary" style="background: #8b5cf6; color: #fff;">
+            Generate 1-Click Login Link
+          </button>
+        </form>
+        {{end}}
 
         {{if .MagicLink}}
         <div style="margin-top: 1.25rem; border-top: 1px solid var(--card-border); padding-top: 1rem;">
