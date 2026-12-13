@@ -9,6 +9,7 @@ export function MessageContextMenu({
 	isKept,
 	onClose,
 	onReply,
+	onEdit,
 	onCopy,
 	onSelect,
 	onForward,
@@ -22,6 +23,7 @@ export function MessageContextMenu({
 	isKept: boolean
 	onClose: () => void
 	onReply: (msg: ChatMessage) => void
+	onEdit: (msg: ChatMessage) => void
 	onCopy: (msg: ChatMessage) => void
 	onSelect: (msgId: string) => void
 	onForward: (msg: ChatMessage) => void
@@ -53,6 +55,20 @@ export function MessageContextMenu({
 							<path d="M20 18v-2a4 4 0 0 0-4-4H4" />
 						</svg>
 					</button>
+
+					{msg.isSelf && Boolean(msg.content) && (
+						<button
+							type="button"
+							onClick={() => onEdit(msg)}
+							className="w-full px-4 py-2.5 text-left text-[15px] font-medium text-[var(--text-bright)] hover:bg-[#312b25] flex items-center justify-between cursor-pointer"
+						>
+							<span>Edit</span>
+							<svg className="w-5 h-5 text-[var(--text-muted)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+								<path d="M12 20h9" />
+								<path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
+							</svg>
+						</button>
+					)}
 
 					{(msg.content || msg.attachment?.url) && (
 						<button
@@ -192,7 +208,9 @@ export function MessageInfoPopover({
 					</div>
 					<div className="flex items-center justify-between">
 						<span className="text-[var(--text-muted)]">Edited</span>
-						<span className="font-semibold text-[var(--text-muted)]">Not edited</span>
+						<span className="font-semibold text-[var(--text-muted)]">
+							{msg.editedAt ? msg.editedAt : 'Not edited'}
+						</span>
 					</div>
 				</div>
 			</div>

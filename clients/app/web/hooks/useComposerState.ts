@@ -12,7 +12,7 @@ export function useComposerState(activeSpaceId: string) {
 	const [deviceGallery, setDeviceGallery] = useState<DeviceGalleryItem[]>([])
 	const [isSendingStaged, setIsSendingStaged] = useState(false)
 
-	const inputRef = useRef<HTMLInputElement>(null)
+	const inputRef = useRef<HTMLTextAreaElement>(null)
 	const webFileInputRef = useRef<HTMLInputElement>(null)
 
 	useEffect(() => {

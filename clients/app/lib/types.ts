@@ -57,6 +57,8 @@ export interface ChatMessage {
 	isEncrypted?: boolean
 	mlsEpoch?: number
 	mlsKind?: 'application' | 'commit'
+	editedAt?: string
+	clientSentAt?: number
 	createdAt: string
 }
 

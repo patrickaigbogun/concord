@@ -301,26 +301,47 @@ export function ChatStream({
 									)}
 
 									{hasFullBleedMedia && att && mediaUrl ? (
-										<div
-											className={`relative max-w-[82%] md:max-w-[66%] rounded-[14px] ${
-												msg.isSelf
-													? 'bg-[var(--c-bubble-self)] text-[var(--c-ink)] rounded-br-[3px]'
-													: 'bg-[var(--c-coffee)] text-[var(--c-ink-body)] rounded-bl-[3px]'
-											}`}
-										>
-											<SpeechBubbleTail
-												side={msg.isSelf ? 'right' : 'left'}
-												color={msg.isSelf ? 'var(--c-bubble-self)' : 'var(--c-coffee)'}
-											/>
+										msg.content ? (
 											<div
-												className={`overflow-hidden ${
-													msg.content
-														? 'rounded-t-[14px]'
-														: msg.isSelf
-															? 'rounded-[14px] rounded-br-[3px]'
-															: 'rounded-[14px] rounded-bl-[3px]'
+												className={`relative max-w-[82%] md:max-w-[66%] rounded-[14px] ${
+													msg.isSelf
+														? 'bg-[var(--c-bubble-self)] text-[var(--c-ink)] rounded-br-[3px]'
+														: 'bg-[var(--c-coffee)] text-[var(--c-ink-body)] rounded-bl-[3px]'
 												}`}
 											>
+												<SpeechBubbleTail
+													side={msg.isSelf ? 'right' : 'left'}
+													color={msg.isSelf ? 'var(--c-bubble-self)' : 'var(--c-coffee)'}
+												/>
+												<div className="overflow-hidden rounded-t-[14px]">
+													{att.kind === 'image' ? (
+														<button
+															type="button"
+															onClick={(e) => {
+																e.stopPropagation()
+																onOpenLightbox(mediaUrl, att.filename)
+															}}
+															className="block w-full bg-black/25 cursor-pointer group"
+														>
+															<img
+																src={mediaUrl}
+																alt={att.filename}
+																loading="lazy"
+																className="w-full max-h-[360px] object-cover transition-transform duration-200 group-hover:scale-[1.01]"
+															/>
+														</button>
+													) : (
+														<VideoMessageCard url={mediaUrl} filename={att.filename} />
+													)}
+												</div>
+												<div className="px-3.5 py-2.5 text-[15px] font-medium tracking-[-0.01em] leading-[1.45] whitespace-pre-wrap break-words">
+													<EmojiText text={msg.content} allowJumbo={false} />
+													{firstUrl && <LinkPreviewCard url={firstUrl} />}
+												</div>
+											</div>
+										) : (
+											/* Borderless image/sticker/video with no awkward speech-bubble tail */
+											<div className="relative max-w-[82%] md:max-w-[66%] rounded-[18px] overflow-hidden">
 												{att.kind === 'image' ? (
 													<button
 														type="button"
@@ -328,26 +349,20 @@ export function ChatStream({
 															e.stopPropagation()
 															onOpenLightbox(mediaUrl, att.filename)
 														}}
-														className="block w-full bg-black/25 cursor-pointer group"
+														className="block w-full cursor-pointer group"
 													>
 														<img
 															src={mediaUrl}
 															alt={att.filename}
 															loading="lazy"
-															className="w-full max-h-[360px] object-cover transition-transform duration-200 group-hover:scale-[1.01]"
+															className="w-full max-h-[360px] object-contain rounded-[18px] transition-transform duration-200 group-hover:scale-[1.01]"
 														/>
 													</button>
 												) : (
 													<VideoMessageCard url={mediaUrl} filename={att.filename} />
 												)}
 											</div>
-											{msg.content && (
-												<div className="px-3.5 py-2.5 text-[15px] font-medium tracking-[-0.01em] leading-[1.45]">
-													<EmojiText text={msg.content} allowJumbo={false} />
-													{firstUrl && <LinkPreviewCard url={firstUrl} />}
-												</div>
-											)}
-										</div>
+										)
 									) : isStandaloneDoc && att ? (
 										<div className="max-w-[85%] md:max-w-[72%]">
 											<DocumentMessageCard asset={att} url={mediaUrl} />
@@ -412,13 +427,17 @@ export function ChatStream({
 												</div>
 											)}
 
-											{msg.content && <EmojiText text={msg.content} allowJumbo={!att && !msg.replyTo} />}
+											{msg.content && (
+												<div className="whitespace-pre-wrap break-words">
+													<EmojiText text={msg.content} allowJumbo={!att && !msg.replyTo} />
+												</div>
+											)}
 											{firstUrl && <LinkPreviewCard url={firstUrl} />}
 										</div>
 									)}
 								</div>
 
-								{(isLastInGroup || isKept) && (
+								{(isLastInGroup || isKept || Boolean(msg.editedAt)) && (
 									<div
 										className={`flex items-center gap-2 mt-1.5 ${
 											msg.isSelf ? 'pr-2.5 justify-end' : 'pl-9 justify-start'
@@ -429,6 +448,9 @@ export function ChatStream({
 										)}
 										{isLastInGroup && (
 											<span className="text-[11px] text-[var(--c-ink-dim)]">{msg.createdAt}</span>
+										)}
+										{msg.editedAt && (
+											<span className="text-[11px] italic text-[var(--c-ink-dim)]">edited</span>
 										)}
 										{isKept && (
 											<span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--c-accent)]">

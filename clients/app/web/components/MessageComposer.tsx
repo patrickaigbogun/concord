@@ -1,11 +1,20 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { extractEmojiTrigger, searchEmojis, type EmojiEntry } from '../../lib/emoji'
 import { hapticMenu, hapticTap } from '../../lib/haptics'
+import { formatReplyExcerpt } from '../../lib/mappers'
 import { formatVoiceSeconds } from '../../lib/useVoiceRecorder'
 import type { ChatMessage } from '../../lib/types'
 import type { StagedAttachment } from './AttachmentTray'
 import type { ScheduledMessageItem } from './ChatOverlays'
 import { NotoEmoji } from './EmojiText'
+
+const COMPOSER_MAX_HEIGHT_PX = 160
+
+function isTouchPrimaryDevice(): boolean {
+	if (typeof window === 'undefined') return false
+	if (window.matchMedia?.('(pointer: coarse)').matches) return true
+	return 'ontouchstart' in window && window.innerWidth < 1024
+}
 
 interface MessageComposerProps {
 	spaceName: string
@@ -14,6 +23,8 @@ interface MessageComposerProps {
 	replyTo: ChatMessage | null
 	replyPulse: boolean
 	onCancelReply: () => void
+	editingMsg: ChatMessage | null
+	onCancelEdit: () => void
 	openTray: 'none' | 'media' | 'stickers'
 	onToggleMedia: () => void
 	onToggleStickers: () => void
@@ -33,10 +44,10 @@ interface MessageComposerProps {
 	onStartVoice: () => void
 	onCancelVoice: () => void
 	onStopAndSendVoice: () => void
-	onSubmit: (e: React.FormEvent) => void
+	onSubmit: (e?: React.FormEvent) => void
 	onInputFocus: () => void
-	onPaste?: (e: React.ClipboardEvent<HTMLInputElement>) => void
-	inputRef: RefObject<HTMLInputElement | null>
+	onPaste?: (e: React.ClipboardEvent<HTMLTextAreaElement>) => void
+	inputRef: RefObject<HTMLTextAreaElement | null>
 }
 
 export function MessageComposer({
@@ -46,6 +57,8 @@ export function MessageComposer({
 	replyTo,
 	replyPulse,
 	onCancelReply,
+	editingMsg,
+	onCancelEdit,
 	openTray,
 	onToggleMedia,
 	onToggleStickers,
@@ -99,6 +112,16 @@ export function MessageComposer({
 		setActiveEmojiIdx(0)
 		if (!emojiTrigger) setDismissedTriggerKey(null)
 	}, [triggerKey, emojiTrigger])
+
+	// Auto-expand textarea smoothly up to COMPOSER_MAX_HEIGHT_PX with internal scroll
+	useEffect(() => {
+		const el = inputRef.current
+		if (!el) return
+		el.style.height = 'auto'
+		const nextHeight = Math.min(el.scrollHeight, COMPOSER_MAX_HEIGHT_PX)
+		el.style.height = `${nextHeight}px`
+		el.style.overflowY = el.scrollHeight > COMPOSER_MAX_HEIGHT_PX ? 'auto' : 'hidden'
+	}, [draft, stagedCount, voiceOpen, inputRef])
 
 	const insertEmojiSuggestion = (entry: EmojiEntry) => {
 		if (!emojiTrigger) return
@@ -184,12 +207,37 @@ export function MessageComposer({
 				</div>
 			)}
 
+			{/* Editing Message Banner */}
+			{editingMsg && (
+				<div className="pointer-events-auto mx-2.5 mb-1.5 rounded-2xl px-4 py-2 bg-[var(--c-coffee)]/95 backdrop-blur-md border-l-4 border-[var(--c-accent)] flex items-center justify-between text-[14px] text-[var(--c-ink-body)] shadow-lg">
+					<div className="min-w-0 flex flex-col">
+						<span className="text-[12px] font-bold text-[var(--c-accent)] leading-tight">
+							Editing message
+						</span>
+						<span className="truncate text-[13px] text-[var(--c-ink-muted)]">
+							{editingMsg.content}
+						</span>
+					</div>
+					<button
+						type="button"
+						aria-label="Cancel edit"
+						onClick={onCancelEdit}
+						className="text-[var(--c-ink-muted)] hover:text-[var(--c-ink)] ml-3 p-1.5 rounded-full hover:bg-white/10 cursor-pointer shrink-0"
+					>
+						<svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+							<path d="M18 6L6 18" />
+							<path d="M6 6l12 12" />
+						</svg>
+					</button>
+				</div>
+			)}
+
 			{/* Reply Highlight Banner */}
-			{replyTo && (
+			{replyTo && !editingMsg && (
 				<div className="pointer-events-auto mx-2.5 mb-1.5 rounded-2xl px-4 py-2 bg-[var(--c-coffee)]/95 backdrop-blur-md border-l-4 border-[var(--c-accent)] flex items-center justify-between text-[14px] text-[var(--c-ink-body)] shadow-lg">
 					<div className="truncate">
 						Replying to <span className="text-[var(--c-ink)] font-semibold">{replyTo.authorName}</span>:{' '}
-						{replyTo.content}
+						{formatReplyExcerpt(replyTo)}
 					</div>
 					<button
 						type="button"
@@ -371,7 +419,7 @@ export function MessageComposer({
 						</button>
 					</div>
 				) : (
-					<div className="max-w-2xl mx-auto flex items-center gap-1.5 w-full">
+					<div className="max-w-2xl mx-auto flex items-end gap-1.5 w-full">
 						<button
 							type="button"
 							title="Device gallery, files, and camera"
@@ -393,13 +441,13 @@ export function MessageComposer({
 						</button>
 
 						<div
-							className={`flex-1 min-w-0 flex items-center rounded-full bg-[var(--c-coffee)] pl-3.5 pr-1 py-0.5 transition-shadow ${
-								replyPulse || replyTo ? 'ring-2 ring-[var(--c-accent)]' : ''
+							className={`flex-1 min-w-0 flex items-end rounded-[22px] bg-[var(--c-coffee)] pl-3.5 pr-1 py-1 transition-shadow ${
+								replyPulse || replyTo || editingMsg ? 'ring-2 ring-[var(--c-accent)]' : ''
 							}`}
 						>
-							<input
+							<textarea
 								ref={inputRef}
-								type="text"
+								rows={1}
 								value={stagedCount > 1 ? '' : draft}
 								disabled={stagedCount > 1 || isSendingStaged}
 								onFocus={onInputFocus}
@@ -408,34 +456,70 @@ export function MessageComposer({
 								onSelect={(e) => setCursorPos(e.currentTarget.selectionStart ?? e.currentTarget.value.length)}
 								onKeyUp={(e) => setCursorPos(e.currentTarget.selectionStart ?? e.currentTarget.value.length)}
 								onKeyDown={(e) => {
-									if (emojiSuggestions.length === 0) return
-									if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+									if (emojiSuggestions.length > 0) {
+										if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+											e.preventDefault()
+											setActiveEmojiIdx((i) => (i + 1) % emojiSuggestions.length)
+											return
+										}
+										if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+											e.preventDefault()
+											setActiveEmojiIdx((i) => (i - 1 + emojiSuggestions.length) % emojiSuggestions.length)
+											return
+										}
+										if (e.key === 'Tab' || e.key === 'Enter') {
+											e.preventDefault()
+											const pick = emojiSuggestions[activeEmojiIdx] || emojiSuggestions[0]
+											if (pick) insertEmojiSuggestion(pick)
+											return
+										}
+										if (e.key === 'Escape') {
+											e.preventDefault()
+											if (triggerKey) setDismissedTriggerKey(triggerKey)
+											return
+										}
+									}
+
+									if (e.key === 'Escape') {
+										if (editingMsg) {
+											e.preventDefault()
+											onCancelEdit()
+											return
+										}
+										if (replyTo) {
+											e.preventDefault()
+											onCancelReply()
+											return
+										}
+									}
+
+									if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+										if (isTouchPrimaryDevice()) {
+											// Mobile/touch: Enter inserts newline; Send button sends
+											return
+										}
 										e.preventDefault()
-										setActiveEmojiIdx((i) => (i + 1) % emojiSuggestions.length)
-									} else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-										e.preventDefault()
-										setActiveEmojiIdx((i) => (i - 1 + emojiSuggestions.length) % emojiSuggestions.length)
-									} else if (e.key === 'Tab' || e.key === 'Enter') {
-										e.preventDefault()
-										const pick = emojiSuggestions[activeEmojiIdx] || emojiSuggestions[0]
-										if (pick) insertEmojiSuggestion(pick)
-									} else if (e.key === 'Escape') {
-										e.preventDefault()
-										if (triggerKey) setDismissedTriggerKey(triggerKey)
+										if (draft.trim() || stagedCount > 0) {
+											onSubmit()
+										}
 									}
 								}}
 								onChange={(e) => {
+									if (openTray !== 'none') onInputFocus()
 									onDraftChange(e.target.value)
 									setCursorPos(e.target.selectionStart ?? e.target.value.length)
 								}}
 								placeholder={
-									stagedCount > 1
-										? `${stagedCount} items selected`
-										: stagedCount === 1
-											? 'Add a caption…'
-											: `Message ${spaceName}…`
+									editingMsg
+										? 'Edit message…'
+										: stagedCount > 1
+											? `${stagedCount} items selected`
+											: stagedCount === 1
+												? 'Add a caption…'
+												: `Message ${spaceName}…`
 								}
-								className="flex-1 min-w-0 w-full bg-transparent py-2 text-[15px] text-[var(--c-ink)] placeholder:text-[var(--c-ink-muted)] focus:outline-none disabled:opacity-75"
+								style={{ maxHeight: `${COMPOSER_MAX_HEIGHT_PX}px` }}
+								className="flex-1 min-w-0 w-full resize-none bg-transparent py-1.5 text-[15px] leading-[1.4] text-[var(--c-ink)] placeholder:text-[var(--c-ink-muted)] focus:outline-none disabled:opacity-75"
 							/>
 							<button
 								type="button"
@@ -445,7 +529,7 @@ export function MessageComposer({
 									hapticTap()
 									onToggleStickers()
 								}}
-								className={`w-8 h-8 rounded-full flex items-center justify-center transition cursor-pointer shrink-0 ${
+								className={`w-8 h-8 mb-0.5 rounded-full flex items-center justify-center transition cursor-pointer shrink-0 ${
 									openTray === 'stickers'
 										? 'bg-[var(--c-accent)] text-[var(--c-coffee-deep)]'
 										: 'text-[var(--c-ink-muted)] hover:text-[var(--c-ink)] hover:bg-white/10'
@@ -463,16 +547,16 @@ export function MessageComposer({
 						<button
 							type="submit"
 							disabled={(!draft.trim() && stagedCount === 0) || isSendingStaged}
-							aria-label="Send message (hold to schedule)"
-							title="Send (hold or right-click to schedule)"
+							aria-label={editingMsg ? 'Save edited message' : 'Send message (hold to schedule)'}
+							title={editingMsg ? 'Save changes' : 'Send (hold or right-click to schedule)'}
 							onContextMenu={(e) => {
-								if (!draft.trim()) return
+								if (editingMsg || !draft.trim()) return
 								e.preventDefault()
 								hapticMenu()
 								onOpenSchedule()
 							}}
 							onTouchStart={() => {
-								if (!draft.trim()) return
+								if (editingMsg || !draft.trim()) return
 								holdFiredRef.current = false
 								clearHold()
 								holdTimerRef.current = setTimeout(() => {
@@ -491,7 +575,11 @@ export function MessageComposer({
 							onTouchCancel={clearHold}
 							className="w-10 h-10 rounded-full bg-[var(--c-accent)] text-[var(--c-coffee-deep)] hover:bg-[var(--c-accent-hover)] disabled:bg-[var(--c-coffee)] disabled:text-[var(--c-ink-dim)] flex items-center justify-center transition cursor-pointer shrink-0"
 						>
-							{stagedCount > 0 ? (
+							{editingMsg ? (
+								<svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+									<polyline points="20 6 9 17 4 12" />
+								</svg>
+							) : stagedCount > 0 ? (
 								/* Bespoke Concord Media Dispatch Icon (Framed Aperture + Upward Launch Arrow) */
 								<svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
 									<path d="M14 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7" />

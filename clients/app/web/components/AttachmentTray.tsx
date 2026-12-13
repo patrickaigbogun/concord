@@ -163,7 +163,7 @@ export function AttachmentTray({
 		isNative ? (hasGalleryPermission() ? 'granted' : 'checking') : 'denied'
 	)
 	const [nativeItems, setNativeItems] = useState<NativeGalleryItem[]>([])
-	const [loadingNative, setLoadingNative] = useState(false)
+	const [loadingNative, setLoadingNative] = useState(() => isNative)
 	const [hasMoreNative, setHasMoreNative] = useState(false)
 	const [openingNativeId, setOpeningNativeId] = useState<string | null>(null)
 	const [statusMsg, setStatusMsg] = useState<string | null>(null)
@@ -179,6 +179,18 @@ export function AttachmentTray({
 			isMountedRef.current = false
 		}
 	}, [])
+
+	// Close media drawer on Escape key
+	useEffect(() => {
+		const onKeyDown = (e: KeyboardEvent) => {
+			if (e.key === 'Escape') {
+				e.preventDefault()
+				onClose()
+			}
+		}
+		window.addEventListener('keydown', onKeyDown)
+		return () => window.removeEventListener('keydown', onKeyDown)
+	}, [onClose])
 
 	// Keep activeEditId synced to a valid staged item
 	const activeStaged =
@@ -204,6 +216,7 @@ export function AttachmentTray({
 
 	const triggerNativePermission = useCallback(async () => {
 		setNativePerm('checking')
+		setLoadingNative(true)
 		setStatusMsg(null)
 		const granted = await requestGalleryPermission()
 		if (!isMountedRef.current) return
@@ -211,6 +224,7 @@ export function AttachmentTray({
 			setNativePerm('granted')
 			await fetchNativePage(0, false)
 		} else {
+			setLoadingNative(false)
 			setNativePerm('denied')
 		}
 	}, [fetchNativePage])
@@ -420,17 +434,38 @@ export function AttachmentTray({
 				className="hidden"
 			/>
 
-			{/* Swipeable Drawer Handle */}
+			{/* Swipeable Drawer Handle + Explicit Close Button */}
 			<div
 				onTouchStart={onHandleTouchStart}
 				onTouchEnd={onHandleTouchEnd}
-				onClick={() => {
-					hapticTap()
-					setExpanded((v) => !v)
-				}}
-				className="pt-2.5 pb-2 px-4 flex flex-col items-center cursor-pointer shrink-0"
+				className="relative pt-2.5 pb-2 px-4 flex items-center justify-center shrink-0"
 			>
-				<span className="w-11 h-1.5 rounded-full bg-[var(--c-ink-body)]/20" />
+				<button
+					type="button"
+					aria-label={expanded ? 'Collapse media drawer' : 'Expand media drawer'}
+					onClick={() => {
+						hapticTap()
+						setExpanded((v) => !v)
+					}}
+					className="py-1 px-4 flex items-center justify-center cursor-pointer"
+				>
+					<span className="w-11 h-1.5 rounded-full bg-[var(--c-ink-body)]/20" />
+				</button>
+				<button
+					type="button"
+					aria-label="Close media drawer"
+					title="Close"
+					onClick={() => {
+						hapticTap()
+						onClose()
+					}}
+					className="absolute right-3 top-1.5 w-7 h-7 rounded-full bg-[var(--c-surface-2)] hover:bg-[var(--c-surface-3)] text-[var(--c-ink-muted)] hover:text-[var(--c-ink)] flex items-center justify-center transition cursor-pointer"
+				>
+					<svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+						<path d="M18 6L6 18" />
+						<path d="M6 6l12 12" />
+					</svg>
+				</button>
 			</div>
 
 			{/* Scrollable Multi-Select Gallery Body */}

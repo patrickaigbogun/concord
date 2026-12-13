@@ -94,6 +94,56 @@ defmodule ConcordApiWeb.MessageController do
     end
   end
 
+  operation :update,
+    summary: "Edit an existing message (author only)",
+    parameters: [
+      id: [in: :path, description: "Message ID", type: :string, required: true]
+    ],
+    request_body: {"Updated message content", "application/json", %OpenApiSpex.Schema{
+      type: :object,
+      properties: %{content: %OpenApiSpex.Schema{type: :string}},
+      required: [:content]
+    }},
+    responses: [
+      ok: {"Updated message", "application/json", Schemas.Message},
+      forbidden: {"Not the author", "application/json", %OpenApiSpex.Schema{type: :object}},
+      not_found: {"Message not found", "application/json", %OpenApiSpex.Schema{type: :object}},
+      unprocessable_entity: {"Validation errors", "application/json", %OpenApiSpex.Schema{type: :object}}
+    ]
+
+  def update(conn, %{"id" => message_id} = params) do
+    user_id = conn.assigns[:current_user_id]
+
+    if is_nil(user_id) do
+      conn |> put_status(:unauthorized) |> json(%{error: "Authentication required"})
+    else
+      case Conversations.edit_message(message_id, user_id, params["content"]) do
+        {:ok, message} ->
+          ConcordApiWeb.Endpoint.broadcast("space:#{message.space_id}", "message_updated", %{
+            id: message.id,
+            space_id: message.space_id,
+            author_id: message.author_id,
+            content: message.content,
+            edited_at: message.edited_at,
+            inserted_at: message.inserted_at
+          })
+
+          json(conn, message)
+
+        {:error, :not_found} ->
+          conn |> put_status(:not_found) |> json(%{error: "Message not found"})
+
+        {:error, :forbidden} ->
+          conn |> put_status(:forbidden) |> json(%{error: "Only the author can edit this message"})
+
+        {:error, changeset} ->
+          conn
+          |> put_status(:unprocessable_entity)
+          |> json(%{errors: Ecto.Changeset.traverse_errors(changeset, fn {msg, _} -> msg end)})
+      end
+    end
+  end
+
   operation :add_reaction,
     summary: "Add emoji reaction to a message",
     parameters: [

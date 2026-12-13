@@ -16,9 +16,11 @@ const MENU_HEIGHT = 340
 interface UseMessageInteractionsOptions {
 	activeSpaceId: string
 	setMessagesBySpace: Dispatch<SetStateAction<Record<string, ChatMessage[]>>>
-	inputRef: React.RefObject<HTMLInputElement | null>
-	/** Runs when a reply starts so the composer can collapse trays. */
+	inputRef: React.RefObject<HTMLTextAreaElement | null>
+	/** Runs when a reply or edit starts so the composer can collapse trays. */
 	onReplyStart: () => void
+	/** Sets the composer draft when beginning or cancelling an edit. */
+	onSetDraft: (value: string) => void
 }
 
 function clearTimer(ref: React.MutableRefObject<ReturnType<typeof setTimeout> | null>) {
@@ -37,8 +39,10 @@ export function useMessageInteractions({
 	setMessagesBySpace,
 	inputRef,
 	onReplyStart,
+	onSetDraft,
 }: UseMessageInteractionsOptions) {
 	const [replyTo, setReplyTo] = useState<ChatMessage | null>(null)
+	const [editingMsg, setEditingMsg] = useState<ChatMessage | null>(null)
 	const [replyPulse, setReplyPulse] = useState(false)
 	const [contextMenu, setContextMenu] = useState<{ msg: ChatMessage; x: number; y: number } | null>(null)
 	const [infoMsg, setInfoMsg] = useState<ChatMessage | null>(null)
@@ -60,6 +64,7 @@ export function useMessageInteractions({
 		setSelectionMode(false)
 		setSelectedMsgIds(new Set())
 		setReplyTo(null)
+		setEditingMsg(null)
 	}, [activeSpaceId])
 
 	useEffect(
@@ -91,6 +96,7 @@ export function useMessageInteractions({
 
 	const triggerReply = (msg: ChatMessage) => {
 		hapticReply()
+		setEditingMsg(null)
 		setReplyTo(msg)
 		setContextMenu(null)
 		onReplyStart()
@@ -98,6 +104,28 @@ export function useMessageInteractions({
 		clearTimer(replyPulseTimerRef)
 		replyPulseTimerRef.current = setTimeout(() => setReplyPulse(false), REPLY_PULSE_MS)
 		inputRef.current?.focus()
+	}
+
+	const triggerEdit = (msg: ChatMessage) => {
+		if (!msg.isSelf || !msg.content) return
+		hapticTap()
+		setReplyTo(null)
+		setEditingMsg(msg)
+		setContextMenu(null)
+		onReplyStart()
+		onSetDraft(msg.content)
+		requestAnimationFrame(() => {
+			const el = inputRef.current
+			if (el) {
+				el.focus()
+				el.setSelectionRange(el.value.length, el.value.length)
+			}
+		})
+	}
+
+	const cancelEdit = () => {
+		setEditingMsg(null)
+		onSetDraft('')
 	}
 
 	const copyMessage = async (msg: ChatMessage) => {
@@ -232,6 +260,8 @@ export function useMessageInteractions({
 	return {
 		replyTo,
 		setReplyTo,
+		editingMsg,
+		setEditingMsg,
 		replyPulse,
 		contextMenu,
 		setContextMenu,
@@ -246,6 +276,8 @@ export function useMessageInteractions({
 		scrollToMessage,
 		openContextMenuAt,
 		triggerReply,
+		triggerEdit,
+		cancelEdit,
 		copyMessage,
 		beginSelection,
 		cancelSelection,

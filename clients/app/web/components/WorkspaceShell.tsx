@@ -34,6 +34,7 @@ export function WorkspaceShell() {
 		setMessagesBySpace: workspace.setMessagesBySpace,
 		inputRef: composer.inputRef,
 		onReplyStart: composer.collapseDock,
+		onSetDraft: composer.setDraft,
 	})
 
 	const sender = useMessageSender({
@@ -53,6 +54,8 @@ export function WorkspaceShell() {
 		composer,
 		sender,
 		activeSpaceId: workspace.activeSpaceId,
+		editingMsg: interactions.editingMsg,
+		onFinishEdit: () => interactions.setEditingMsg(null),
 	})
 
 	const scheduled = useScheduledMessages(sender.sendTextContent)
@@ -69,13 +72,17 @@ export function WorkspaceShell() {
 	}
 
 	const { activeRealm, activeSpace, spaceFiles } = workspace
-	const { mobilePane } = panes
+	const { mobilePane, isDragging, currentTranslateX, leftOpenProgress, rightOpenProgress } = panes
+	const isLeftRevealed = mobilePane === 'left' || leftOpenProgress > 0.01
+	const isRightRevealed = mobilePane === 'right' || rightOpenProgress > 0.01
 
 	return (
 		<div
 			id="concord-app-root"
 			onTouchStart={panes.onTouchStart}
+			onTouchMove={panes.onTouchMove}
 			onTouchEnd={panes.onTouchEnd}
+			onTouchCancel={panes.onTouchCancel}
 			onContextMenu={(e) => {
 				const tag = (e.target as HTMLElement)?.tagName
 				if (tag !== 'INPUT' && tag !== 'TEXTAREA') e.preventDefault()
@@ -83,10 +90,13 @@ export function WorkspaceShell() {
 			className="h-[100dvh] w-full overflow-hidden bg-[var(--c-bg)] text-[var(--c-ink-body)] flex relative select-none"
 		>
 			<div
-				className={`fixed inset-y-0 left-0 z-10 w-[82vw] max-w-[320px] lg:static lg:z-auto lg:w-[292px] transition-opacity duration-300 ${
-					mobilePane === 'left'
+				style={isDragging && leftOpenProgress > 0 ? { opacity: Math.min(1, 0.25 + leftOpenProgress * 0.75) } : undefined}
+				className={`fixed inset-y-0 left-0 z-10 w-[82vw] max-w-[320px] lg:static lg:z-auto lg:w-[292px] lg:!opacity-100 lg:pointer-events-auto ${
+					isDragging ? '' : 'transition-opacity duration-300'
+				} ${
+					isLeftRevealed
 						? 'opacity-100 pointer-events-auto'
-						: 'opacity-0 pointer-events-none lg:opacity-100 lg:pointer-events-auto'
+						: 'opacity-0 pointer-events-none'
 				}`}
 			>
 				<LeftRealmsPanel
@@ -110,12 +120,19 @@ export function WorkspaceShell() {
 				onClick={() => {
 					if (mobilePane !== 'center') panes.showCenter()
 				}}
-				className={`flex-1 min-w-0 h-full flex flex-col bg-[var(--c-bg)] relative z-20 transition-[transform,border-radius] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] lg:translate-x-0 lg:rounded-none ${
-					mobilePane === 'left'
-						? 'translate-x-[82vw] sm:translate-x-[320px] rounded-l-3xl shadow-[-18px_0_48px_rgba(0,0,0,0.75)] overflow-hidden'
-						: mobilePane === 'right'
-							? '-translate-x-[84vw] sm:-translate-x-[340px] rounded-r-3xl shadow-[18px_0_48px_rgba(0,0,0,0.75)] overflow-hidden'
-							: 'translate-x-0'
+				style={{
+					transform: currentTranslateX !== 0 ? `translate3d(${currentTranslateX}px, 0, 0)` : undefined,
+					transition: isDragging
+						? 'none'
+						: 'transform 320ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 320ms cubic-bezier(0.22, 1, 0.36, 1)',
+					willChange: isDragging ? 'transform' : undefined,
+				}}
+				className={`flex-1 min-w-0 h-full flex flex-col bg-[var(--c-bg)] relative z-20 lg:!transform-none lg:!rounded-none lg:!border-0 ${
+					isLeftRevealed
+						? 'rounded-l-[28px] border-l border-[var(--c-surface-2)] overflow-hidden'
+						: isRightRevealed
+							? 'rounded-r-[28px] border-r border-[var(--c-surface-2)] overflow-hidden'
+							: ''
 				}`}
 			>
 				{!activeRealm || !activeSpace ? (
@@ -144,10 +161,13 @@ export function WorkspaceShell() {
 
 			{activeSpace && (
 				<div
-					className={`fixed inset-y-0 right-0 z-10 w-[84vw] max-w-[340px] lg:static lg:z-auto lg:w-[320px] transition-opacity duration-300 ${
-						mobilePane === 'right'
+					style={isDragging && rightOpenProgress > 0 ? { opacity: Math.min(1, 0.25 + rightOpenProgress * 0.75) } : undefined}
+					className={`fixed inset-y-0 right-0 z-10 w-[84vw] max-w-[340px] lg:static lg:z-auto lg:w-[320px] lg:!opacity-100 lg:pointer-events-auto ${
+						isDragging ? '' : 'transition-opacity duration-300'
+					} ${
+						isRightRevealed
 							? 'opacity-100 pointer-events-auto'
-							: 'opacity-0 pointer-events-none lg:opacity-100 lg:pointer-events-auto'
+							: 'opacity-0 pointer-events-none'
 					}`}
 				>
 					<RightSpacePanel space={activeSpace} files={spaceFiles} />

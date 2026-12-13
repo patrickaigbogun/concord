@@ -53,6 +53,7 @@ defmodule ConcordApiWeb.Router do
     # Messages (Continuous Chat)
     get "/spaces/:space_id/messages", MessageController, :index
     post "/spaces/:space_id/messages", MessageController, :create
+    patch "/messages/:id", MessageController, :update
     post "/messages/:id/reactions", MessageController, :add_reaction
     delete "/messages/:id/reactions", MessageController, :remove_reaction
 

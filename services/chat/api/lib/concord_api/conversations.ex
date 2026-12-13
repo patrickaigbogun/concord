@@ -59,6 +59,31 @@ defmodule ConcordApi.Conversations do
     |> Repo.update()
   end
 
+  def edit_message(message_id, current_user_id, new_content)
+      when is_binary(message_id) and is_binary(current_user_id) do
+    case Repo.get(Message, message_id) do
+      nil ->
+        {:error, :not_found}
+
+      %Message{deleted_at: deleted_at} when not is_nil(deleted_at) ->
+        {:error, :not_found}
+
+      %Message{author_id: author_id} when author_id != current_user_id ->
+        {:error, :forbidden}
+
+      %Message{} = message ->
+        trimmed = if is_binary(new_content), do: String.trim(new_content), else: ""
+
+        message
+        |> Message.changeset(%{"content" => trimmed, "edited_at" => DateTime.utc_now()})
+        |> Repo.update()
+        |> case do
+          {:ok, updated} -> {:ok, Repo.preload(updated, [:author, :reactions])}
+          {:error, changeset} -> {:error, changeset}
+        end
+    end
+  end
+
   def soft_delete_message(%Message{} = message) do
     message
     |> Message.changeset(%{deleted_at: DateTime.utc_now()})

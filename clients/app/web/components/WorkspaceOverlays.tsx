@@ -50,6 +50,7 @@ export function WorkspaceOverlays({
 					isKept={interactions.keptMsgIds.has(interactions.contextMenu.msg.id)}
 					onClose={() => interactions.setContextMenu(null)}
 					onReply={interactions.triggerReply}
+					onEdit={interactions.triggerEdit}
 					onCopy={(msg) => void interactions.copyMessage(msg)}
 					onSelect={interactions.beginSelection}
 					onForward={interactions.beginForward}

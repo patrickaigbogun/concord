@@ -1,6 +1,6 @@
 import { replaceEmojiShortcodes } from '../../lib/emoji'
 import { hasNativeGallery } from '../../lib/gallery'
-import type { FileAsset } from '../../lib/types'
+import type { ChatMessage, FileAsset } from '../../lib/types'
 import { uploadStagedAttachment, type StagedAttachment } from '../components/AttachmentTray'
 import { appToast } from '../components/ToastProvider'
 import type { ComposerState } from './useComposerState'
@@ -10,6 +10,8 @@ interface UseComposerActionsOptions {
 	composer: ComposerState
 	sender: MessageSender
 	activeSpaceId: string
+	editingMsg: ChatMessage | null
+	onFinishEdit: () => void
 }
 
 const TEXT_PREVIEW_LIMIT = 4000
@@ -38,7 +40,13 @@ async function stageFile(file: File, index: number): Promise<StagedAttachment> {
 }
 
 /** Sending, picking and pasting from the composer: text, staged media, GIF links. */
-export function useComposerActions({ composer, sender, activeSpaceId }: UseComposerActionsOptions) {
+export function useComposerActions({
+	composer,
+	sender,
+	activeSpaceId,
+	editingMsg,
+	onFinishEdit,
+}: UseComposerActionsOptions) {
 	const {
 		draft,
 		setDraft,
@@ -72,6 +80,15 @@ export function useComposerActions({ composer, sender, activeSpaceId }: UseCompo
 
 	const submit = async (e?: React.FormEvent) => {
 		e?.preventDefault()
+		if (editingMsg) {
+			const updatedText = replaceEmojiShortcodes(draft).trim()
+			onFinishEdit()
+			setDraft('')
+			if (updatedText && updatedText !== editingMsg.content.trim()) {
+				await sender.editMessageContent(editingMsg, updatedText)
+			}
+			return
+		}
 		if (stagedAttachments.length > 0) {
 			await sendStagedAttachments()
 			return
@@ -87,7 +104,7 @@ export function useComposerActions({ composer, sender, activeSpaceId }: UseCompo
 		setStagedAttachments((prev) => [...prev, ...staged])
 	}
 
-	const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+	const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
 		const dt = e.clipboardData
 		if (!dt) return
 
@@ -144,7 +161,7 @@ export function useComposerActions({ composer, sender, activeSpaceId }: UseCompo
 
 	const handleInputFocus = () => {
 		composer.setOrbBarExpanded(false)
-		if (stagedAttachments.length === 0) setOpenTray('none')
+		setOpenTray('none')
 	}
 
 	return { submit, pickWebFiles, handlePaste, toggleMedia, toggleStickers, handleInputFocus }

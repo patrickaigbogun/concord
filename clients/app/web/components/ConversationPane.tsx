@@ -136,6 +136,8 @@ export function ConversationPane({
 					replyTo={interactions.replyTo}
 					replyPulse={interactions.replyPulse}
 					onCancelReply={() => interactions.setReplyTo(null)}
+					editingMsg={interactions.editingMsg}
+					onCancelEdit={interactions.cancelEdit}
 					openTray={composer.openTray}
 					onToggleMedia={composerActions.toggleMedia}
 					onToggleStickers={composerActions.toggleStickers}

@@ -76,6 +76,104 @@ export function mapApiRealm(r: ApiRealm, spaces: Space[]): Realm {
 	}
 }
 
+const MEDIA_URL_HOST_PATTERN =
+	/^https?:\/\/(r2\.concord\.dexx\.systems\/files\/|media\d*\.giphy\.com\/|media\.tenor\.com\/|c\.tenor\.com\/)/i
+const MEDIA_URL_EXT_PATTERN =
+	/\.(jpe?g|png|webp|gif|avif|mp4|mov|webm|m4v|mkv|mp3|m4a|ogg|wav|opus|aac|pdf)(\?.*)?$/i
+
+function cleanAttachmentFilename(filename?: string): string {
+	if (!filename) return ''
+	const trimmed = filename.trim()
+	if (!trimmed || /^https?:\/\//i.test(trimmed)) return ''
+	// Strip leading UUID or timestamp upload prefixes like "1712345678-abc123-report.pdf"
+	const withoutUuid = trimmed.replace(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[-_]?/i, '')
+	return withoutUuid || trimmed
+}
+
+function formatAttachmentReplyLabel(attachment: Pick<FileAsset, 'kind' | 'filename' | 'contentType' | 'url'>, caption?: string): string {
+	const url = (attachment.url || '').toLowerCase()
+	const ct = (attachment.contentType || '').toLowerCase()
+	const name = (attachment.filename || '').toLowerCase()
+
+	let baseLabel: string
+	if (attachment.kind === 'image') {
+		if (
+			ct === 'image/gif' ||
+			/\.gif(\?|$)/i.test(url) ||
+			/giphy\.com|tenor\.com/i.test(url)
+		) {
+			baseLabel = name.includes('sticker') ? 'Sticker' : 'GIF'
+		} else if (name.includes('sticker')) {
+			baseLabel = 'Sticker'
+		} else {
+			baseLabel = 'Photo'
+		}
+	} else if (attachment.kind === 'video') {
+		baseLabel = 'Video'
+	} else if (attachment.kind === 'audio') {
+		baseLabel = 'Voice note'
+	} else if (attachment.kind === 'doc') {
+		const cleaned = cleanAttachmentFilename(attachment.filename)
+		baseLabel = cleaned ? `Document · ${cleaned}` : 'Document'
+	} else {
+		baseLabel = 'Attachment'
+	}
+
+	const cleanCaption = (caption || '').trim().replace(/\s+/g, ' ')
+	if (cleanCaption && !MEDIA_URL_HOST_PATTERN.test(cleanCaption)) {
+		const combined = `${baseLabel} · ${cleanCaption}`
+		return combined.length > 80 ? `${combined.slice(0, 79)}…` : combined
+	}
+	return baseLabel.length > 80 ? `${baseLabel.slice(0, 79)}…` : baseLabel
+}
+
+/**
+ * Formats a short, human-readable reply quote excerpt for any message (ChatMessage or raw ApiMessage).
+ * Ensures raw R2 / media URLs never leak into reply quotes.
+ */
+export function formatReplyExcerpt(
+	source:
+		| Pick<ChatMessage, 'content' | 'attachment' | 'isEncrypted'>
+		| Pick<ApiMessage, 'id' | 'space_id' | 'content' | 'type' | 'is_encrypted'>
+): string {
+	if ('attachment' in source && source.attachment) {
+		return formatAttachmentReplyLabel(source.attachment, source.content)
+	}
+
+	const raw = (source.content || '').trim()
+	if (!raw) return 'Message'
+
+	if ('isEncrypted' in source && source.isEncrypted) return 'Encrypted message'
+	if ('is_encrypted' in source && source.is_encrypted) return 'Encrypted message'
+
+	const lines = raw.split('\n')
+	const firstLine = lines[0].trim()
+	if (/^https?:\/\/\S+$/i.test(firstLine)) {
+		const isMediaLike =
+			('type' in source && (source.type === 'media' || source.type === 'file')) ||
+			MEDIA_URL_HOST_PATTERN.test(firstLine) ||
+			MEDIA_URL_EXT_PATTERN.test(firstLine)
+		if (isMediaLike) {
+			const pathname = firstLine.split('?')[0]
+			const filename = decodeURIComponent(pathname.split('/').pop() || 'attachment')
+			const kind = classifyAssetKind('', firstLine)
+			const caption = lines.slice(1).join(' ').trim()
+			return formatAttachmentReplyLabel(
+				{
+					kind,
+					filename,
+					contentType: kind === 'image' ? 'image/*' : kind === 'video' ? 'video/*' : kind === 'audio' ? 'audio/*' : 'application/octet-stream',
+					url: firstLine,
+				},
+				caption
+			)
+		}
+	}
+
+	const collapsed = raw.replace(/\s+/g, ' ')
+	return collapsed.length > 80 ? `${collapsed.slice(0, 79)}…` : collapsed
+}
+
 export function extractMediaAttachmentFromMessage(
 	m: ApiMessage,
 	createdAt: string
@@ -156,11 +254,13 @@ export function mapApiMessage(
 					parent.author_name ||
 					parent.author_handle ||
 					'Member',
-				excerpt: parent.content.slice(0, 64),
+				excerpt: formatReplyExcerpt(parent),
 			}
 		: undefined
 
 	const createdAt = formatTime(m.inserted_at ?? m.created_at)
+	const rawEditedAt = (m as ApiMessage & { edited_at?: string | null }).edited_at
+	const editedAt = rawEditedAt ? formatTime(rawEditedAt) : undefined
 	const parsed = m.is_encrypted
 		? { content: m.content }
 		: extractMediaAttachmentFromMessage(m, createdAt)
@@ -182,6 +282,7 @@ export function mapApiMessage(
 		...(m.is_encrypted !== undefined ? { isEncrypted: Boolean(m.is_encrypted) } : {}),
 		...(typeof m.mls_epoch === 'number' ? { mlsEpoch: m.mls_epoch } : {}),
 		...(mlsKind ? { mlsKind } : {}),
+		...(editedAt ? { editedAt } : {}),
 		createdAt,
 	}
 }

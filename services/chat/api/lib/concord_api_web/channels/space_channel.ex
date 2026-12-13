@@ -68,6 +68,45 @@ defmodule ConcordApiWeb.SpaceChannel do
     end
   end
 
+  def handle_in("edit_message", %{"message_id" => message_id, "content" => content}, socket) do
+    space_id = socket.assigns.space_id
+    user_id = socket.assigns[:user_id]
+
+    cond do
+      is_nil(user_id) ->
+        {:reply, {:error, %{reason: "Unauthorized"}}, socket}
+
+      not Spaces.is_space_member?(space_id, user_id) ->
+        {:reply, {:error, %{reason: "Forbidden"}}, socket}
+
+      true ->
+        case Conversations.edit_message(message_id, user_id, content) do
+          {:ok, %{space_id: ^space_id} = message} ->
+            broadcast!(socket, "message_updated", %{
+              id: message.id,
+              space_id: message.space_id,
+              author_id: message.author_id,
+              content: message.content,
+              edited_at: message.edited_at,
+              inserted_at: message.inserted_at
+            })
+            {:reply, {:ok, %{id: message.id, content: message.content, edited_at: message.edited_at}}, socket}
+
+          {:ok, _other_space_message} ->
+            {:reply, {:error, %{reason: "Not found in this space"}}, socket}
+
+          {:error, :not_found} ->
+            {:reply, {:error, %{reason: "Not found"}}, socket}
+
+          {:error, :forbidden} ->
+            {:reply, {:error, %{reason: "Forbidden"}}, socket}
+
+          {:error, changeset} ->
+            {:reply, {:error, %{errors: Ecto.Changeset.traverse_errors(changeset, fn {msg, _} -> msg end)}}, socket}
+        end
+    end
+  end
+
   def handle_in("add_reaction", %{"message_id" => message_id, "emoji" => emoji}, socket) do
     space_id = socket.assigns.space_id
     user_id = socket.assigns[:user_id]
