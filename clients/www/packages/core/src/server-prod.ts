@@ -1,0 +1,196 @@
+import { existsSync } from 'node:fs'
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { Elysia } from 'elysia'
+import { createDexRenderer, dexAssetsRoute, dexPrettyLogger, dexSpaFallback, findAvailablePort } from '@dex/server'
+import { loadProjectConfig, normalizeConfig, type DexCoreConfig } from './config'
+import { runPluginHook } from './plugins'
+
+const API_ENTRY_CANDIDATES = [
+	'routes/api/index.ts',
+	'routes/api/index.js',
+	'routes/api.ts',
+	'routes/api.js',
+] as const
+
+function resolveApiEntry(rootDir: string): string | null {
+	for (const rel of API_ENTRY_CANDIDATES) {
+		const abs = path.join(rootDir, rel)
+		if (existsSync(abs)) return abs
+	}
+	return null
+}
+
+function resolveProdRoot(explicitRootDir?: string): { rootDir: string; compiledBuildDir?: string } {
+	if (explicitRootDir) {
+		return { rootDir: path.resolve(explicitRootDir) }
+	}
+
+	const execBase = path.basename(process.execPath || '')
+	const isCompiledBinary = execBase !== '' && execBase !== 'bun' && execBase !== 'bun.exe'
+	if (isCompiledBinary) {
+		const exeDir = path.dirname(process.execPath)
+		if (
+			existsSync(path.join(exeDir, 'index.html')) ||
+			existsSync(path.join(exeDir, 'assets')) ||
+			existsSync(path.join(exeDir, '__ssg'))
+		) {
+			return { rootDir: path.dirname(exeDir), compiledBuildDir: exeDir }
+		}
+	}
+
+	return { rootDir: path.resolve(process.cwd()) }
+}
+
+export type ProdServerOptions = {
+	rootDir?: string
+	config?: DexCoreConfig
+	apiModule?: any
+	routes?: any[]
+	layouts?: Record<string, () => Promise<any>>
+	GlobalLayout?: any
+}
+
+function normalizeProdServerArgs(rootDirOrOpts?: string | ProdServerOptions): ProdServerOptions {
+	if (typeof rootDirOrOpts === 'string') {
+		return { rootDir: rootDirOrOpts }
+	}
+	return rootDirOrOpts ?? {}
+}
+
+/**
+ * Compose the Elysia production server for a Dex project with opt-in API and static build mounting.
+ */
+export async function createProdServer(rootDirOrOpts?: string | ProdServerOptions): Promise<any> {
+	const opts = normalizeProdServerArgs(rootDirOrOpts)
+	const resolved = resolveProdRoot(opts.rootDir)
+	const resolvedRoot = resolved.rootDir
+	const config = opts.config ? normalizeConfig(opts.config) : await loadProjectConfig(resolvedRoot)
+
+	let app: any = new Elysia().use(dexPrettyLogger())
+
+	let apiMod: any = opts.apiModule
+	if (!apiMod) {
+		const apiEntry = resolveApiEntry(resolvedRoot)
+		if (apiEntry) {
+			apiMod = await import(pathToFileURL(apiEntry).href)
+		}
+	}
+	if (apiMod) {
+		const apiRoutes = apiMod?.apiRoutes ?? apiMod?.default ?? (typeof apiMod === 'function' ? apiMod : undefined)
+		const apiPrefix = config.apiPrefix ?? config.api?.prefix ?? '/api'
+		if (typeof apiRoutes === 'function') {
+			app = app.group(apiPrefix, (api: any) => api.use(apiRoutes()))
+		} else if (apiRoutes) {
+			app = app.group(apiPrefix, (api: any) => api.use(apiRoutes))
+		}
+	}
+
+	const apiOnly = process.env.DEX_API_ONLY === '1' || process.env.DEX_API_ONLY === 'true'
+	const buildDir = resolved.compiledBuildDir ?? path.resolve(resolvedRoot, config.build?.outDir ?? 'build')
+	const assetsDir = path.join(buildDir, 'assets')
+	const indexHtmlPath = path.join(buildDir, 'index.html')
+	const ssgDir = path.join(buildDir, '__ssg')
+
+	if (!apiOnly && existsSync(assetsDir)) {
+		app = app.use(dexAssetsRoute({ assetsDir }))
+	}
+
+	if (!apiOnly && existsSync(indexHtmlPath)) {
+		let routes = opts.routes
+		let layouts = opts.layouts
+		let GlobalLayout = opts.GlobalLayout
+		if (!routes) {
+			const routesPath = path.join(resolvedRoot, config.outRoutesTs ?? '.dex/generated/routes.ts')
+			if (existsSync(routesPath)) {
+				try {
+					const routesMod: any = await import(pathToFileURL(routesPath).href)
+					routes = routesMod?.routes
+				} catch {
+					// ignore
+				}
+			}
+		}
+		if (!layouts) {
+			const layoutsPath = path.join(resolvedRoot, config.outLayoutsTs ?? '.dex/generated/layouts.ts')
+			if (existsSync(layoutsPath)) {
+				try {
+					const layoutsMod: any = await import(pathToFileURL(layoutsPath).href)
+					layouts = layoutsMod?.layouts
+				} catch {
+					// ignore
+				}
+			}
+		}
+		if (!GlobalLayout) {
+			for (const rel of ['web/layouts/global.tsx', 'web/layouts/global.ts']) {
+				const glPath = path.join(resolvedRoot, rel)
+				if (existsSync(glPath)) {
+					try {
+						const glMod: any = await import(pathToFileURL(glPath).href)
+						GlobalLayout = glMod?.default ?? glMod
+					} catch {
+						// ignore
+					}
+					break
+				}
+			}
+		}
+
+		let renderRoute: any = undefined
+		if (Array.isArray(routes) && routes.length > 0) {
+			const renderer = createDexRenderer({
+				routes,
+				layouts,
+				GlobalLayout,
+				indexHtmlPath,
+				defaultStrategy: config.renderStrategy,
+				fonts: config.fonts,
+			})
+			renderRoute = renderer.renderRoute
+		}
+
+		app = app.use(
+			dexSpaFallback({
+				indexHtmlPath,
+				ssgDir,
+				subdomains: config.subdomains ?? {},
+				fonts: config.fonts ?? {},
+				trustProxy: config.server?.trustProxy,
+				allowedHosts: config.server?.allowedHosts,
+				renderRoute,
+			})
+		)
+	}
+
+	app = await runPluginHook(config.plugins, 'onServer', app, { rootDir: resolvedRoot, mode: 'prod' })
+	return app
+}
+
+/**
+ * Create and start listening with the Dex production server on an available port.
+ */
+export async function startProdServer(rootDirOrOpts?: string | ProdServerOptions): Promise<any> {
+	const opts = normalizeProdServerArgs(rootDirOrOpts)
+	const resolved = resolveProdRoot(opts.rootDir)
+	const config = opts.config ? normalizeConfig(opts.config) : await loadProjectConfig(resolved.rootDir)
+	const app = await createProdServer({ ...opts, config })
+
+	const basePort = Number(process.env.PORT ?? config.port ?? config.server?.port ?? 7990)
+	if (!Number.isFinite(basePort) || basePort <= 0) {
+		throw new Error(`Invalid PORT: ${process.env.PORT ?? config.port}`)
+	}
+
+	const port = await findAvailablePort(basePort)
+	if (port !== basePort) {
+		console.log(`Port ${basePort} is in use. Using ${port} instead.`)
+	}
+
+	app.listen({ port, reusePort: false })
+	console.log(`Dex prod server running at http://${app.server?.hostname ?? 'localhost'}:${app.server?.port ?? port}`)
+	return app
+}
+
+if (import.meta.main) {
+	await startProdServer()
+}

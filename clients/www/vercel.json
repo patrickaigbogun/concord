@@ -1,8 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "bun install && (cd ../app && bun install)",
-  "buildCommand": "bun run build:vercel",
+  "installCommand": "curl -fsSL https://framework.dexx.systems/install.sh | bash && bun install && (cd ../app && bun install)",
+  "buildCommand": "PATH=\"$HOME/.dex/bin:$PATH\" bun run build:vercel",
   "outputDirectory": "build",
   "rewrites": [
     {
