@@ -426,8 +426,8 @@ const LoginTemplate = `<!DOCTYPE html>
         </div>
 
         <div class="form-group">
-          <label for="reg_email">Email (optional — only for recovery &amp; invites)</label>
-          <input type="email" id="reg_email" name="email" placeholder="alex@example.com">
+          <label for="reg_email">Email (for account recovery &amp; codes)</label>
+          <input type="email" id="reg_email" name="email" required placeholder="alex@example.com">
         </div>
 
         <div class="form-group">

@@ -55,7 +55,6 @@ defmodule ConcordApi.Accounts do
   def sync_concord_user(%{"sub" => id} = claims) when is_binary(id) do
     username = claims["preferred_username"] || claims["username"]
     display_name = claims["name"] || claims["display_name"] || username
-    email = claims["email"] || "#{username}@id.dexx.systems"
     avatar_url = claims["picture"] || claims["avatar_url"]
     bio = claims["bio"]
 
@@ -63,12 +62,11 @@ defmodule ConcordApi.Accounts do
       "id" => id,
       "username" => username,
       "display_name" => display_name,
-      "email" => email,
       "avatar_url" => avatar_url,
       "bio" => bio
     }
 
-    case get_user(id) || get_user_by_username(username) || get_user_by_email(email) do
+    case get_user(id) || get_user_by_username(username) do
       nil ->
         %User{}
         |> User.sync_changeset(attrs)

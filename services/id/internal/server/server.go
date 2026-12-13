@@ -309,9 +309,9 @@ func (s *Server) handleAuthorize(w http.ResponseWriter, r *http.Request) {
 			emailAddr := strings.TrimSpace(r.FormValue("email"))
 			password := r.FormValue("password")
 
-			if username == "" || password == "" {
-				authErr = "Username and password are required"
-			} else if emailAddr != "" && !isValidEmail(emailAddr) {
+			if username == "" || emailAddr == "" || password == "" {
+				authErr = "Username, email, and password are required"
+			} else if !isValidEmail(emailAddr) {
 				authErr = "Please enter a valid email address"
 			} else {
 				if displayName == "" {
@@ -614,13 +614,13 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 	req.DisplayName = strings.TrimSpace(req.DisplayName)
 	req.Email = strings.TrimSpace(req.Email)
 
-	if req.Username == "" || req.Password == "" {
+	if req.Username == "" || req.Email == "" || req.Password == "" {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusBadRequest)
-		_ = json.NewEncoder(w).Encode(map[string]string{"error": "Username and password are required"})
+		_ = json.NewEncoder(w).Encode(map[string]string{"error": "Username, email, and password are required"})
 		return
 	}
-	if req.Email != "" && !isValidEmail(req.Email) {
+	if !isValidEmail(req.Email) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusBadRequest)
 		_ = json.NewEncoder(w).Encode(map[string]string{"error": "Invalid email address"})

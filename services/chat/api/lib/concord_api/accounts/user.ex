@@ -19,13 +19,11 @@ defmodule ConcordApi.Accounts.User do
   @doc false
   def changeset(user, attrs) do
     user
-    |> cast(attrs, [:username, :display_name, :email, :avatar_url, :bio])
-    |> validate_required([:username, :display_name, :email])
-    |> validate_format(:email, ~r/^[^\s]+@[^\s]+$/, message: "must have the @ sign and no spaces")
+    |> cast(attrs, [:username, :display_name, :avatar_url, :bio])
+    |> validate_required([:username, :display_name])
     |> validate_length(:username, min: 2, max: 32)
     |> validate_format(:username, ~r/^[\p{L}\p{N}_.-]+$/u, message: "can only contain letters, numbers, and _.-")
     |> unique_constraint(:username)
-    |> unique_constraint(:email)
   end
 
   @doc """
@@ -33,10 +31,9 @@ defmodule ConcordApi.Accounts.User do
   """
   def sync_changeset(user, attrs) do
     user
-    |> cast(attrs, [:id, :username, :display_name, :email, :avatar_url, :bio])
-    |> validate_required([:id, :username, :display_name, :email])
+    |> cast(attrs, [:id, :username, :display_name, :avatar_url, :bio])
+    |> validate_required([:id, :username, :display_name])
     |> unique_constraint(:id, name: :users_pkey)
     |> unique_constraint(:username)
-    |> unique_constraint(:email)
   end
 end

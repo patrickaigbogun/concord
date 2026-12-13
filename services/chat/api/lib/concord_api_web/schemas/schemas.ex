@@ -35,7 +35,7 @@ defmodule ConcordApiWeb.Schemas do
         avatar_url: %Schema{type: :string, nullable: true},
         bio: %Schema{type: :string, nullable: true}
       },
-      required: [:username, :display_name, :email]
+      required: [:username, :display_name]
     })
   end
 

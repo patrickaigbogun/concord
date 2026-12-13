@@ -705,7 +705,6 @@ func (g *Gateway) Handler() http.Handler {
 				r.Header.Set("X-User-Id", id.UserID)
 				r.Header.Set("X-Username", id.Username)
 				r.Header.Set("X-Display-Name", id.DisplayName)
-				r.Header.Set("X-Email", id.Email)
 				r.Header.Set("X-Avatar-Url", id.AvatarURL)
 			} else if route.cfg.AuthMode == "required" {
 				w.Header().Set("Content-Type", "application/json")

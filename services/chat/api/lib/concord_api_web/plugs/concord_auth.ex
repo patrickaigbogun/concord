@@ -18,7 +18,6 @@ defmodule ConcordApiWeb.Plugs.ConcordAuth do
     raw_uid = get_req_header(conn, "x-user-id") |> List.first() || ""
     raw_uname = get_req_header(conn, "x-username") |> List.first() || ""
     raw_dname = get_req_header(conn, "x-display-name") |> List.first()
-    raw_email = get_req_header(conn, "x-email") |> List.first()
     raw_avatar = get_req_header(conn, "x-avatar-url") |> List.first()
 
     trusted_gateway? =
@@ -43,7 +42,6 @@ defmodule ConcordApiWeb.Plugs.ConcordAuth do
           "sub" => raw_uid,
           "preferred_username" => raw_uname,
           "name" => raw_dname || raw_uname,
-          "email" => raw_email || "#{raw_uname}@id.dexx.systems",
           "picture" => raw_avatar
         }
 
