@@ -1,167 +1,26 @@
-import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react'
-import { getSession } from '../../lib/auth'
-import { searchSongs, type MusicTrack } from '../../lib/music'
-import { uploadFile } from '../../lib/storage'
-import type { RealmNote } from '../../lib/types'
+import { useEffect, useState } from 'react'
+import type { MusicTrack } from '../../lib/music'
+import { Button } from './reuse'
+import { NoteAudioPreviewCard } from './notes/NoteAudioPreviewCard'
+import { NoteAudioUpload } from './notes/NoteAudioUpload'
+import { NoteModalHeader, NoteTextInput } from './notes/NoteEditor'
+import {
+	buildNoteDraft,
+	initialAudioFromNote,
+	type AudioTab,
+	type RealmNoteDraft,
+	type SelectedAudio,
+} from './notes/noteFormat'
+import { NoteSongSearch } from './notes/NoteSongSearch'
+import { useAudioPreview } from './notes/useAudioPreview'
 
-export type RealmNoteDraft = RealmNote & {
-	audioArtworkUrl?: string
-	audioExternalUrl?: string
-}
+export type { RealmNoteDraft } from './notes/noteFormat'
 
 interface RealmNoteModalProps {
 	currentNote?: RealmNoteDraft
 	curatorName: string
 	onSave: (note: RealmNoteDraft) => void
 	onClose: () => void
-}
-
-interface SelectedAudio {
-	title: string
-	artist?: string
-	url: string
-	artworkUrl?: string
-	externalUrl?: string
-	source: 'itunes' | 'upload' | 'local'
-}
-
-type AudioTab = 'search' | 'upload'
-
-const ACCEPTED_AUDIO_EXTENSIONS = '.mp3,.m4a,.wav,.ogg,.webm'
-const MAX_NOTE_LENGTH = 180
-
-function CloseIcon({ className = 'w-4 h-4' }: { className?: string }) {
-	return (
-		<svg
-			viewBox="0 0 16 16"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="1.6"
-			strokeLinecap="round"
-			className={className}
-			aria-hidden="true"
-		>
-			<path d="M4 4l8 8M12 4l-8 8" />
-		</svg>
-	)
-}
-
-function SearchIcon({ className = 'w-4 h-4' }: { className?: string }) {
-	return (
-		<svg
-			viewBox="0 0 16 16"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="1.5"
-			strokeLinecap="round"
-			strokeLinejoin="round"
-			className={className}
-			aria-hidden="true"
-		>
-			<circle cx="7.25" cy="7.25" r="4.75" />
-			<path d="M10.75 10.75L14 14" />
-		</svg>
-	)
-}
-
-function PlayIcon({ className = 'w-3.5 h-3.5' }: { className?: string }) {
-	return (
-		<svg viewBox="0 0 16 16" fill="currentColor" className={className} aria-hidden="true">
-			<path d="M4.25 3.1a.75.75 0 0 1 1.13-.65l7.5 4.4a.75.75 0 0 1 0 1.3l-7.5 4.4A.75.75 0 0 1 4.25 11.9V3.1Z" />
-		</svg>
-	)
-}
-
-function PauseIcon({ className = 'w-3.5 h-3.5' }: { className?: string }) {
-	return (
-		<svg viewBox="0 0 16 16" fill="currentColor" className={className} aria-hidden="true">
-			<rect x="3.5" y="2.75" width="3.25" height="10.5" rx="0.9" />
-			<rect x="9.25" y="2.75" width="3.25" height="10.5" rx="0.9" />
-		</svg>
-	)
-}
-
-function MusicNoteIcon({ className = 'w-4 h-4' }: { className?: string }) {
-	return (
-		<svg
-			viewBox="0 0 16 16"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="1.5"
-			strokeLinecap="round"
-			strokeLinejoin="round"
-			className={className}
-			aria-hidden="true"
-		>
-			<path d="M6.5 12.25V4.25l6-1.5v8" />
-			<circle cx="4.75" cy="12.25" r="1.75" />
-			<circle cx="10.75" cy="10.75" r="1.75" />
-		</svg>
-	)
-}
-
-function UploadIcon({ className = 'w-5 h-5' }: { className?: string }) {
-	return (
-		<svg
-			viewBox="0 0 20 20"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="1.5"
-			strokeLinecap="round"
-			strokeLinejoin="round"
-			className={className}
-			aria-hidden="true"
-		>
-			<path d="M10 13.5V4.5" />
-			<path d="M6.5 8L10 4.5L13.5 8" />
-			<path d="M4 14.5v1a1.5 1.5 0 0 0 1.5 1.5h9a1.5 1.5 0 0 0 1.5-1.5v-1" />
-		</svg>
-	)
-}
-
-function CheckIcon({ className = 'w-3.5 h-3.5' }: { className?: string }) {
-	return (
-		<svg
-			viewBox="0 0 16 16"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="1.8"
-			strokeLinecap="round"
-			strokeLinejoin="round"
-			className={className}
-			aria-hidden="true"
-		>
-			<path d="M3.5 8.5l3 3 6-6.5" />
-		</svg>
-	)
-}
-
-function TrashIcon({ className = 'w-3.5 h-3.5' }: { className?: string }) {
-	return (
-		<svg
-			viewBox="0 0 16 16"
-			fill="none"
-			stroke="currentColor"
-			strokeWidth="1.5"
-			strokeLinecap="round"
-			strokeLinejoin="round"
-			className={className}
-			aria-hidden="true"
-		>
-			<path d="M2.75 4.5h10.5M6 4.5V3.25A.75.75 0 0 1 6.75 2.5h2.5a.75.75 0 0 1 .75.75V4.5M4.5 4.5l.65 8.1a1 1 0 0 0 1 .9h3.7a1 1 0 0 0 1-.9l.65-8.1" />
-		</svg>
-	)
-}
-
-function formatDuration(sec?: number): string {
-	if (!sec || !Number.isFinite(sec)) return ''
-	const m = Math.floor(sec / 60)
-	const s = Math.floor(sec % 60)
-	return `${m}:${s.toString().padStart(2, '0')}`
-}
-
-function stripExtension(filename: string): string {
-	return filename.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim() || filename
 }
 
 export function RealmNoteModal({
@@ -172,82 +31,14 @@ export function RealmNoteModal({
 }: RealmNoteModalProps) {
 	const [text, setText] = useState(currentNote?.text ?? '')
 	const [activeTab, setActiveTab] = useState<AudioTab>('search')
-	const [selectedAudio, setSelectedAudio] = useState<SelectedAudio | null>(() => {
-		if (!currentNote?.audioUrl && !currentNote?.audioTitle) return null
-		return {
-			title: currentNote.audioTitle || 'Audio',
-			artist: currentNote.audioArtist,
-			url: currentNote.audioUrl || '',
-			artworkUrl: currentNote.audioArtworkUrl,
-			externalUrl: currentNote.audioExternalUrl,
-			source: currentNote.audioArtworkUrl ? 'itunes' : 'upload',
-		}
-	})
-
-	// Search state
-	const [query, setQuery] = useState('')
-	const [results, setResults] = useState<MusicTrack[]>([])
-	const [searching, setSearching] = useState(false)
-	const [hasSearched, setHasSearched] = useState(false)
-
-	// Upload state
+	const [selectedAudio, setSelectedAudio] = useState<SelectedAudio | null>(() =>
+		initialAudioFromNote(currentNote)
+	)
 	const [uploading, setUploading] = useState(false)
 	const [uploadNotice, setUploadNotice] = useState<string | null>(null)
 	const [uploadError, setUploadError] = useState<string | null>(null)
-	const [dragOver, setDragOver] = useState(false)
-	const fileInputRef = useRef<HTMLInputElement>(null)
+	const { audioRef, previewUrlPlaying, togglePreview, stopPreview } = useAudioPreview()
 
-	// Shared preview audio player
-	const previewAudioRef = useRef<HTMLAudioElement>(null)
-	const [previewUrlPlaying, setPreviewUrlPlaying] = useState<string | null>(null)
-
-	const stopPreview = () => {
-		const el = previewAudioRef.current
-		if (el) {
-			el.pause()
-			el.currentTime = 0
-		}
-		setPreviewUrlPlaying(null)
-	}
-
-	const togglePreview = (url: string) => {
-		if (!url) return
-		const el = previewAudioRef.current
-		if (!el) return
-
-		if (previewUrlPlaying === url) {
-			el.pause()
-			setPreviewUrlPlaying(null)
-			return
-		}
-
-		el.pause()
-		el.src = url
-		el.currentTime = 0
-		el.play()
-			.then(() => {
-				setPreviewUrlPlaying(url)
-			})
-			.catch(() => {
-				setPreviewUrlPlaying(null)
-			})
-	}
-
-	useEffect(() => {
-		const el = previewAudioRef.current
-		if (!el) return
-		const onEnded = () => setPreviewUrlPlaying(null)
-		const onError = () => setPreviewUrlPlaying(null)
-		el.addEventListener('ended', onEnded)
-		el.addEventListener('error', onError)
-		return () => {
-			el.removeEventListener('ended', onEnded)
-			el.removeEventListener('error', onError)
-			el.pause()
-		}
-	}, [])
-
-	// Close on Escape
 	useEffect(() => {
 		const onKeyDown = (e: KeyboardEvent) => {
 			if (e.key === 'Escape') {
@@ -257,35 +48,7 @@ export function RealmNoteModal({
 		}
 		window.addEventListener('keydown', onKeyDown)
 		return () => window.removeEventListener('keydown', onKeyDown)
-	}, [onClose])
-
-	// Debounced iTunes search
-	useEffect(() => {
-		const trimmed = query.trim()
-		if (!trimmed) {
-			setResults([])
-			setSearching(false)
-			setHasSearched(false)
-			return
-		}
-
-		const controller = new AbortController()
-		setSearching(true)
-
-		const timer = window.setTimeout(async () => {
-			const tracks = await searchSongs(trimmed, controller.signal)
-			if (!controller.signal.aborted) {
-				setResults(tracks)
-				setSearching(false)
-				setHasSearched(true)
-			}
-		}, 300)
-
-		return () => {
-			window.clearTimeout(timer)
-			controller.abort()
-		}
-	}, [query])
+	}, [onClose, stopPreview])
 
 	const handleSelectTrack = (track: MusicTrack) => {
 		setSelectedAudio({
@@ -300,67 +63,6 @@ export function RealmNoteModal({
 		setUploadError(null)
 	}
 
-	const handleAudioFile = async (file: File) => {
-		const isAudio =
-			file.type.startsWith('audio/') ||
-			/\.(mp3|m4a|wav|ogg|webm)$/i.test(file.name)
-
-		if (!isAudio) {
-			setUploadError('Please select an audio file (.mp3, .m4a, .wav, .ogg, or .webm).')
-			return
-		}
-
-		setUploadError(null)
-		setUploadNotice(null)
-		setUploading(true)
-		stopPreview()
-
-		const cleanTitle = stripExtension(file.name)
-
-		try {
-			const asset = await uploadFile(file)
-			setSelectedAudio({
-				title: cleanTitle,
-				artist: curatorName,
-				url: asset.url,
-				source: 'upload',
-			})
-			setUploadNotice('Uploaded to Realm storage.')
-		} catch (err) {
-			if (getSession()?.access_token) {
-				setUploadError(err instanceof Error ? err.message : 'Could not upload audio.')
-			} else {
-				const localUrl = URL.createObjectURL(file)
-				setSelectedAudio({
-					title: cleanTitle,
-					artist: curatorName,
-					url: localUrl,
-					source: 'local',
-				})
-				setUploadNotice('Sign in to persist audio to cloud storage. Using local session preview for now.')
-			}
-		} finally {
-			setUploading(false)
-		}
-	}
-
-	const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-		const file = e.target.files?.[0]
-		if (file) {
-			void handleAudioFile(file)
-		}
-		e.target.value = ''
-	}
-
-	const handleDrop = (e: DragEvent<HTMLDivElement>) => {
-		e.preventDefault()
-		setDragOver(false)
-		const file = e.dataTransfer.files?.[0]
-		if (file) {
-			void handleAudioFile(file)
-		}
-	}
-
 	const handleClearAudio = () => {
 		stopPreview()
 		setSelectedAudio(null)
@@ -368,417 +70,88 @@ export function RealmNoteModal({
 		setUploadError(null)
 	}
 
+	const handleClose = () => {
+		stopPreview()
+		onClose()
+	}
+
 	const handleSave = () => {
 		const trimmedText = text.trim()
 		if (!trimmedText) return
-
 		stopPreview()
-
-		const nextNote: RealmNoteDraft = {
-			text: trimmedText,
-			curatorName,
-			updatedAt: 'just now',
-		}
-
-		if (selectedAudio && (selectedAudio.url || selectedAudio.title)) {
-			nextNote.audioTitle = selectedAudio.title.trim() || 'Audio'
-			if (selectedAudio.artist?.trim()) {
-				nextNote.audioArtist = selectedAudio.artist.trim()
-			}
-			if (selectedAudio.url) {
-				nextNote.audioUrl = selectedAudio.url
-			}
-			if (selectedAudio.artworkUrl) {
-				nextNote.audioArtworkUrl = selectedAudio.artworkUrl
-			}
-			if (selectedAudio.externalUrl) {
-				nextNote.audioExternalUrl = selectedAudio.externalUrl
-			}
-		}
-
-		onSave(nextNote)
+		onSave(buildNoteDraft(trimmedText, curatorName, selectedAudio))
 	}
 
 	return (
 		<div
 			className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
 			onClick={(e) => {
-				if (e.target === e.currentTarget) {
-					stopPreview()
-					onClose()
-				}
+				if (e.target === e.currentTarget) handleClose()
 			}}
 		>
-			<audio ref={previewAudioRef} preload="none" />
+			<audio ref={audioRef} preload="none" />
 
-			<div className="w-full sm:max-w-lg max-h-[90vh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-[var(--c-chrome)] border  shadow-2xl overflow-hidden">
-				{/* Header */}
-				<div className="px-5 py-4 border-b  flex items-center justify-between gap-3 shrink-0">
-					<div>
-						<div className="text-[10px] text-[var(--c-accent)] font-semibold">
-							Curator Note
-						</div>
-						<h2 className="text-base font-bold text-white tracking-tight mt-0.5">
-							Set Realm Note &amp; Music
-						</h2>
-					</div>
-					<button
-						type="button"
-						onClick={() => {
-							stopPreview()
-							onClose()
-						}}
-						aria-label="Close modal"
-						className="p-2 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border  text-[var(--c-ink-body)] hover:text-white transition cursor-pointer"
-					>
-						<CloseIcon className="w-4 h-4" />
-					</button>
-				</div>
+			<div className="w-full sm:max-w-lg max-h-[90vh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-[var(--c-chrome)] border shadow-2xl overflow-hidden">
+				<NoteModalHeader onClose={handleClose} />
 
-				{/* Body */}
 				<div className="p-5 space-y-4 overflow-y-auto no-scrollbar">
-					{/* Note text */}
-					<div className="space-y-1.5">
-						<div className="flex items-center justify-between">
-							<label
-								htmlFor="realm-note-text"
-								className="text-[11px] font-semibold text-[var(--c-ink-muted)]"
-							>
-								Realm Note
-							</label>
-							<span className="text-[10px] text-[var(--c-ink-dim)]">
-								{text.length}/{MAX_NOTE_LENGTH}
-							</span>
-						</div>
-						<textarea
-							id="realm-note-text"
-							rows={2}
-							maxLength={MAX_NOTE_LENGTH}
-							value={text}
-							onChange={(e) => setText(e.target.value)}
-							placeholder="Leave a quiet editorial note for everyone in this Realm..."
-							className="w-full rounded-2xl bg-[var(--c-surface-2)] border  focus: focus:outline-none px-3.5 py-2.5 text-sm font-editorial italic text-[var(--c-ink)] placeholder:text-[var(--c-ink-dim)] resize-none transition"
-						/>
-					</div>
+					<NoteTextInput text={text} onChange={setText} />
 
-					{/* Attached audio summary */}
 					{selectedAudio && (
-						<div className="rounded-2xl bg-[var(--c-surface-2)] border  px-3.5 py-2.5 flex items-center justify-between gap-3">
-							<div className="flex items-center gap-3 min-w-0">
-								{selectedAudio.artworkUrl ? (
-									<img
-										src={selectedAudio.artworkUrl}
-										alt=""
-										className="w-9 h-9 rounded-lg object-cover shrink-0 border "
-									/>
-								) : (
-									<div className="w-9 h-9 rounded-lg bg-[var(--c-surface-2)] border  flex items-center justify-center shrink-0 text-[var(--c-accent)]">
-										<MusicNoteIcon className="w-4 h-4" />
-									</div>
-								)}
-								<div className="min-w-0">
-									<div className="text-xs font-semibold text-white truncate">
-										{selectedAudio.title}
-									</div>
-									<div className="text-[11px] text-[var(--c-ink-muted)] truncate">
-										{selectedAudio.artist || 'Attached audio'}
-										{selectedAudio.source === 'local' ? ' · Local preview' : ''}
-									</div>
-								</div>
-							</div>
-
-							<div className="shrink-0 flex items-center gap-1.5">
-								{selectedAudio.url && (
-									<button
-										type="button"
-										onClick={() => togglePreview(selectedAudio.url)}
-										aria-label={
-											previewUrlPlaying === selectedAudio.url
-												? 'Pause selected audio'
-												: 'Preview selected audio'
-										}
-										className="p-2 rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-white transition cursor-pointer"
-									>
-										{previewUrlPlaying === selectedAudio.url ? (
-											<PauseIcon className="w-3.5 h-3.5" />
-										) : (
-											<PlayIcon className="w-3.5 h-3.5" />
-										)}
-									</button>
-								)}
-								<button
-									type="button"
-									onClick={handleClearAudio}
-									title="Remove audio"
-									aria-label="Remove audio"
-									className="p-2 rounded-full bg-white/[0.05] hover:bg-red-500/20 text-[var(--c-ink-muted)] hover:text-red-300 transition cursor-pointer"
-								>
-									<TrashIcon className="w-3.5 h-3.5" />
-								</button>
-							</div>
-						</div>
+						<NoteAudioPreviewCard
+							audio={selectedAudio}
+							isPlaying={previewUrlPlaying === selectedAudio.url}
+							onTogglePreview={togglePreview}
+							onClear={handleClearAudio}
+						/>
 					)}
 
-					{/* Tabs */}
 					<div className="space-y-3">
-						<div className="grid grid-cols-2 p-1 rounded-xl bg-[var(--c-surface-2)] border ">
-							<button
-								type="button"
-								onClick={() => setActiveTab('search')}
-								className={`py-1.5 text-xs font-semibold rounded-lg transition cursor-pointer ${
-									activeTab === 'search'
-										? 'bg-[var(--c-surface-3)] text-white border '
-										: 'text-[var(--c-ink-muted)] hover:text-[var(--c-ink)] border border-transparent'
-								}`}
-							>
-								Search Song
-							</button>
-							<button
-								type="button"
-								onClick={() => setActiveTab('upload')}
-								className={`py-1.5 text-xs font-semibold rounded-lg transition cursor-pointer ${
-									activeTab === 'upload'
-										? 'bg-[var(--c-surface-3)] text-white border '
-										: 'text-[var(--c-ink-muted)] hover:text-[var(--c-ink)] border border-transparent'
-								}`}
-							>
-								Upload Audio
-							</button>
+						<div className="grid grid-cols-2 p-1 rounded-xl bg-[var(--c-surface-2)] border">
+							{(['search', 'upload'] as const).map((tab) => (
+								<button
+									key={tab}
+									type="button"
+									onClick={() => setActiveTab(tab)}
+									className={`py-1.5 text-xs font-semibold rounded-lg transition cursor-pointer ${
+										activeTab === tab
+											? 'bg-[var(--c-surface-3)] text-white border'
+											: 'text-[var(--c-ink-muted)] hover:text-[var(--c-ink)] border border-transparent'
+									}`}
+								>
+									{tab === 'search' ? 'Search Song' : 'Upload Audio'}
+								</button>
+							))}
 						</div>
 
 						{activeTab === 'search' ? (
-							<div className="space-y-3">
-								{/* Search input */}
-								<div className="relative">
-									<span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--c-ink-dim)]">
-										<SearchIcon className="w-4 h-4" />
-									</span>
-									<input
-										type="text"
-										value={query}
-										onChange={(e) => setQuery(e.target.value)}
-										placeholder="Search songs, artists, or albums..."
-										className="w-full rounded-xl bg-[var(--c-surface-2)] border  focus: focus:outline-none pl-10 pr-9 py-2 text-xs text-[var(--c-ink)] placeholder:text-[var(--c-ink-dim)] transition"
-									/>
-									{query && (
-										<button
-											type="button"
-											onClick={() => setQuery('')}
-											aria-label="Clear search"
-											className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-[var(--c-ink-dim)] hover:text-[var(--c-ink)] transition cursor-pointer"
-										>
-											<CloseIcon className="w-3.5 h-3.5" />
-										</button>
-									)}
-								</div>
-
-								{/* Results list */}
-								<div className="max-h-60 overflow-y-auto no-scrollbar space-y-1.5">
-									{searching && (
-										<div className="py-8 text-center text-xs text-[var(--c-ink-muted)]">
-											Searching tracks...
-										</div>
-									)}
-
-									{!searching && !query.trim() && (
-										<div className="py-8 text-center text-xs text-[var(--c-ink-dim)]">
-											Type a song or artist to attach a 30-second soundtrack preview.
-										</div>
-									)}
-
-									{!searching && hasSearched && results.length === 0 && (
-										<div className="py-8 text-center text-xs text-[var(--c-ink-dim)]">
-											No playable previews found for “{query.trim()}”.
-										</div>
-									)}
-
-									{!searching &&
-										results.map((track) => {
-											const isPlaying = previewUrlPlaying === track.previewUrl
-											const isSelected = selectedAudio?.url === track.previewUrl
-
-											return (
-												<div
-													key={track.id}
-													className={`flex items-center justify-between gap-2.5 p-2 rounded-xl border transition ${
-														isSelected
-															? 'bg-[var(--c-surface-2)] '
-															: 'bg-white/[0.02] border-white/[0.06] hover:border-white/[0.14]'
-													}`}
-												>
-													<div className="flex items-center gap-2.5 min-w-0">
-														<button
-															type="button"
-															onClick={() => togglePreview(track.previewUrl)}
-															aria-label={isPlaying ? `Pause ${track.title}` : `Preview ${track.title}`}
-															className="relative w-10 h-10 rounded-lg overflow-hidden shrink-0 bg-white/[0.06] border  group cursor-pointer"
-														>
-															{track.artworkUrl ? (
-																<img
-																	src={track.artworkUrl}
-																	alt=""
-																	className="w-full h-full object-cover"
-																/>
-															) : (
-																<span className="w-full h-full flex items-center justify-center text-[var(--c-ink-muted)]">
-																	<MusicNoteIcon className="w-4 h-4" />
-																</span>
-															)}
-															<span
-																className={`absolute inset-0 flex items-center justify-center bg-black/55 text-white transition ${
-																	isPlaying ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
-																}`}
-															>
-																{isPlaying ? (
-																	<PauseIcon className="w-3.5 h-3.5" />
-																) : (
-																	<PlayIcon className="w-3.5 h-3.5" />
-																)}
-															</span>
-														</button>
-
-														<div className="min-w-0">
-															<div className="text-xs font-semibold text-[var(--c-ink)] truncate">
-																{track.title}
-															</div>
-															<div className="text-[11px] text-[var(--c-ink-muted)] truncate">
-																{track.artist}
-																{track.durationSec ? ` · ${formatDuration(track.durationSec)}` : ''}
-															</div>
-														</div>
-													</div>
-
-													<div className="shrink-0 flex items-center gap-1.5">
-														<button
-															type="button"
-															onClick={() => togglePreview(track.previewUrl)}
-															aria-label={isPlaying ? 'Pause preview' : 'Play 30s preview'}
-															className={`p-1.5 rounded-full border transition cursor-pointer ${
-																isPlaying
-																	? 'bg-[var(--c-surface-3)]  text-[var(--c-accent)]'
-																	: 'bg-white/[0.04]  text-[var(--c-ink-muted)] hover:text-white'
-															}`}
-														>
-															{isPlaying ? (
-																<PauseIcon className="w-3 h-3" />
-															) : (
-																<PlayIcon className="w-3 h-3" />
-															)}
-														</button>
-														<button
-															type="button"
-															onClick={() => handleSelectTrack(track)}
-															className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition flex items-center gap-1 cursor-pointer ${
-																isSelected
-																	? 'bg-[var(--c-accent)] text-[var(--c-bg)] text-white'
-																	: 'bg-white/[0.06] hover:bg-white/[0.14] text-[var(--c-ink)]'
-															}`}
-														>
-															{isSelected && <CheckIcon className="w-3 h-3" />}
-															<span>{isSelected ? 'Selected' : 'Select'}</span>
-														</button>
-													</div>
-												</div>
-											)
-										})}
-								</div>
-							</div>
+							<NoteSongSearch
+								selectedAudioUrl={selectedAudio?.url}
+								previewUrlPlaying={previewUrlPlaying}
+								onTogglePreview={togglePreview}
+								onSelectTrack={handleSelectTrack}
+							/>
 						) : (
-							<div className="space-y-3">
-								<input
-									ref={fileInputRef}
-									type="file"
-									accept={`${ACCEPTED_AUDIO_EXTENSIONS},audio/*`}
-									onChange={handleFileChange}
-									className="hidden"
-								/>
-
-								<div
-									onDragOver={(e) => {
-										e.preventDefault()
-										setDragOver(true)
-									}}
-									onDragLeave={() => setDragOver(false)}
-									onDrop={handleDrop}
-									onClick={() => !uploading && fileInputRef.current?.click()}
-									role="button"
-									tabIndex={0}
-									onKeyDown={(e) => {
-										if ((e.key === 'Enter' || e.key === ' ') && !uploading) {
-											e.preventDefault()
-											fileInputRef.current?.click()
-										}
-									}}
-									className={`rounded-2xl border border-dashed p-6 text-center transition cursor-pointer ${
-										dragOver
-											? ' bg-[var(--c-surface-2)]'
-											: ' bg-[var(--c-surface-2)]/70 hover:border-white/25 hover:bg-[var(--c-surface-2)]'
-									}`}
-								>
-									<div className="w-10 h-10 mx-auto rounded-full bg-white/[0.06] border  flex items-center justify-center text-[var(--c-accent)] mb-2.5">
-										<UploadIcon className="w-5 h-5" />
-									</div>
-									<div className="text-xs font-semibold text-[var(--c-ink)]">
-										{uploading ? 'Uploading audio...' : 'Click or drop an audio file'}
-									</div>
-									<div className="text-[11px] text-[var(--c-ink-dim)] mt-1">
-										MP3, M4A, WAV, OGG, or WEBM
-									</div>
-								</div>
-
-								{selectedAudio && (selectedAudio.source === 'upload' || selectedAudio.source === 'local') && (
-									<div className="grid grid-cols-2 gap-2.5">
-										<div>
-											<label className="block text-[10px] text-[var(--c-ink-dim)] mb-1">
-												Track Title
-											</label>
-											<input
-												type="text"
-												value={selectedAudio.title}
-												onChange={(e) =>
-													setSelectedAudio((prev) =>
-														prev ? { ...prev, title: e.target.value } : prev
-													)
-												}
-												className="w-full rounded-xl bg-[var(--c-surface-2)] border  focus: focus:outline-none px-3 py-1.5 text-xs text-[var(--c-ink)]"
-											/>
-										</div>
-										<div>
-											<label className="block text-[10px] text-[var(--c-ink-dim)] mb-1">
-												Artist / Credit
-											</label>
-											<input
-												type="text"
-												value={selectedAudio.artist || ''}
-												onChange={(e) =>
-													setSelectedAudio((prev) =>
-														prev ? { ...prev, artist: e.target.value } : prev
-													)
-												}
-												className="w-full rounded-xl bg-[var(--c-surface-2)] border  focus: focus:outline-none px-3 py-1.5 text-xs text-[var(--c-ink)]"
-											/>
-										</div>
-									</div>
-								)}
-
-								{uploadNotice && (
-									<p className="text-[11px] text-[var(--c-accent)] bg-[var(--c-surface-2)] border  rounded-xl px-3 py-2">
-										{uploadNotice}
-									</p>
-								)}
-
-								{uploadError && (
-									<p className="text-[11px] text-red-300  border border-red-500/25 rounded-xl px-3 py-2">
-										{uploadError}
-									</p>
-								)}
-							</div>
+							<NoteAudioUpload
+								curatorName={curatorName}
+								selectedAudio={selectedAudio}
+								uploading={uploading}
+								uploadNotice={uploadNotice}
+								uploadError={uploadError}
+								onUploadingChange={setUploading}
+								onNoticeChange={setUploadNotice}
+								onErrorChange={setUploadError}
+								onSelectAudio={setSelectedAudio}
+								onUpdateAudioMeta={(patch) =>
+									setSelectedAudio((prev) => (prev ? { ...prev, ...patch } : prev))
+								}
+								onStopPreview={stopPreview}
+							/>
 						)}
 					</div>
 				</div>
 
-				{/* Footer */}
-				<div className="px-5 py-3.5 border-t  bg-[#0d0d11] flex items-center justify-between gap-3 shrink-0">
+				<div className="px-5 py-3.5 border-t bg-[#0d0d11] flex items-center justify-between gap-3 shrink-0">
 					<div>
 						{selectedAudio ? (
 							<button
@@ -794,24 +167,18 @@ export function RealmNoteModal({
 					</div>
 
 					<div className="flex items-center gap-2">
-						<button
-							type="button"
-							onClick={() => {
-								stopPreview()
-								onClose()
-							}}
-							className="px-3.5 py-1.5 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border  text-xs font-semibold text-[var(--c-ink-body)] transition cursor-pointer"
-						>
+						<Button variant="secondary" size="sm" onClick={handleClose} className="rounded-full px-3.5">
 							Cancel
-						</button>
-						<button
-							type="button"
+						</Button>
+						<Button
+							variant="primary"
+							size="sm"
 							disabled={!text.trim() || uploading}
 							onClick={handleSave}
-							className="px-4 py-1.5 rounded-full bg-[var(--c-accent)] text-[var(--c-bg)] hover:bg-[var(--c-accent-hover)] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold transition cursor-pointer"
+							className="rounded-full px-4"
 						>
 							Save Note
-						</button>
+						</Button>
 					</div>
 				</div>
 			</div>
