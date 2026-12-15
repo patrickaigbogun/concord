@@ -1,4 +1,5 @@
 import '../../lib/security'
+import '../../lib/theme'
 import type { PropsWithChildren } from 'react'
 import { ConcordToastProvider } from '../components/ToastProvider'
 

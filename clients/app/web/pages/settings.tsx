@@ -4,6 +4,7 @@ import { clearSession, getSession, startSignIn, type ConcordSession } from '../.
 import { CONCORD_CONFIG, isTauri } from '../../lib/config'
 import { clearWorkspaceSnapshot } from '../../lib/stateSnapshot'
 import { hapticTap } from '../../lib/haptics'
+import { applyTheme, CONCORD_THEMES, getStoredTheme, type ConcordTheme } from '../../lib/theme'
 import {
 	getNotificationsEnabledPref,
 	isNotificationPermissionGranted,
@@ -22,12 +23,14 @@ const VIEW_MODE_KEY = 'concord_realms_view_mode_v2'
 export default function SettingsPage() {
 	const navigate = useNavigate()
 	const [session, setSession] = useState<ConcordSession | null>(null)
+	const [activeTheme, setActiveTheme] = useState<ConcordTheme>('pine')
 	const [viewMode, setViewMode] = useState<RoomViewMode>('grid-visual')
 	const [notifEnabled, setNotifEnabled] = useState(true)
 	const [notifGranted, setNotifGranted] = useState(false)
 
 	useEffect(() => {
 		setSession(getSession())
+		setActiveTheme(getStoredTheme())
 		const saved = localStorage.getItem(VIEW_MODE_KEY)
 		if (saved === 'grid-titled' || saved === 'grid-visual' || saved === 'list') {
 			setViewMode(saved)
@@ -89,6 +92,44 @@ export default function SettingsPage() {
 			</header>
 
 			<main className="flex-1 px-5 pt-4 max-w-xl w-full mx-auto space-y-6">
+				{/* Appearance / Theme Section */}
+				<section className="space-y-2.5">
+					<div className="text-[12px] font-semibold text-[var(--c-ink-muted)] px-1">Appearance</div>
+					<div className="grid grid-cols-3 gap-2">
+						{CONCORD_THEMES.map((t) => {
+							const selected = activeTheme === t.id
+							return (
+								<button
+									key={t.id}
+									type="button"
+									onClick={() => {
+										hapticTap()
+										applyTheme(t.id)
+										setActiveTheme(t.id)
+									}}
+									className={`rounded-2xl p-3 text-left transition cursor-pointer ${
+										selected
+											? 'bg-[var(--c-surface-3)] ring-2 ring-[var(--c-accent)]'
+											: 'bg-[var(--c-chrome)] hover:bg-[var(--c-surface-2)]'
+									}`}
+								>
+									<div className="flex items-center gap-1.5 mb-2">
+										{t.swatches.map((color, idx) => (
+											<span
+												key={idx}
+												className="w-4 h-4 rounded-full border border-[var(--c-ink)]/15"
+												style={{ backgroundColor: color }}
+											/>
+										))}
+									</div>
+									<div className="text-[13px] font-bold text-[var(--c-ink)] leading-tight">{t.label}</div>
+									<div className="text-[11px] text-[var(--c-ink-muted)] mt-0.5 leading-snug">{t.description}</div>
+								</button>
+							)
+						})}
+					</div>
+				</section>
+
 				{/* Account Section */}
 				<section className="space-y-2.5">
 					<div className="text-[12px] font-semibold text-[var(--c-ink-muted)] px-1">Account</div>

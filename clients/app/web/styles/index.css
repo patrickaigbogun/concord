@@ -1,6 +1,28 @@
 @import "tailwindcss";
 
-:root {
+@theme inline {
+	--color-canvas: var(--c-bg);
+	--color-coffee: var(--c-coffee);
+	--color-coffee-deep: var(--c-coffee-deep);
+	--color-coffee-hover: var(--c-coffee-hover);
+	--color-chrome: var(--c-chrome);
+	--color-sage: var(--c-sage);
+	--color-surface-1: var(--c-surface-1);
+	--color-surface-2: var(--c-surface-2);
+	--color-surface-3: var(--c-surface-3);
+	--color-bubble-self: var(--c-bubble-self);
+	--color-accent: var(--c-accent);
+	--color-accent-hover: var(--c-accent-hover);
+	--color-accent-soft: var(--c-accent-soft);
+	--color-ink: var(--c-ink);
+	--color-ink-body: var(--c-ink-body);
+	--color-ink-muted: var(--c-ink-muted);
+	--color-ink-dim: var(--c-ink-dim);
+}
+
+/* Default Theme: Deep Pine (4-color OKLCH palette) */
+:root,
+[data-theme="pine"] {
 	/* 1. Main Background — Deep Pine (BG only) */
 	--c-bg: oklch(0.145 0.014 158);
 
@@ -42,6 +64,48 @@
 	--text-dim: var(--c-ink-dim);
 	--accent: var(--c-accent);
 	--accent-soft: var(--c-accent-soft);
+}
+
+/* Light Theme: Warm Parchment (OKLCH daylight inversion) */
+[data-theme="parchment"] {
+	--c-bg: oklch(0.955 0.010 85);
+	--c-coffee: oklch(0.905 0.013 72);
+	--c-coffee-deep: oklch(0.930 0.011 76);
+	--c-coffee-hover: oklch(0.875 0.015 70);
+	--c-sage: oklch(0.45 0.016 154);
+	--c-surface-1: oklch(0.42 0.015 154 / 0.08);
+	--c-surface-2: oklch(0.42 0.015 154 / 0.14);
+	--c-surface-3: oklch(0.42 0.015 154 / 0.22);
+	--c-chrome: oklch(0.925 0.011 82);
+	--c-bubble-self: oklch(0.885 0.016 150);
+	--c-accent: oklch(0.265 0.022 158);
+	--c-accent-hover: oklch(0.215 0.020 158);
+	--c-accent-soft: oklch(0.265 0.022 158 / 0.12);
+	--c-ink: oklch(0.18 0.014 156);
+	--c-ink-body: oklch(0.25 0.013 154);
+	--c-ink-muted: oklch(0.46 0.012 95);
+	--c-ink-dim: oklch(0.58 0.010 95);
+}
+
+/* High-Contrast Theme: Obsidian */
+[data-theme="obsidian"] {
+	--c-bg: oklch(0.105 0.008 158);
+	--c-coffee: oklch(0.215 0.014 58);
+	--c-coffee-deep: oklch(0.170 0.012 58);
+	--c-coffee-hover: oklch(0.255 0.015 58);
+	--c-sage: oklch(0.56 0.012 152);
+	--c-surface-1: oklch(0.56 0.012 152 / 0.10);
+	--c-surface-2: oklch(0.56 0.012 152 / 0.18);
+	--c-surface-3: oklch(0.56 0.012 152 / 0.28);
+	--c-chrome: oklch(0.145 0.009 154);
+	--c-bubble-self: oklch(0.205 0.011 154);
+	--c-accent: oklch(0.92 0.016 82);
+	--c-accent-hover: oklch(0.95 0.014 82);
+	--c-accent-soft: oklch(0.92 0.016 82 / 0.15);
+	--c-ink: oklch(0.96 0.008 85);
+	--c-ink-body: oklch(0.90 0.010 84);
+	--c-ink-muted: oklch(0.68 0.010 92);
+	--c-ink-dim: oklch(0.54 0.009 92);
 }
 
 html,

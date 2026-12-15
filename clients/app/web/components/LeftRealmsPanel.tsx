@@ -82,7 +82,7 @@ export function LeftRealmsPanel({
 						value={query}
 						onChange={(e) => setQuery(e.target.value)}
 						placeholder="Search realms…"
-						className="w-full rounded-full bg-[#2c2621] pl-12 pr-4 py-3 text-[16px] text-[var(--c-ink)] placeholder:text-[var(--c-ink-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--c-accent)]/60 transition"
+						className="w-full rounded-full bg-[var(--c-coffee)] pl-12 pr-4 py-3 text-[16px] text-[var(--c-ink)] placeholder:text-[var(--c-ink-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--c-accent)]/60 transition"
 					/>
 				</div>
 			</div>
@@ -307,7 +307,7 @@ export function LeftRealmsPanel({
 									className={`relative aspect-square rounded-2xl p-2 flex items-center justify-center transition-all cursor-pointer ${
 										active
 											? 'bg-[var(--c-surface-2)] hover:bg-[var(--c-surface-3)]'
-											: 'bg-[var(--c-coffee)] hover:bg-[#332c26]'
+											: 'bg-[var(--c-coffee)] hover:bg-[var(--c-coffee-hover)]'
 									}`}
 								>
 									<img
@@ -339,7 +339,7 @@ export function LeftRealmsPanel({
 									className={`group relative rounded-2xl p-4 flex flex-col items-center justify-center gap-3 text-center transition-all duration-200 cursor-pointer focus:outline-none ${
 										active
 											? 'bg-[var(--c-surface-2)] hover:bg-[var(--c-surface-3)]'
-											: 'bg-[var(--c-coffee)] hover:bg-[#332c26]'
+											: 'bg-[var(--c-coffee)] hover:bg-[var(--c-coffee-hover)]'
 									}`}
 								>
 									{realm.unreadCount ? (
@@ -472,7 +472,7 @@ export function LeftRealmsPanel({
 					}}
 					aria-label="Settings"
 					title="Settings"
-					className="w-12 h-12 rounded-full bg-[var(--c-coffee)] hover:bg-[#352e28] text-[var(--c-ink-body)] flex items-center justify-center transition cursor-pointer shrink-0"
+					className="w-12 h-12 rounded-full bg-[var(--c-coffee)] hover:bg-[var(--c-coffee-hover)] text-[var(--c-ink-body)] flex items-center justify-center transition cursor-pointer shrink-0"
 				>
 					<svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
 						<circle cx="12" cy="12" r="3" />

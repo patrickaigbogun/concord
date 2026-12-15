@@ -134,19 +134,19 @@ export function RealmNoteBar({ note, onEditNote }: RealmNoteBarProps) {
 	if (!note) {
 		if (!onEditNote) return null
 		return (
-			<div className="px-4 py-1.5 bg-[#111116]/90 border-b border-white/[0.06] flex items-center justify-between gap-3">
+			<div className="px-4 py-1.5 bg-[var(--c-chrome)]/95 border-b border-[var(--c-surface-2)] flex items-center justify-between gap-3">
 				<div className="flex items-center gap-2 min-w-0">
-					<span className="shrink-0 text-[10px] font-semibold text-zinc-500 bg-white/[0.04] px-2 py-0.5 rounded-full">
+					<span className="shrink-0 text-[10px] font-semibold text-[var(--c-ink-muted)] bg-[var(--c-surface-1)] px-2 py-0.5 rounded-full">
 						Note
 					</span>
-					<span className="text-xs text-zinc-500 truncate font-editorial italic">
+					<span className="text-xs text-[var(--c-ink-muted)] truncate font-editorial italic">
 						No Realm Note set yet
 					</span>
 				</div>
 				<button
 					type="button"
 					onClick={onEditNote}
-					className="shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.07] text-[11px] font-medium text-zinc-300 hover:text-white transition cursor-pointer"
+					className="shrink-0 flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-[var(--c-surface-2)] bg-[var(--c-surface-1)] hover:bg-[var(--c-surface-2)] text-[11px] font-medium text-[var(--c-ink-body)] hover:text-[var(--c-ink)] transition cursor-pointer"
 				>
 					<EditIcon className="w-3 h-3" />
 					<span>Set Note</span>
@@ -163,7 +163,7 @@ export function RealmNoteBar({ note, onEditNote }: RealmNoteBarProps) {
 			{audioUrl && <audio ref={audioRef} src={audioUrl} preload="metadata" />}
 
 			<div className="flex items-center gap-2.5 min-w-0">
-				<span className="shrink-0 text-[11px] font-bold text-[var(--c-accent)] bg-[#243e34] px-2.5 py-0.5 rounded-full">
+				<span className="shrink-0 text-[11px] font-bold text-[var(--c-accent)] bg-[var(--c-surface-2)] px-2.5 py-0.5 rounded-full">
 					Note
 				</span>
 				<p className="text-[14px] text-[var(--c-ink-body)] truncate font-editorial italic">
@@ -185,10 +185,10 @@ export function RealmNoteBar({ note, onEditNote }: RealmNoteBarProps) {
 						aria-label={playing ? 'Pause realm audio' : 'Play realm audio'}
 						className={`shrink-0 flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-full border text-[11px] font-medium transition ${
 							!canPlayAudio
-								? 'bg-white/[0.03] border-white/[0.06] text-zinc-500 cursor-default'
+								? 'bg-[var(--c-surface-1)] border-[var(--c-surface-2)] text-[var(--c-ink-dim)] cursor-default'
 								: playing
-									? 'bg-[var(--c-surface-2)] text-[var(--c-accent)] cursor-pointer'
-									: 'bg-white/[0.04] border-white/[0.08] text-zinc-400 hover:text-zinc-200 hover:border-white/15 cursor-pointer'
+									? 'bg-[var(--c-surface-2)] border-[var(--c-accent)]/40 text-[var(--c-accent)] cursor-pointer'
+									: 'bg-[var(--c-surface-1)] border-[var(--c-surface-2)] text-[var(--c-ink-muted)] hover:text-[var(--c-ink)] hover:border-[var(--c-surface-3)] cursor-pointer'
 						}`}
 					>
 						{artworkUrl ? (
@@ -198,7 +198,7 @@ export function RealmNoteBar({ note, onEditNote }: RealmNoteBarProps) {
 								className="w-4 h-4 rounded-full object-cover shrink-0 border border-white/10"
 							/>
 						) : (
-							<span className="w-4 h-4 rounded-full bg-white/[0.06] flex items-center justify-center shrink-0 text-zinc-400">
+							<span className="w-4 h-4 rounded-full bg-[var(--c-surface-2)] flex items-center justify-center shrink-0 text-[var(--c-ink-muted)]">
 								<MusicNoteIcon className="w-2.5 h-2.5" />
 							</span>
 						)}
@@ -210,7 +210,7 @@ export function RealmNoteBar({ note, onEditNote }: RealmNoteBarProps) {
 						<span className="max-w-[130px] truncate">{note.audioTitle || 'Audio'}</span>
 					</button>
 				) : (
-					<span className="shrink-0 text-[10px] text-zinc-500">{note.updatedAt}</span>
+					<span className="shrink-0 text-[10px] text-[var(--c-ink-dim)]">{note.updatedAt}</span>
 				)}
 
 				{onEditNote && (
@@ -219,7 +219,7 @@ export function RealmNoteBar({ note, onEditNote }: RealmNoteBarProps) {
 						onClick={onEditNote}
 						title="Edit Realm Note"
 						aria-label="Edit Realm Note"
-						className="shrink-0 p-1.5 rounded-full text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.06] transition cursor-pointer"
+						className="shrink-0 p-1.5 rounded-full text-[var(--c-ink-muted)] hover:text-[var(--c-ink)] hover:bg-[var(--c-surface-2)] transition cursor-pointer"
 					>
 						<EditIcon className="w-3.5 h-3.5" />
 					</button>

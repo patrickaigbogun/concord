@@ -47,7 +47,7 @@ export function MessageContextMenu({
 					<button
 						type="button"
 						onClick={() => onReply(msg)}
-						className="w-full px-4 py-2.5 text-left text-[15px] font-medium text-[var(--text-bright)] hover:bg-[#312b25] flex items-center justify-between cursor-pointer"
+						className="w-full px-4 py-2.5 text-left text-[15px] font-medium text-[var(--c-ink)] hover:bg-[var(--c-coffee-hover)] flex items-center justify-between cursor-pointer"
 					>
 						<span>Reply</span>
 						<svg className="w-5 h-5 text-[var(--text-muted)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
@@ -60,7 +60,7 @@ export function MessageContextMenu({
 						<button
 							type="button"
 							onClick={() => onEdit(msg)}
-							className="w-full px-4 py-2.5 text-left text-[15px] font-medium text-[var(--text-bright)] hover:bg-[#312b25] flex items-center justify-between cursor-pointer"
+							className="w-full px-4 py-2.5 text-left text-[15px] font-medium text-[var(--c-ink)] hover:bg-[var(--c-coffee-hover)] flex items-center justify-between cursor-pointer"
 						>
 							<span>Edit</span>
 							<svg className="w-5 h-5 text-[var(--text-muted)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -74,7 +74,7 @@ export function MessageContextMenu({
 						<button
 							type="button"
 							onClick={() => onCopy(msg)}
-							className="w-full px-4 py-2.5 text-left text-[15px] font-medium text-[var(--text-bright)] hover:bg-[#312b25] flex items-center justify-between cursor-pointer"
+							className="w-full px-4 py-2.5 text-left text-[15px] font-medium text-[var(--c-ink)] hover:bg-[var(--c-coffee-hover)] flex items-center justify-between cursor-pointer"
 						>
 							<span>
 								{msg.content
@@ -96,7 +96,7 @@ export function MessageContextMenu({
 							hapticTap()
 							onSelect(msg.id)
 						}}
-						className="w-full px-4 py-2.5 text-left text-[15px] font-medium text-[var(--text-bright)] hover:bg-[#312b25] flex items-center justify-between cursor-pointer"
+						className="w-full px-4 py-2.5 text-left text-[15px] font-medium text-[var(--c-ink)] hover:bg-[var(--c-coffee-hover)] flex items-center justify-between cursor-pointer"
 					>
 						<span>Select message</span>
 						<svg className="w-5 h-5 text-[var(--text-muted)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
@@ -111,7 +111,7 @@ export function MessageContextMenu({
 							hapticTap()
 							onForward(msg)
 						}}
-						className="w-full px-4 py-2.5 text-left text-[15px] font-medium text-[var(--text-bright)] hover:bg-[#312b25] flex items-center justify-between cursor-pointer"
+						className="w-full px-4 py-2.5 text-left text-[15px] font-medium text-[var(--c-ink)] hover:bg-[var(--c-coffee-hover)] flex items-center justify-between cursor-pointer"
 					>
 						<span>Forward</span>
 						<svg className="w-5 h-5 text-[var(--text-muted)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
@@ -123,7 +123,7 @@ export function MessageContextMenu({
 					<button
 						type="button"
 						onClick={() => onToggleKeep(msg.id)}
-						className="w-full px-4 py-2.5 text-left text-[15px] font-medium text-[var(--text-bright)] hover:bg-[#312b25] flex items-center justify-between cursor-pointer"
+						className="w-full px-4 py-2.5 text-left text-[15px] font-medium text-[var(--c-ink)] hover:bg-[var(--c-coffee-hover)] flex items-center justify-between cursor-pointer"
 					>
 						<span>{isKept ? 'Unstar' : 'Star'}</span>
 						<svg className="w-5 h-5 text-[var(--accent)]" viewBox="0 0 24 24" fill={isKept ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
@@ -137,7 +137,7 @@ export function MessageContextMenu({
 							hapticTap()
 							onCheckInfo(msg)
 						}}
-						className="w-full px-4 py-2.5 text-left text-[15px] font-medium text-[var(--text-bright)] hover:bg-[#312b25] flex items-center justify-between cursor-pointer"
+						className="w-full px-4 py-2.5 text-left text-[15px] font-medium text-[var(--c-ink)] hover:bg-[var(--c-coffee-hover)] flex items-center justify-between cursor-pointer"
 					>
 						<span>Check</span>
 						<svg className="w-5 h-5 text-[var(--text-muted)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">

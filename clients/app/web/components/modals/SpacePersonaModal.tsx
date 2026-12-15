@@ -85,7 +85,7 @@ export function SpacePersonaModal({
 					<div
 						className={`w-10 h-10 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
 							isAnonymous
-								? 'bg-zinc-800 text-[var(--c-ink-body)]'
+								? 'bg-[var(--c-surface-2)] text-[var(--c-ink-body)]'
 								: 'bg-[var(--c-accent)] text-[var(--c-bg)]'
 						}`}
 					>

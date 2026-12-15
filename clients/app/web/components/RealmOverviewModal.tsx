@@ -60,8 +60,8 @@ export function RealmOverviewModal({
 							<div className="text-[11px] text-[var(--c-ink-muted)] mt-0.5">People</div>
 						</div>
 						<div className="rounded-2xl bg-white/[0.03] border  p-3 text-center">
-							<div className="text-lg font-bold text-emerald-400 flex items-center justify-center gap-1.5">
-								<span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+							<div className="text-lg font-bold text-[var(--c-accent)] flex items-center justify-center gap-1.5">
+								<span className="w-2 h-2 rounded-full bg-[var(--c-accent)] animate-pulse" />
 								{onlineCount}
 							</div>
 							<div className="text-[11px] text-[var(--c-ink-muted)] mt-0.5">Online</div>

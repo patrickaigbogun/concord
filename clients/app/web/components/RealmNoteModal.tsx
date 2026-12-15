@@ -151,7 +151,7 @@ export function RealmNoteModal({
 					</div>
 				</div>
 
-				<div className="px-5 py-3.5 border-t bg-[#0d0d11] flex items-center justify-between gap-3 shrink-0">
+				<div className="px-5 py-3.5 border-t border-[var(--c-surface-2)] bg-[var(--c-chrome)] flex items-center justify-between gap-3 shrink-0">
 					<div>
 						{selectedAudio ? (
 							<button

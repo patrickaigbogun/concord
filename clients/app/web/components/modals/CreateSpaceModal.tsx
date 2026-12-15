@@ -80,7 +80,7 @@ export function CreateSpaceModal({
 		>
 			<div className="mb-4 flex items-center justify-between rounded-2xl bg-[var(--c-surface-2)] px-3.5 py-2.5">
 				<span className="text-xs text-[var(--c-ink-muted)]">Spaces in this Realm</span>
-				<span className={`text-xs font-semibold ${limitReached ? 'text-amber-300' : 'text-[var(--c-ink)]'}`}>
+				<span className={`text-xs font-semibold ${limitReached ? 'text-[var(--c-accent)]' : 'text-[var(--c-ink)]'}`}>
 					{currentSpaceCount}/{MAX_FREE_SPACES_PER_REALM}
 				</span>
 			</div>
